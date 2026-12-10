@@ -1,6 +1,6 @@
 {
   "name": "acbrjs",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Não oficial, sem vínculo com o Projeto ACBr. Porte em TypeScript de partes do ACBr: CT-e OS, NF-e, BP-e TM e NFS-e Padrão Nacional. Projeto pessoal, sem manutenção.",
   "license": "LGPL-2.1-or-later",
   "repository": {
