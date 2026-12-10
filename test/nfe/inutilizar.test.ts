@@ -5,7 +5,7 @@ import { assinar } from '../../src/comum/assinar.ts';
 import { lerCertificado } from '../../src/comum/certificado.ts';
 import { ErroDFe } from '../../src/comum/erros.ts';
 import { gerarInutilizacao, inutilizar, lerRetornoInut, type PedidoInutilizacao } from '../../src/nfe/inutilizar.ts';
-import { pfxDeTeste, titular, validar } from '../apoio.ts';
+import { ambiente, pfxDeTeste, titular, validar } from '../apoio.ts';
 import { restaurarSefaz, simularSefaz } from './apoio.ts';
 
 const CERT = lerCertificado(pfxDeTeste('1234'), '1234', new Date('2026-11-11'));
@@ -58,7 +58,7 @@ test('inutiliza 1 número real da série 888 em homologação', { skip: process.
   const n = Number(process.env.NFE_NNF);
   assert.ok(n > 0, 'informe NFE_NNF');
   const cert = lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
-  const r = await inutilizar({ ...PEDIDO, ano: new Date().getFullYear(), cnpj: titular(cert).cnpj, nNFIni: n, nNFFin: n, xJust: 'Teste de inutilizacao do acbrjs' }, cert);
+  const r = await inutilizar({ ...PEDIDO, tpAmb: ambiente('NFE'), ano: new Date().getFullYear(), cnpj: titular(cert).cnpj, nNFIni: n, nNFFin: n, xJust: 'Teste de inutilizacao do acbrjs' }, cert);
   console.log(`série 888, nNF ${n}: ${r.cStat} ${r.xMotivo} ${r.nProt ?? ''}`);
   if (!r.sucesso) console.log(r.xmlRetorno);
   assert.equal(r.sucesso, true);

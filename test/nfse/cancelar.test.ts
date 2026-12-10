@@ -9,7 +9,7 @@ import { cancelar, gerarPedidoCancelamento, type PedidoCancelamento } from '../.
 import { consultarEventos } from '../../src/nfse/consultar.ts';
 import { emitir } from '../../src/nfse/emitir.ts';
 import { validarEvento } from '../../src/nfse/xsd.ts';
-import { pfxDeTeste } from '../apoio.ts';
+import { ambiente, pfxDeTeste } from '../apoio.ts';
 import { restaurarSefaz } from '../nfe/apoio.ts';
 import { referencia, simularSefin } from './apoio.ts';
 
@@ -99,11 +99,11 @@ test('substituição: emitir manda a DPS com subst ao POST /nfse', async (t) => 
 test('cancela NFS-e na produção restrita', { skip: process.env.NFSE_CANCELAR !== '1' }, async () => {
   const cert = lerCertificado(readFileSync(process.env.NFSE_PFX!), process.env.NFSE_PFX_SENHA!);
   const chave = process.env.NFSE_CHAVE!;
-  const r = await cancelar({ chave, cMotivo: '1', xMotivo: 'Teste de cancelamento do acbrjs', tpAmb: '2' }, { cert, validarXSD: true });
+  const r = await cancelar({ chave, cMotivo: '1', xMotivo: 'Teste de cancelamento do acbrjs', tpAmb: ambiente('NFSE') }, { cert, validarXSD: true });
   console.log(`sucesso=${r.sucesso} nSeq=${r.nSeqEvento ?? '-'} ${r.erros.map((e) => `${e.codigo} ${e.descricao}`).join('; ')}`);
   assert.equal(r.sucesso, true);
   mkdirSync(new URL('../../saida/', import.meta.url), { recursive: true });
   writeFileSync(new URL(`../../saida/${chave}-101101-evento.xml`, import.meta.url), r.xmlEvento!);
-  const e = await consultarEventos(chave, '101101', { cert, tpAmb: '2' });
+  const e = await consultarEventos(chave, '101101', { cert, tpAmb: ambiente('NFSE') });
   assert.equal(e.eventos[0]?.xmlEvento, r.xmlEvento);
 });

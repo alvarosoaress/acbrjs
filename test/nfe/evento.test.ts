@@ -9,7 +9,7 @@ import { cancelar, gerarCancelamento } from '../../src/nfe/cancelar.ts';
 import { gerarCCe } from '../../src/nfe/cce.ts';
 import { consultar, gerarConsSitNFe, lerConsulta } from '../../src/nfe/consultar.ts';
 import { gerarEvento, lerRetornoEvento } from '../../src/nfe/evento.ts';
-import { pfxDeTeste, reservada, validar } from '../apoio.ts';
+import { ambiente, pfxDeTeste, reservada, validar } from '../apoio.ts';
 import { CHAVE, restaurarSefaz, retEnvEvento as retEvento, simularSefaz, validarEvento } from './apoio.ts';
 
 const CERT = lerCertificado(pfxDeTeste('1234'), '1234', new Date('2026-11-11'));
@@ -126,7 +126,7 @@ const certReal = () => lerCertificado(readFileSync(process.env.CTE_PFX!), proces
 test('consulta NF-e real em homologação', { skip: !process.env.NFE_CHAVE || !process.env.CTE_PFX }, async () => {
   const chave = process.env.NFE_CHAVE!;
   serie888(chave);
-  const c = await consultar(chave, '2', certReal());
+  const c = await consultar(chave, ambiente('NFE'), certReal());
   console.log(`${chave}: ${c.cStat} ${c.xMotivo} ${c.nProt ?? ''} eventos ${c.eventos.length}`);
   assert.ok([100, 101, 150, 151].includes(c.cStat), c.xml);
 });
@@ -135,7 +135,7 @@ test('cancela NF-e real em homologação', { skip: process.env.NFE_CANCELAR !== 
   const chave = process.env.NFE_CHAVE!;
   serie888(chave);
   assert.ok(!reservada(chave), 'nota reservada em saida/reservadas.txt');
-  const r = await cancelar({ chave, tpAmb: '2', nProt: process.env.NFE_NPROT!, xJust: 'Teste de cancelamento do acbrjs' }, certReal());
+  const r = await cancelar({ chave, tpAmb: ambiente('NFE'), nProt: process.env.NFE_NPROT!, xJust: 'Teste de cancelamento do acbrjs' }, certReal());
   console.log(`${chave}: ${r.cStat} ${r.xMotivo} ${r.nProt ?? ''}`);
   if (!r.sucesso) console.log(r.xmlRetorno);
   assert.equal(r.sucesso, true);

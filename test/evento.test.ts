@@ -7,7 +7,7 @@ import { gerarEventoCCe } from '../src/cte/cce.ts';
 import { lerCertificado } from '../src/comum/certificado.ts';
 import { consultar, lerConsulta } from '../src/cte/consultar.ts';
 import { envelope } from '../src/comum/soap.ts';
-import { pfxDeTeste, validar } from './apoio.ts';
+import { ambiente, pfxDeTeste, validar } from './apoio.ts';
 
 const CERT = lerCertificado(pfxDeTeste('1234'), '1234', new Date('2026-11-11'));
 const CHAVE = '31261111222333000181678887944031711588260530';
@@ -68,14 +68,14 @@ const serie888 = (chave: string) => assert.equal(chave.slice(22, 25), '888', 'O 
 
 test('consulta real em homologação', { skip: !e.CTE_CHAVE }, async () => {
   serie888(e.CTE_CHAVE!);
-  const c = await consultar(e.CTE_CHAVE!, '2', real());
+  const c = await consultar(e.CTE_CHAVE!, ambiente('CTE'), real());
   console.log(`consulta ${e.CTE_CHAVE}: ${c.cStat} ${c.xMotivo} (${c.eventos.length} evento(s))`);
   assert.ok([100, 101].includes(c.cStat), c.xml);
 });
 
 test('cancelamento real em homologação', { skip: e.CTE_CANCELAR !== '1' }, async () => {
   serie888(e.CTE_CHAVE!);
-  const r = await cancelar({ chave: e.CTE_CHAVE!, nProt: e.CTE_NPROT!, xJust: 'Cancelamento de teste do acbrjs em homologacao', tpAmb: '2' }, real());
+  const r = await cancelar({ chave: e.CTE_CHAVE!, nProt: e.CTE_NPROT!, xJust: 'Cancelamento de teste do acbrjs em homologacao', tpAmb: ambiente('CTE') }, real());
   console.log(`cancelamento ${e.CTE_CHAVE}: ${r.cStat} ${r.xMotivo} ${r.nProt ?? ''}`);
   if (!r.sucesso) console.log(r.xmlRetorno);
   assert.equal(r.sucesso, true);

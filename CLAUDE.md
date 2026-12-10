@@ -161,7 +161,7 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 10. **O teste "gera o mesmo XML do ACBr" é o contrato do gerador.** Qualquer mudança em `gerar.ts` precisa mantê-lo verde, ou justificar e registrar a diferença.
 11. **Desvio do comportamento do ACBr vai para `PROGRESSO.md` §Desvios**, com o que o ACBr faz e o que fazemos.
 12. **Regra de negócio de cliente não entra aqui.** Ela vai para a camada do cliente, num repositório à parte. O que entra aqui é o que vale para qualquer emitente: layout, assinatura, transporte, eventos. Se a camada precisar de algo interno, exporte em `src/index.ts` (comum) ou `src/<documento>/index.ts`.
-13. **Certificado de testes: só homologação (`tpAmb=2`) e série 888.** Regra do usuário. O `emit/CNPJ` deve ser o do titular: os testes reais o tiram do certificado com `titular` (`test/apoio.ts`).
+13. **Testes reais: homologação (`tpAmb=2`) por padrão e sempre série 888.** Produção só quando o usuário liga `CTE_PRODUCAO`, `NFE_PRODUCAO`, `BPETM_PRODUCAO` ou `NFSE_PRODUCAO` = `1` no `.env`; `ambiente('<DOC>')` (`test/apoio.ts`) lê a chave. Nenhum teste fixa `tpAmb: '2'` à mão. O `emit/CNPJ` deve ser o do titular: os testes reais o tiram do certificado com `titular` (`test/apoio.ts`).
 14. **`src/comum/` não conhece documento.** Nada de `chCTe`, `infCte` ou namespace fixo ali: o documento passa o que muda (`doc` em `chamar`, `modelo` em `urlServico`, a pasta no nome do XSD).
 15. **Nenhum dado real ou sensível entra no repositório.** Ele é público. Não grave em código, teste, comentário, doc, nome de arquivo ou mensagem de commit:
     - CNPJ, CPF, IE, IM, TAR, razão social, endereço ou CEP de emitente real;
@@ -219,8 +219,8 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 
 ## O que NUNCA fazer sem aprovação humana
 
-- Enviar qualquer coisa com **`tpAmb: '1'` (produção)**. Gera documento fiscal com validade jurídica.
-- Usar o **certificado de testes** fora de homologação ou com série diferente de **888**.
+- Enviar qualquer coisa com **`tpAmb: '1'` (produção)** ou ligar uma chave `*_PRODUCAO`. Gera documento fiscal com validade jurídica. Só o usuário liga.
+- Usar o **certificado de testes** com série diferente de **888**.
 - Rodar `CTE_EMITIR=1` ou `CTE_CANCELAR=1` em loop ou em CI: cada execução cria ou cancela um CT-e real na base de homologação da SEFAZ.
 - Gravar senha de certificado, `.pfx` ou PEM de chave no repositório, em log ou em memória persistente. `*.pfx` está no `.gitignore`.
 - Editar `schemas/*.xsd` ou `data/ACBrCTeServicos.ini` à mão. Atualização = copiar a versão nova inteira do ACBr ou do portal da SEFAZ.

@@ -7,7 +7,7 @@ import type { UF } from '../src/cte/model.ts';
 import { lerChave, urlServico } from '../src/comum/servicos.ts';
 import { chamar, comVagaDoCertificado, ENVIOS_POR_CERTIFICADO, envelope, extrairResultado } from '../src/comum/soap.ts';
 import { ErroDFe } from '../src/comum/erros.ts';
-import { pfxDeTeste } from './apoio.ts';
+import { ambiente, pfxDeTeste } from './apoio.ts';
 import { statusServico } from '../src/cte/status.ts';
 import { lerTag } from '../src/comum/xml.ts';
 
@@ -48,7 +48,7 @@ test('envelope SOAP 1.2 sem header e leitura do Result', () => {
 test('status do serviço em homologação responde 107', { skip: !process.env.CTE_PFX_SENHA }, async () => {
   const cert = lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
   const uf = (process.env.CTE_UF ?? 'SP') as UF;
-  const s = await statusServico(uf, '2', cert);
+  const s = await statusServico(uf, ambiente('CTE'), cert);
   console.log(`${uf}: ${s.cStat} ${s.xMotivo}`);
   assert.equal(s.cStat, 107, s.xml);
 });

@@ -10,7 +10,7 @@ import { validarXSD } from '../../src/comum/xsd.ts';
 import { autorizarTM, lerRetorno } from '../../src/bpe/autorizar.ts';
 import { chaveDoXML, gerarBPeTM } from '../../src/bpe/gerar.ts';
 import { gerarConsStatServ, lerStatus, statusServico } from '../../src/bpe/status.ts';
-import { pfxDeTeste } from '../apoio.ts';
+import { ambiente, pfxDeTeste } from '../apoio.ts';
 import { restaurarSefaz, simularSefaz } from '../nfe/apoio.ts';
 import { referencia } from './apoio.ts';
 
@@ -69,7 +69,7 @@ const certReal = () => lerCertificado(readFileSync(PFX!), SENHA!);
 
 test('status do BP-e em homologação responde 107', { skip: !SENHA }, async () => {
   const uf = (process.env.BPE_UF ?? 'MG') as UF;
-  const s = await statusServico(uf, '2', certReal());
+  const s = await statusServico(uf, ambiente('BPETM'), certReal());
   console.log(`${uf}: ${s.cStat} ${s.xMotivo}`);
   assert.equal(s.cStat, 107, s.xml);
 });
@@ -86,7 +86,7 @@ test('emite BP-e TM em homologação', { skip: process.env.BPE_EMITIR !== '1' },
   const cMun = env('BPE_CMUN');
   const b = referencia();
   // CFOP 5351 (transporte intermunicipal) e CNAE 4921302, perfil já autorizado em MG.
-  b.ide = { ...b.ide, tpAmb: '2', serie: 888, nBP: (Math.floor(Date.now() / 1000) % 999_999_999) + 1, dhEmi: new Date(), cBP: undefined, verProc: 'acbrjs 0.1', CFOP: '5351' };
+  b.ide = { ...b.ide, tpAmb: ambiente('BPETM'), serie: 888, nBP: (Math.floor(Date.now() / 1000) % 999_999_999) + 1, dhEmi: new Date(), cBP: undefined, verProc: 'acbrjs 0.1', CFOP: '5351' };
   b.ide.dCompet = b.ide.dhEmi.toISOString().slice(0, 10);
   b.emit = {
     // Modal rodoviário exige o TAR (rejeição 414).
@@ -109,7 +109,7 @@ test('emite BP-e TM em homologação', { skip: process.env.BPE_EMITIR !== '1' },
   };
   b.infRespTec = { ...b.infRespTec!, CNPJ: cnpj };
 
-  assert.equal(b.ide.tpAmb, '2');
+  assert.equal(b.ide.tpAmb, ambiente('BPETM'));
   assert.equal(b.ide.serie, 888);
   const r = await autorizarTM(b, { cert, validarXSD: true });
   console.log(`${r.cStat} ${r.xMotivo} chave=${r.chave} nProt=${r.nProt ?? '-'}`);
