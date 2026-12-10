@@ -105,8 +105,3 @@ export function reservada(chave: string): boolean {
     return false;
   }
 }
-
-/** Ambiente dos testes reais: produção ('1') só com `<DOC>_PRODUCAO=1` no `.env`; senão, homologação ('2'). */
-export function ambiente(doc: 'CTE' | 'NFE' | 'BPETM' | 'NFSE'): '1' | '2' {
-  return process.env[`${doc}_PRODUCAO`] === '1' ? '1' : '2';
-}

@@ -5,7 +5,7 @@
 Testes com `node:test` + `node:assert/strict`, sem framework. Duas camadas:
 
 - **sem rede** (padrão de `npm test`): comparam com o XML do ACBr, validam no XSD, verificam assinatura e leem retornos de exemplo;
-- **reais**: só rodam com variáveis de ambiente e falam com a SEFAZ de verdade. Homologação por padrão; produção com `<DOC>_PRODUCAO=1` (`ambiente` em `apoio.ts`).
+- **reais**: só rodam com variáveis de ambiente e falam com a SEFAZ de verdade. Sempre em homologação, nunca em produção.
 
 Ver [`CLAUDE.md raiz`](../CLAUDE.md) (Regras de ouro #10 e #12) e [`src/CLAUDE.md`](../src/CLAUDE.md).
 
@@ -135,7 +135,7 @@ Use `--test-name-pattern` para rodar um teste real isolado.
 
 ### Antes de alterar
 
-- [ ] O teste novo fala com a SEFAZ? Então precisa de `skip` por variável de ambiente, série 888 e `tpAmb` vindo de `ambiente('<DOC>')`.
+- [ ] O teste novo fala com a SEFAZ? Então precisa de `skip` por variável de ambiente, série 888 e `tpAmb: '2'` fixo.
 - [ ] Vai mexer em `XMLCompleto_CTeOS_400.xml`? **Não.** É a saída do ACBr; editá-lo esconde diferenças do gerador.
 
 ### Depois de alterar

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { lerCertificado } from '../../src/comum/certificado.ts';
 import { distribuicaoDFe, gerarDistribuicao, lerDistribuicao } from '../../src/nfe/distribuicao.ts';
-import { ambiente, pfxDeTeste, titular, validar } from '../apoio.ts';
+import { pfxDeTeste, titular, validar } from '../apoio.ts';
 import { CHAVE, restaurarSefaz, simularSefaz } from './apoio.ts';
 
 const CERT = lerCertificado(pfxDeTeste('1234'), '1234', new Date('2026-11-11'));
@@ -96,7 +96,7 @@ test('distribuicaoDFe embrulha o corpo em nfeDistDFeInteresse e vai ao Ambiente 
 const e = process.env;
 test('distribuição real em homologação', { skip: e.NFE_DISTRIBUICAO !== '1' }, async () => {
   const cert = lerCertificado(readFileSync(e.CTE_PFX!), e.CTE_PFX_SENHA!);
-  const r = await distribuicaoDFe({ tpAmb: ambiente('NFE'), ufAutor: 'MG', cnpj: titular(cert).cnpj, ultNSU: 0 }, cert);
+  const r = await distribuicaoDFe({ tpAmb: '2', ufAutor: 'MG', cnpj: titular(cert).cnpj, ultNSU: 0 }, cert);
   console.log(`distribuição: ${r.cStat} ${r.xMotivo} ultNSU ${r.ultNSU} maxNSU ${r.maxNSU}`);
   for (const d of r.documentos) console.log(`  ${d.nsu} ${d.schema} ${d.chave ?? ''}`);
   assert.ok([137, 138].includes(r.cStat), r.xml);

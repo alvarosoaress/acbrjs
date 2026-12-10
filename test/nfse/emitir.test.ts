@@ -10,7 +10,7 @@ import { ErroDFe } from '../../src/comum/erros.ts';
 import { emitir, lerRetorno } from '../../src/nfse/emitir.ts';
 import { gerarDPS } from '../../src/nfse/gerar.ts';
 import { validarDPS } from '../../src/nfse/xsd.ts';
-import { ambiente, pfxDeTeste } from '../apoio.ts';
+import { pfxDeTeste } from '../apoio.ts';
 import { restaurarSefaz } from '../nfe/apoio.ts';
 import { minima, referencia, simularSefin } from './apoio.ts';
 
@@ -104,13 +104,13 @@ test('emite NFS-e na produção restrita', { skip: process.env.NFSE_EMITIR !== '
   const cert = lerCertificado(readFileSync(process.env.NFSE_PFX!), process.env.NFSE_PFX_SENHA!);
   const cn = forge.pki.certificateFromPem(cert.certPEM).subject.getField('CN').value as string;
   const cMun = process.env.NFSE_CMUN!;
-  const d = minima(ambiente('NFSE'));
+  const d = minima('2');
   const agora = new Date();
   Object.assign(d, { serie: 888, nDPS: Math.floor(agora.getTime() / 1000), dhEmi: agora, dCompet: agora.toISOString().slice(0, 10), cLocEmi: cMun });
   d.prest = { ...d.prest, CNPJ: cn.split(':')[1]!, IM: process.env.NFSE_IM };
   d.serv.locPrest = { cLocPrestacao: cMun };
 
-  assert.equal(d.tpAmb, ambiente('NFSE'));
+  assert.equal(d.tpAmb, '2');
   assert.equal(d.serie, 888);
   const r = await emitir(d, { cert, validarXSD: true });
   console.log(`autorizado=${r.autorizado} chave=${r.chave ?? '-'} nNFSe=${r.nNFSe ?? '-'} idDPS=${r.idDPS}`);

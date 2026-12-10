@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { lerCertificado } from '../../src/comum/certificado.ts';
 import { ErroDFe } from '../../src/comum/erros.ts';
 import { distribuicaoDFe } from '../../src/nfse/distribuicao.ts';
-import { ambiente, pfxDeTeste, titular } from '../apoio.ts';
+import { pfxDeTeste, titular } from '../apoio.ts';
 import { restaurarSefaz } from '../nfe/apoio.ts';
 import { simularSefin } from './apoio.ts';
 
@@ -67,7 +67,7 @@ test('distribuicaoDFe: rejeição da ADN volta como resultado; resposta fora do 
  */
 test('distribuição na ADN da produção restrita', { skip: !process.env.NFSE_DISTRIBUICAO }, async () => {
   const cert = lerCertificado(readFileSync(process.env.NFSE_PFX!), process.env.NFSE_PFX_SENHA!);
-  const r = await distribuicaoDFe({ nsu: 0, cnpjConsulta: titular(cert).cnpj }, { cert, tpAmb: ambiente('NFSE') });
+  const r = await distribuicaoDFe({ nsu: 0, cnpjConsulta: titular(cert).cnpj }, { cert, tpAmb: '2' });
   console.log(`${r.status} ultNSU=${r.ultNSU} documentos=${r.documentos.length}`);
   assert.equal(r.status, 'DOCUMENTOS_LOCALIZADOS');
   assert.ok(r.documentos.every((d) => d.xml.startsWith('<?xml')));

@@ -6,7 +6,6 @@ import { extrairResultado } from '../../src/comum/soap.ts';
 import type { UF } from '../../src/comum/util.ts';
 import { validarXSD } from '../../src/comum/xsd.ts';
 import { gerarConsStatServ, lerStatus, statusServico } from '../../src/nfe/status.ts';
-import { ambiente } from '../apoio.ts';
 
 test('consStatServ é o do ACBr e passa no XSD', async () => {
   const corpo = gerarConsStatServ('MG', '2');
@@ -34,7 +33,7 @@ test('a resposta da NF-e 4.00 vem em nfeResultMsg, não em <acao>Result', () => 
 test('status da NF-e em homologação responde 107', { skip: !process.env.CTE_PFX_SENHA }, async () => {
   const cert = lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
   const uf = (process.env.NFE_UF ?? 'MG') as UF;
-  const s = await statusServico(uf, ambiente('NFE'), cert);
+  const s = await statusServico(uf, '2', cert);
   console.log(`${uf}: ${s.cStat} ${s.xMotivo}`);
   assert.equal(s.cStat, 107, s.xml);
 });

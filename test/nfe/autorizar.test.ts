@@ -8,7 +8,7 @@ import { autorizar, gerarEnviNFe, lerRetorno } from '../../src/nfe/autorizar.ts'
 import { verificar } from '../../src/nfe/avisos.ts';
 import { chaveDoXML, gerarNFe } from '../../src/nfe/gerar.ts';
 import type { NFe } from '../../src/nfe/model.ts';
-import { ambiente, pfxDeTeste, titular } from '../apoio.ts';
+import { pfxDeTeste, titular } from '../apoio.ts';
 import { referencia, restaurarSefaz, simularSefaz } from './apoio.ts';
 
 const CERT = lerCertificado(pfxDeTeste('1234'), '1234', new Date('2026-11-11T12:00:00Z'));
@@ -110,16 +110,15 @@ test('emite NF-e em homologação', { skip: process.env.NFE_EMITIR !== '1' }, as
   const cert = lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
   // Município do cadastro do emitente na SEFAZ-MG (rejeição 480 com outro). O CT-e aceita Belo Horizonte.
   const e = process.env;
-  const tpAmb = ambiente('NFE');
   const mun = { cMun: e.NFE_CMUN!, xMun: e.NFE_XMUN!, UF: 'MG', CEP: e.NFE_CEP! };
   const nfe: NFe = {
     ide: {
       cUF: 31, natOp: 'VENDA DE MERCADORIA', serie: 888, nNF: (Math.floor(Date.now() / 1000) % 999_999_999) + 1,
-      dhEmi: new Date(), tpNF: '1', idDest: '1', cMunFG: mun.cMun, tpImp: '1', tpEmis: '1', tpAmb,
+      dhEmi: new Date(), tpNF: '1', idDest: '1', cMunFG: mun.cMun, tpImp: '1', tpEmis: '1', tpAmb: '2',
       finNFe: '1', indFinal: '1', indPres: '1', procEmi: '0', verProc: 'acbrjs 0.1',
     },
     emit: {
-      CNPJCPF: titular(cert).cnpj, xNome: tpAmb === '2' ? 'NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL' : titular(cert).razao,
+      CNPJCPF: titular(cert).cnpj, xNome: 'NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL',
       enderEmit: { xLgr: 'RUA TESTE', nro: '1', xBairro: 'CENTRO', ...mun },
       IE: e.NFE_IE!, CRT: '3',
     },
@@ -151,7 +150,7 @@ test('emite NF-e em homologação', { skip: process.env.NFE_EMITIR !== '1' }, as
     transp: { modFrete: '9' },
     pag: { detPag: [{ indPag: '0', tPag: '01', vPag: 100 }] },
   };
-  assert.equal(nfe.ide.tpAmb, tpAmb);
+  assert.equal(nfe.ide.tpAmb, '2');
   assert.equal(nfe.ide.serie, 888);
   assert.equal(nfe.emit.CNPJCPF, titular(cert).cnpj);
   const r = await autorizar(nfe, { cert, validarXSD: true });

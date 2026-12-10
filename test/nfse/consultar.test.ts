@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { lerCertificado } from '../../src/comum/certificado.ts';
 import { ErroDFe } from '../../src/comum/erros.ts';
 import { consultar, consultarDPS, consultarEventos } from '../../src/nfse/consultar.ts';
-import { ambiente, pfxDeTeste } from '../apoio.ts';
+import { pfxDeTeste } from '../apoio.ts';
 import { restaurarSefaz } from '../nfe/apoio.ts';
 import { referencia, simularSefin } from './apoio.ts';
 
@@ -96,7 +96,7 @@ test('consultarEventos: 404 sem evento é lista vazia; erro volta em erros', asy
  */
 test('consulta NFS-e, DPS e cancelamento na produção restrita', { skip: !process.env.NFSE_CHAVE }, async () => {
   const cert = lerCertificado(readFileSync(process.env.NFSE_PFX!), process.env.NFSE_PFX_SENHA!);
-  const real = { cert, tpAmb: ambiente('NFSE') };
+  const real = { cert, tpAmb: '2' as const };
   const n = await consultar(process.env.NFSE_CHAVE!, real);
   console.log(`encontrada=${n.encontrada} nNFSe=${n.nNFSe ?? '-'} ${n.erros.map((e) => `${e.codigo} ${e.descricao}`).join('; ')}`);
   assert.equal(n.encontrada, true);
