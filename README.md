@@ -2,6 +2,8 @@
 
 Emissão de documentos fiscais em Node.js, sem ACBr:
 
+> **Não oficial.** Não tem vínculo com o Projeto ACBr nem com seus autores.
+>
 > **Projeto pessoal, para estudo e testes.** Não há manutenção, suporte nem garantia. Issues e pull requests não serão respondidos. Use por sua conta e teste em homologação antes de qualquer coisa.
 
 | Documento | Entrada | Cobre |
