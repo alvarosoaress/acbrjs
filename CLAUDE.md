@@ -1,0 +1,316 @@
+# acbrjs
+
+## O que é
+
+Biblioteca Node.js + TypeScript que **emite CT-e OS** (Conhecimento de Transporte Eletrônico para Outros Serviços, modelo 67, layout 4.00) direto na SEFAZ, sem o ACBr em Delphi. O fonte do ACBr em `<acbr>` foi a referência de comportamento: a ordem das tags, as regras de omissão e os endereços dos serviços foram portados de lá.
+
+Cobre **autorização**, **status do serviço**, **consulta**, **cancelamento**, **carta de correção** (`cartaCorrecao`) e o **DACTE OS em PDF** (`gerarDACTE`).
+
+Também emite **NF-e** (modelo 55, layout 4.00), portada do ACBrNFe, na entrada `acbrjs/nfe`: os mesmos serviços, mais **inutilização**, **manifestação do destinatário**, **importação por NSU** (`distribuicaoDFe`) e o **DANFE retrato** com várias páginas (`gerarDANFE`), no leiaute da reforma tributária por padrão. Fora: NFC-e, contingência, consulta de cadastro e os grupos de veículo, medicamento, arma, combustível, importação, exportação e ISSQN.
+
+E emite o **BP-e TM** (Bilhete de Passagem Eletrônico de Transporte Metropolitano, modelo 63, layout 1.00), portado do ACBrBPe, na entrada `acbrjs/bpe`: autorização (`autorizarTM`), status, consulta, cancelamento e o **DABPe TM** em PDF (`gerarDABPeTM`, layout próprio). Fora: o BP-e de passagem, outros eventos, contingência, compra governamental e CSRT.
+
+E emite a **NFS-e do Padrão Nacional** (DPS 1.01), portada do provedor `PadraoNacional` do ACBrNFSeX, na entrada `acbrjs/nfse`: emissão (`emitir`), consultas (`consultar`, `consultarDPS`, `consultarEventos`), cancelamento, substituição (DPS com `subst`), distribuição por NSU na ADN e o **DANFSe** em PDF (`gerarDANFSe`). **Só o Padrão Nacional, para sempre**: nenhum outro provedor municipal, nem camada de provedor. Grupos fora do escopo em `planos/nfse/PROGRESSO.md` §Futuras implementações.
+
+**É a biblioteca fiscal; regra de cliente fica fora.** Cada cliente tem uma camada de regras que depende deste pacote e importa de `acbrjs`. Cada documento fiscal tem as suas camadas. Fica de fora no CT-e: DACTE de eventos (cancelamento), modais além do rodoviário (`rodoOS`) e contingência (EPEC, FSDA, SVC).
+
+Estado: as 8 partes de `PLANO.md` estão prontas. O critério de pronto foi atingido em 2026-11-11: um CT-e OS foi emitido, consultado e cancelado em homologação (MG, série 888) só pelo código Node. O histórico de cada parte e os desvios do ACBr estão em `PROGRESSO.md`. A NF-e atingiu o mesmo critério em 2026-11-12, com DANFE do `nfeProc`; plano e histórico em `planos/nfe/`. O BP-e TM, em 2026-11-16, com DABPe aprovado no olho; plano e histórico em `planos/bpetm/`. A NFS-e, em 2026-12-04: emitida e cancelada na produção restrita (série 888), DANFSe aprovado no olho; plano e histórico em `planos/nfse/`.
+
+## Stack tecnológica
+
+Versões de `package.json`.
+
+| Componente | Versão / detalhe |
+|---|---|
+| **Runtime** | Node `>=22.18`. Executa `.ts` direto (type stripping) nos testes; quem depende do pacote usa o `dist/` compilado |
+| **Linguagem** | TypeScript `^7.0.2`, `strict` + `noUncheckedIndexedAccess`, só para checagem (`noEmit`) |
+| **Assinatura XML-DSig** | `xml-crypto@^6.4.0`: C14N inclusivo, RSA-SHA1, digest SHA-1, `enveloped-signature` |
+| **Certificado A1** | `node-forge@^1.4.3`: lê `.pfx` com cifra antiga (3DES/RC2) que o OpenSSL 3 do Node recusa |
+| **Validação XSD** | `xmllint-wasm@^5.3.0`: libxml2 em WebAssembly, sem compilação nativa |
+| **HTTP / mTLS** | `node:https` nativo, chave e certificado em PEM, TLS 1.2+ |
+| **Compactação** | `node:zlib` (`gzipSync`) + base64 |
+| **Leitura de respostas** | Expressão regular (`lerTag`). O `fast-xml-parser` do plano não foi necessário |
+| **DACTE e DANFE (PDF)** | `pdfmake@^0.3` com as fontes padrão do PDF (Times/Helvetica), `qrcode` só para a matriz; Code 128 próprio. XML lido com `@xmldom/xmldom` |
+| **Testes** | `node:test` + `node:assert/strict`, sem framework |
+
+## Como rodar localmente
+
+```bash
+npm install
+npm test             # node --test "test/**/*.test.ts"; testes sem rede
+npm run typecheck    # tsc --noEmit
+npm run build        # dist/ (JS + .d.ts), o que as camadas usam; roda sozinho no npm install
+```
+
+Mudou algo que uma camada usa? Rode `npm run build` antes de testar a camada.
+
+Testes contra a SEFAZ real são ligados por variáveis de ambiente. Detalhes em [`test/CLAUDE.md`](test/CLAUDE.md).
+
+```bash
+CTE_PFX=caminho/do/certificado.pfx CTE_PFX_SENHA=<senha> npm test   # + certificado real e status em homologação
+```
+
+A senha do certificado de testes **não** fica no repositório. Peça ao usuário.
+
+O BP-e TM pode usar outro certificado, lido do `.env` (`BPETM_PFX`, `BPETM_PFX_SENHA`). A emissão real pede também `BPE_IE`, `BPE_TAR`, `BPE_CMUN`, `BPE_XMUN` e `BPE_CEP`; consulta e cancelamento, `BPE_CHAVE` e `BPE_NPROT`. Detalhes em [`test/CLAUDE.md`](test/CLAUDE.md).
+
+```bash
+node --env-file=.env --test test/bpe/autorizar.test.ts   # status real do BP-e em MG homologação
+```
+
+A NFS-e lê do `.env` `NFSE_PFX`, `NFSE_PFX_SENHA` e `NFSE_IM` (alguns municípios exigem a IM). Emissão, cancelamento, consulta e distribuição reais ligam com `NFSE_EMITIR=1`, `NFSE_CANCELAR=1`, `NFSE_CHAVE` e `NFSE_DISTRIBUICAO=1`. Detalhes em [`test/CLAUDE.md`](test/CLAUDE.md).
+
+## Publicar nova versão
+
+O pacote é publicado como **`acbrjs`** no npm público. Pré-requisito, uma vez por máquina: `npm login`.
+
+1. `npm test` e `npm run typecheck` verdes.
+2. `npm version patch` — `minor` para funcionalidade nova, `major` se quebrar a API pública. Cria commit e tag.
+3. `npm publish` — o `prepare` roda o build antes; só `dist/`, `schemas/`, `data/`, `LICENSE` e `README.md` vão no pacote.
+4. `git push --follow-tags`.
+
+**Versão publicada é imutável.** Nem excluindo dá para republicar o mesmo número. Publicou errado: corrija e solte a próxima versão.
+
+## Estrutura de alto nível
+
+| Pasta / arquivo | Responsabilidade |
+|---|---|
+| `src/comum/` | O que vale para qualquer documento: certificado, assinatura, montador de XML, utilitários, `ErroDFe`, SOAP, leitura do `.ini`, XSD. Não importa nada de `src/<documento>/` |
+| `src/cte/` | CT-e OS: modelo, gerador, serviços, eventos, QR Code, avisos, DACTE. `cte/index.ts` é a entrada `acbrjs/cte` |
+| `src/nfe/` | NF-e: modelo, gerador, serviços, eventos, inutilização, manifestação, distribuição, avisos, DANFE. `nfe/index.ts` é a entrada `acbrjs/nfe` |
+| `src/bpe/` | BP-e TM: modelo, gerador, serviços, cancelamento, DABPe. `bpe/index.ts` é a entrada `acbrjs/bpe` |
+| `src/nfse/` | NFS-e Padrão Nacional: modelo, gerador da DPS, emissão, consultas, cancelamento, distribuição, DANFSe. `nfse/index.ts` é a entrada `acbrjs/nfse` |
+| `src/index.ts` | Entrada `acbrjs`: o comum + o CT-e (compatibilidade). Documento novo entra só como subcaminho (`acbrjs/nfe`), porque os nomes dos serviços se repetem. Mapa em [`src/CLAUDE.md`](src/CLAUDE.md) |
+| `dist/` | Saída do `npm run build` (`tsconfig.build.json`). Ignorado; não edite |
+| `test/` | Testes `node:test`, o XML de referência do ACBr e `apoio.ts` (dados e certificado de teste). Ver [`test/CLAUDE.md`](test/CLAUDE.md) |
+| `schemas/<documento>/` | XSD oficiais, uma pasta por documento (`cte/`: 19 XSD 4.00; `nfe/`: 51; `bpe/`: 30 XSD 1.00; `nfse/`: 10 XSD 1.01 de produção, mais 10 em `nfse/homologacao/`). **Read-only**. Ver [`schemas/CLAUDE.md`](schemas/CLAUDE.md) |
+| `data/ACBrCTeServicos.ini`, `data/ACBrNFeServicos.ini`, `data/ACBrBPeServicos.ini` | URLs dos webservices por UF e ambiente, copiados do ACBr sem alteração. Ver [`data/CLAUDE.md`](data/CLAUDE.md). A NFS-e não usa `.ini`: as URLs ficam em `src/nfse/servicos.ts` |
+| `data/logo-nfs-e-horizontal.png` | Logo da NFS-e do DANFSe, do ACBr |
+| `saida/` | `cteOSProc`, `nfeProc` e NFS-e gravados pelos testes de emissão real, e os PDF conferidos no olho. Ignorado pelo git |
+| `planos/nfe/` | Plano da NF-e em partes, `PROGRESSO.md` com desvios do ACBr, notas emitidas e pendências |
+| `planos/bpetm/` | O mesmo para o BP-e TM |
+| `planos/nfse/` | O mesmo para a NFS-e |
+| `PLANO.md` | Plano original em 8 partes, decisões técnicas e onde olhar no ACBr |
+| `PROGRESSO.md` | O que cada parte entregou, desvios do ACBr, CT-e emitidos em homologação, pendências |
+| `README.md` | Uso de ponta a ponta para quem consome a biblioteca |
+
+## Como funciona
+
+Fluxo da autorização (`autorizar` em `src/cte/autorizar.ts`):
+
+```
+objeto CTeOS ──gerarCTeOS──▶ XML sem assinatura (chave, Id e cDV recalculados)
+   ──assinar('infCte')──▶ <Signature> como último filho de <CTeOS>
+   ──adicionarQRCode──▶ <infCTeSupl> entre </infCte> e <Signature>
+   ──validarCTeOS (opcional)──▶ XSD do CT-e OS + XSD do rodoOS
+   ──gzip + base64──▶ chamar(): SOAP 1.2 + mTLS ──▶ CTeRecepcaoOSV4
+   ◀── retCTeOS ──lerRetorno──▶ { autorizado, cStat, nProt, xmlProc (cteOSProc), avisos }
+```
+
+Consulta e cancelamento seguem o mesmo transporte (`chamar`), com outro corpo:
+
+```
+consultar(chave)  ──consSitCTe──▶ CTeConsultaV4        ──▶ cStat 100 / 101 / 110 + protCTe + eventos
+cancelar(pedido)  ──eventoCTe (assinado em infEvento)──▶ CTeRecepcaoEventoV4 ──▶ cStat 135 + procEventoCTe
+statusServico(uf) ──consStatServCTe──▶ CTeStatusServicoV4 ──▶ cStat 107
+```
+
+A URL de cada serviço sai do `.ini`: a seção `CTeOS_<UF>_<P|H>` redireciona com `Usar=` para `CTe_<UF>_<P|H>`, que pode redirecionar de novo (por exemplo, para `CTe_SVRS_H`).
+
+Autorização da NF-e (`autorizar` em `src/nfe/autorizar.ts`). Sem QR Code e sem gzip:
+
+```
+objeto NFe ──gerarNFe──▶ XML sem assinatura ──assinar('infNFe')──▶ ──validarNFe (opcional)──▶
+   enviNFe (1 nota, indSinc=1) ──▶ NFeAutorizacao4 ──▶ 104 + protNFe ──▶ { autorizado, nProt, xmlProc (nfeProc) }
+                                                  └──▶ 103 + nRec ──consReciNFe (enquanto 105)──▶ NFeRetAutorizacao4
+```
+
+Autorização do BP-e TM (`autorizarTM` em `src/bpe/autorizar.ts`). Sem QR Code no XML (ele só existe no DABPe) e sem lote:
+
+```
+objeto BPeTM ──gerarBPeTM──▶ XML sem assinatura ──assinar('infBPe')──▶ ──validarBPeTM (opcional)──▶
+   gzip + base64 ──▶ BPeRecepcaoTM ──▶ retBPe + protBPe ──▶ { autorizado, nProt, xmlProc (bpeTMProc) }
+```
+
+No BP-e, as seções `BPeTM_<UF>` do `.ini` só redirecionam para `BPe_<UF>`, e nenhum serviço leva header SOAP. Consulta (`consSitBPe`) e cancelamento (`eventoBPe` 110111, sem lote) vão à UF da chave.
+
+NFS-e (`emitir` em `src/nfse/emitir.ts`). REST + JSON, sem `.ini` e sem UF: um só ambiente nacional com dois hosts, a Sefin (emissão, consultas, eventos) e a ADN (distribuição):
+
+```
+objeto DPS ──gerarDPS──▶ XML sem assinatura (Id da DPS recalculado; leiaute pelo tpAmb)
+   ──assinar('infDPS')──▶ + <?xml encoding="UTF-8"?> ──validarDPS (opcional, XSD do tpAmb)──▶
+   {"dpsXmlGZipB64"} ──POST /nfse──▶ Sefin ──▶ nfseXmlGZipB64 ──▶ { autorizado, chave (50), xmlNFSe }
+                                          └──▶ erros[] ──▶ { autorizado: false, erros }
+cancelar  ──pedRegEvento (assinado em infPedReg)──POST /nfse/{chave}/eventos──▶ eventoXmlGZipB64
+consultar(chave) GET /nfse/{chave}   consultarDPS(id) GET /dps/{42 números}   distribuicaoDFe GET <adn>/contribuintes/DFe/{nsu}
+```
+
+Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai ao Ambiente Nacional (`AN`, `cOrgao` 91). A distribuição por NSU também é do `AN`.
+
+## Regras de ouro
+
+1. **A ordem das tags é a do XSD e a do `ACBrCTe.XmlWriter.pas`.** Fora de ordem, a SEFAZ rejeita por schema (215). Tag nova: ache o ponto exato no XSD (`cteTiposBasico_v4.00.xsd`, tipo `TCTeOS` a partir da linha ~5128) e no writer do ACBr.
+2. **Nunca reformate um XML assinado.** Nada de indentação, quebra de linha ou troca de aspas depois de `assinar`: o `DigestValue` é calculado sobre o texto canonicalizado de `infCte` e deixa de bater. O gerador produz XML sem espaços de propósito.
+3. **O QR Code entra depois da assinatura**, fora de `infCte` (`adicionarQRCode`). Qualquer outra mudança depois de assinar invalida a assinatura.
+4. **Toda tag passa por `tag()` / `grupo()`** (`src/comum/xml.ts`). `tag()` limpa o texto, escapa `& < > "`, omite opcional vazio ou `0` e lança erro em obrigatório vazio. `grupo()` some sem filhos. Não monte tag com template string solta no gerador.
+5. **Números são `number` no modelo, com casas decididas na tag**: `V2`/`OB2` para 2 casas, `OB4` para percentuais do IBS/CBS, `{ casas: 4 }` para `qCarga`. Códigos (CFOP, cMun, CEP, IE) são `string`, para manter zeros à esquerda.
+6. **A chave nunca é lida do objeto.** `gerarCTeOS` sempre recalcula chave, `Id` e `cDV`; sem `cCT`, sorteia um código a cada chamada. Quem precisa da chave a tira do XML com `chaveDoXML`.
+7. **Rejeição da SEFAZ é resultado, não exceção.** Todo o resto lança `ErroDFe` com `tipo` (`certificado`, `validacao`, `tempo`, `conexao`, `sefaz`). Novo `throw` no código usa `ErroDFe`, nunca `Error`. `ErroCTe` é só um apelido exportado para as camadas antigas.
+8. **Após `tempo` ou `conexao` em `autorizar`, consulte a chave antes de reenviar.** O envio pode ter chegado à SEFAZ; reenviar com outra chave cria um segundo CT-e.
+9. **Só sintaxe TypeScript "apagável".** O Node remove os tipos sem compilar, então nada de `enum`, `namespace` ou parameter properties (`constructor(readonly x)`). É por isso que `ErroDFe` declara o campo `tipo` à parte. Imports levam a extensão `.ts`.
+10. **O teste "gera o mesmo XML do ACBr" é o contrato do gerador.** Qualquer mudança em `gerar.ts` precisa mantê-lo verde, ou justificar e registrar a diferença.
+11. **Desvio do comportamento do ACBr vai para `PROGRESSO.md` §Desvios**, com o que o ACBr faz e o que fazemos.
+12. **Regra de negócio de cliente não entra aqui.** Ela vai para a camada do cliente, num repositório à parte. O que entra aqui é o que vale para qualquer emitente: layout, assinatura, transporte, eventos. Se a camada precisar de algo interno, exporte em `src/index.ts` (comum) ou `src/<documento>/index.ts`.
+13. **Certificado de testes: só homologação (`tpAmb=2`) e série 888.** Regra do usuário. O `emit/CNPJ` deve ser o do titular: os testes reais o tiram do certificado com `titular` (`test/apoio.ts`).
+14. **`src/comum/` não conhece documento.** Nada de `chCTe`, `infCte` ou namespace fixo ali: o documento passa o que muda (`doc` em `chamar`, `modelo` em `urlServico`, a pasta no nome do XSD).
+15. **Nenhum dado real ou sensível entra no repositório.** Ele é público. Não grave em código, teste, comentário, doc, nome de arquivo ou mensagem de commit:
+    - CNPJ, CPF, IE, IM, TAR, razão social, endereço ou CEP de emitente real;
+    - chave, protocolo ou número de documento emitido de verdade;
+    - nome de cliente, empresa, sistema interno ou feed privado;
+    - caminho da sua máquina (`C:\…`, `/home/…`);
+    - senha, `.pfx`, PEM de chave ou token.
+
+    Testes offline usam dados fictícios com DV válido: CNPJ `11222333000181` e `11444777000161`. Testes reais tiram o emitente do certificado (`titular`) e o cadastro do `.env`. **Precisa de uma nota emitida pela biblioteca?** Procure em `saida/`, ignorada pelo git: cada XML traz chave, protocolo e emitente. As que não podem ser canceladas nem inutilizadas estão em `saida/reservadas.txt`, uma chave por linha. Antes de commitar, rode `git diff --cached` e procure esses dados.
+
+## Guia de diagnóstico por sintoma
+
+| Sintoma | Onde investigar |
+|---|---|
+| `ErroDFe conexao` com `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` | O servidor usa uma raiz fora da lista. A ICP-Brasil v10 já vai embutida (`data/icp-brasil-v10.pem`); as públicas (Sectigo, GlobalSign, ISRG) vêm no Node. Raiz nova: `NODE_EXTRA_CA_CERTS=<PEM dela>` e, depois, o PEM em `data/`. Ver `CAS` em `src/comum/soap.ts` |
+| `Não foi possível abrir o certificado: senha errada ou arquivo inválido` | Senha errada ou arquivo que não é PKCS#12. O erro original fica em `cause` |
+| `Certificado vencido em …` | `lerCertificado` compara com `agora`. Nos testes, passe `agora` fixo |
+| `Campo obrigatório vazio: X` | `tag()` com `OB` recebeu `undefined`, `''` ou texto que vira vazio após `limparTexto` |
+| cStat 215 (falha de schema) | Rode `autorizar(cte, { cert, validarXSD: true })`: o xmllint mostra a tag e o motivo antes do envio |
+| cStat 757 (tomador obrigatório) | `tpServ` 6 ou 7 exige `toma` |
+| cStat 839 (registro estadual obrigatório) | Transporte de pessoas em operação interna exige `rodoOS.NroRegEstadual` (25 dígitos), não `TAF` |
+| cStat 837 (data da viagem) | Fretamento eventual (`tpFretamento: '1'`) exige `infFretamento.dhViagem` |
+| cStat 310 (IBS/CBS não informado) | A UF exige `imp.IBSCBS` + `vTotDFe`. MG exige em homologação desde pelo menos 2026-11 |
+| cStat 539 (duplicidade) | Mesma série e `nCT` já usados. Consulte a chave antes de trocar o número |
+| `gIBSCBS` sumiu do XML | Só sai com CST `000`, `200` ou `222` (regra do ACBr, mantida a pedido do usuário). Outro CST descarta o grupo sem erro. Emitente do Simples (CRT 1) sem `tpRegimeIBSCBS` também o perde (NT 2026/005) |
+| `gTribSN` sumiu, ou saiu zerado sem ser informado | Quem decide é o CRT e o `tpRegimeIBSCBS` do emitente (`regrasSN` em `src/comum/util.ts`, NT 2026/005), não o valor |
+| `ICMSUFFim` zerado apareceu sem ser informado | Regra portada: prestação interestadual (`UFIni ≠ UFFim`) para não contribuinte (`indIEToma = '9'`) exige o grupo |
+| `vINSS` 0.00 apareceu sem ser informado | Tomador com CNPJ ou estrangeiro em `tpServ` 6 ou 8 exige `vINSS` (regra do ACBr) |
+| `Seção CTeOS_XX_H não encontrada no .ini` / `… não encontrado na seção` | UF sem serviço no `.ini` ou nome de serviço errado. Chaves do `.ini` ignoram maiúsculas |
+| `autorizar` demora muito mais que o `timeoutMs` com muitas emissões juntas | Fila de 5 chamadas por certificado em `chamar` (`ENVIOS_POR_CERTIFICADO`). Acima de ~5 CT-e/s por emitente, a espera cresce. Ver `PROGRESSO.md` §Desvios |
+| `ErroDFe sefaz` com `HTTP 500` | SOAP Fault: confira `doc`, `servico` e `acao`, e o namespace `http://www.portalfiscal.inf.br/<doc>/wsdl/<servico>` |
+| Evento no MT falha e nas outras UFs não | O MT exige o envelope com prefixo `soap:` no evento; `cancelar` já trata (`prefixo`) |
+| PDF falha com `ERR_WORKER_OUT_OF_MEMORY` ou `Thread de PDF encerrou` | A worker thread do PDF passou do heap de 96 MB (`HEAP_MB` em `src/comum/threads.ts`) ou morreu. A próxima chamada abre outra thread. Para depurar, chame `desenharDACTE`/`desenharDANFE`/`desenharDABPeTM`, que rodam na thread atual |
+| DACTE com `?` no lugar de caractere | As fontes padrão do PDF só têm WinAnsi (cp1252); o resto vira `?` (`paraWinAnsi`) |
+| Texto do DACTE invade o campo vizinho | Campo de uma linha não quebra nem corta (como o `TRLLabel`). Ex.: nome do tomador em homologação |
+| Teste do `DigestValue` falha | Mudou a canonicalização, o escape de texto ou a ordem de atributos de `infCte` |
+| Teste de igualdade com o ACBr falha | Ordem de tags, casas decimais ou regra de omissão mudou em `gerar.ts` |
+| NF-e: cStat 480 (município do emitente diverge) | MG confere o município do cadastro do emitente. Use o dele em `NFE_CMUN` |
+| NF-e: cStat 204 / 539 (duplicidade) | Mesma série e `nNF`. Consulte a chave antes de reenviar |
+| NF-e: `ErroDFe sefaz` sem resultado | A NF-e 4.00 responde em `<nfeResultMsg>`; `extrairResultado` em `src/comum/soap.ts` aceita esse e `<acaoResult>` |
+| NF-e: XSD da manifestação ou da CC-e não compila | `leiauteConfRecebto` e `leiauteCCe` redefinem `TCOrgaoIBGE`. Os testes usam `validarEvento` (`test/nfe/apoio.ts`); não edite o XSD |
+| NF-e: cStat 656 (consumo indevido) | Distribuição consultada sem esperar 1 h depois de `ultNSU = maxNSU` ou 137 |
+| NF-e: grupo ICMS, IPI ou PIS sumiu | Nota de crédito, de débito ou compra governamental (`tpOperGov` 2) suprime esses grupos (regra do ACBr) |
+| BP-e: cStat 231 (IE não vinculada ao CNPJ) | A IE tem de ser a do cadastro do titular do certificado (`BPE_IE`) |
+| BP-e: cStat 414 (TAR obrigatório) | O modal rodoviário (`modal: '1'`) exige `emit/TAR` |
+| BP-e: cStat 700 (BC diverge da soma) com o XML fechando | Visto com `ICMS00` em MG homologação; causa não achada. O perfil autorizado é `ICMS45` CST 40 + IBS/CBS CST 400 com totais zerados |
+| DABPe com o código IBGE no lugar da cidade | O XML só tem o código. Passe `municipios: { '<código>': '<nome>' }` a `gerarDABPeTM` |
+| NFS-e: E1229 (XML não está em UTF-8) | DPS ou pedido de evento sem `<?xml version="1.0" encoding="UTF-8"?>`. `emitir` e `cancelar` já põem; quem monta à parte precisa pôr |
+| NFS-e: E0116 (IM obrigatória) | O cadastro do município exige `prest.IM`. Nos testes reais, `NFSE_IM` |
+| NFS-e: E2400 em `consultarDPS` | O Id foi com o prefixo `DPS`; a Sefin quer os 42 números. `consultarDPS` já tira |
+| NFS-e: `consultarEventos` vazio | A Sefin só responde por tipo e número (`/eventos/{tipo}/{nSeq}`). Sem evento, 404 vira lista vazia |
+| NFS-e: distribuição com `REJEICAO` sem erro | Faltou `cnpjConsulta` |
+| NFS-e: XSD reprova a DPS que a produção restrita aceita (ou o contrário) | Os dois ambientes têm XSD diferentes (a restrita já está na NT 009). `gerarDPS` e `validarDPS` escolhem pelo `tpAmb` |
+| `SyntaxError` ao rodar `.ts` | Sintaxe não apagável (`enum`, parameter property) ou Node abaixo de 22.18 |
+
+## O que NUNCA fazer sem aprovação humana
+
+- Enviar qualquer coisa com **`tpAmb: '1'` (produção)**. Gera documento fiscal com validade jurídica.
+- Usar o **certificado de testes** fora de homologação ou com série diferente de **888**.
+- Rodar `CTE_EMITIR=1` ou `CTE_CANCELAR=1` em loop ou em CI: cada execução cria ou cancela um CT-e real na base de homologação da SEFAZ.
+- Gravar senha de certificado, `.pfx` ou PEM de chave no repositório, em log ou em memória persistente. `*.pfx` está no `.gitignore`.
+- Editar `schemas/*.xsd` ou `data/ACBrCTeServicos.ini` à mão. Atualização = copiar a versão nova inteira do ACBr ou do portal da SEFAZ.
+- Trocar algoritmo de assinatura, canonicalização ou digest (`src/comum/assinar.ts`). Eles são fixados pelo Manual do CT-e.
+- Desligar a verificação do certificado do servidor (`rejectUnauthorized: false`).
+- Cancelar ou inutilizar um documento listado em `saida/reservadas.txt`: são os autorizados guardados para consulta e PDF.
+- NF-e: rodar `NFE_EMITIR=1`, `NFE_CANCELAR=1`, `NFE_INUTILIZAR=1`, `NFE_MANIFESTAR=1` ou `NFE_DISTRIBUICAO=1` em loop ou em CI. Inutilização é definitiva; a distribuição repetida bloqueia o CNPJ (656).
+- Consultar a distribuição ou manifestar em produção.
+- BP-e: rodar `BPE_EMITIR=1` ou `BPE_CANCELAR=1` em loop ou em CI, ou usar o certificado do BP-e (`BPETM_PFX`) em produção, mesmo só para consultar.
+- NFS-e: emitir, cancelar ou consultar com `tpAmb: '1'` (produção); rodar `NFSE_EMITIR=1`, `NFSE_CANCELAR=1` ou `NFSE_DISTRIBUICAO=1` em loop ou em CI. O limite de consumo da ADN não é documentado.
+- Acrescentar outro provedor de NFS-e. Decisão do usuário: só o Padrão Nacional.
+
+## Navegação de docs
+
+| Preciso de... | Consultar |
+|---|---|
+| Mapa dos módulos, o que cada parte faz e como mexer nela | [`src/CLAUDE.md`](src/CLAUDE.md) |
+| Rodar ou escrever testes, variáveis de ambiente dos testes reais | [`test/CLAUDE.md`](test/CLAUDE.md) |
+| Atualizar ou entender os XSD | [`schemas/CLAUDE.md`](schemas/CLAUDE.md) |
+| Endereços dos serviços, `Usar=`, versões | [`data/CLAUDE.md`](data/CLAUDE.md) |
+| Exemplo de uso de ponta a ponta, tabela de resultados e erros | [`README.md`](README.md) |
+| Desvios do ACBr, CT-e emitidos em homologação, pendências | [`PROGRESSO.md`](PROGRESSO.md) |
+| O mesmo para a NF-e | [`planos/nfe/PROGRESSO.md`](planos/nfe/PROGRESSO.md) |
+| O mesmo para o BP-e TM | [`planos/bpetm/PROGRESSO.md`](planos/bpetm/PROGRESSO.md) |
+| O mesmo para a NFS-e | [`planos/nfse/PROGRESSO.md`](planos/nfse/PROGRESSO.md) |
+| Decisões técnicas e onde olhar no fonte do ACBr | [`PLANO.md`](PLANO.md) §Referências no ACBr |
+| Trazer as atualizações do ACBr (SVN) | `/atualizar-acbr`, skill local fora do git; revisões já portadas em `.claude/skills/atualizar-acbr/HISTORICO.md` |
+
+## Glossário rápido
+
+### Domínio fiscal
+
+| Termo | Significado |
+|---|---|
+| **CT-e OS** | CT-e Outros Serviços, modelo 67: transporte de pessoas (`tpServ` 6), de valores (7) e excesso de bagagem (8). Raiz do XML: `<CTeOS>` |
+| **Chave de acesso** | 44 dígitos: cUF, AAMM, CNPJ, modelo, série, nCT, tpEmis, cCT e cDV. Gerada por `gerarChave` (`src/comum/util.ts`) |
+| **cCT / cDV** | Código numérico aleatório de 8 dígitos / dígito verificador módulo 11 da chave |
+| **tpAmb** | `1` produção, `2` homologação |
+| **cStat / xMotivo** | Código e texto do resultado devolvido pela SEFAZ |
+| **protCTe / nProt** | Protocolo de autorização e seu número |
+| **cteOSProc** | Documento final para guardar: o CT-e OS assinado + o `protCTe` como veio |
+| **Evento / procEventoCTe** | Ação posterior sobre o CT-e (cancelamento é o `tpEvento` 110111) e o documento final dele |
+| **toma** | Tomador do serviço, quem paga. Obrigatório para `tpServ` 6 e 7 |
+| **rodoOS / TAF / NroRegEstadual** | Grupo do modal rodoviário; registro na ANTT (interestadual) ou registro estadual (operação interna) |
+| **IBS / CBS** | Tributos da reforma tributária. Grupo `imp/IBSCBS` + `vTotDFe` |
+| **Homologação** | Ambiente de testes da SEFAZ, sem valor fiscal |
+| **NF-e / nfeProc** | Nota fiscal eletrônica modelo 55 / a NF-e assinada + o `protNFe` como veio; o documento a guardar |
+| **enviNFe / recibo** | Lote de envio da NF-e (aqui, sempre 1 nota síncrona). Com 103, a SEFAZ devolve um `nRec` para consultar depois |
+| **Inutilização** | Declara inutilizada uma faixa de números da série que não será usada. Definitiva |
+| **Ambiente Nacional (AN)** | Serviços da NF-e fora da UF: manifestação do destinatário e distribuição DF-e |
+| **NSU / distribuição DF-e** | Número sequencial dos documentos destinados a um CNPJ. `ultNSU` guardado pelo cliente traz os novos |
+| **BP-e TM / bpeTMProc** | Bilhete de passagem do transporte metropolitano, modelo 63: resume as viagens de cada equipamento (`detBPeTM`, a catraca). Raiz `<BPeTM>`; o documento a guardar é o `bpeTMProc` |
+| **TAR** | Registro do emitente na agência reguladora estadual. Obrigatório no BP-e rodoviário |
+| **DABPe** | Documento auxiliar do BP-e em PDF, com QR Code de consulta |
+| **NFS-e Padrão Nacional** | Nota fiscal de serviço do emissor nacional (layout 1.01). Raiz `<NFSe>`, com a DPS dentro; é o documento a guardar |
+| **DPS** | Declaração de Prestação de Serviço: o que o emitente assina e manda. A Sefin a transforma em NFS-e. Id `DPS` + 42 dígitos |
+| **Sefin Nacional** | Serviço que recebe a DPS e gera a NFS-e; também consulta e registra eventos |
+| **ADN** | Ambiente de Dados Nacional da NFS-e: distribuição por NSU |
+| **Produção restrita** | O ambiente de testes da NFS-e (`tpAmb` 2). Já usa a NT 009, com XSD próprio |
+| **DANFSe** | Documento auxiliar da NFS-e em PDF |
+| **Manifestação do destinatário** | Ciência, confirmação, desconhecimento ou operação não realizada. A ciência libera o XML completo na distribuição |
+
+### Infra / código
+
+| Termo | Significado |
+|---|---|
+| **SVRS** | SEFAZ Virtual do RS: atende as UFs sem webservice próprio (`Usar=CTe_SVRS_*` no `.ini`) |
+| **mTLS** | O certificado A1 do emitente autentica o cliente na conexão HTTPS |
+| **C14N** | Canonicalização XML inclusiva; o texto sobre o qual o digest é calculado |
+| **Raiz ICP-Brasil v10** | Autoridade que emite os certificados dos servidores da SEFAZ; não vem no Node |
+| **`ErroDFe`** | Única classe de exceção do projeto, com `tipo`. `ErroCTe` é apelido dela |
+| **`avisos`** | Alertas que não bloqueiam o envio (`verificar` em `src/cte/avisos.ts`), equivalentes ao `wAlerta` do ACBr |
+
+### Nomes que mentem
+
+| Nome | Cuidado |
+|---|---|
+| `lerChave` (`src/comum/servicos.ts`) | Lê uma **chave do `.ini`** (ex.: `URL-QRCode`), não a chave de acesso. A chave de acesso é `chaveDoXML` |
+| Seções `CTeOS_*` do `.ini` | Quase não têm URL; só redirecionam para `CTe_*`. A URL do QR Code vem da seção do **CT-e**, não da do OS |
+| `ICMS45` | Atende os CST 40, 41 **e 51**, não um CST "45" |
+| `tpEmis: '1'` no modelo | É o único valor aceito de propósito: contingência está fora do escopo |
+| `test/XMLCompleto_CTeOS_400.xml` | É do ACBr e **reprova no XSD** em 2 campos (`infRespTec/email` e IE do proprietário com 15 dígitos). Os testes de XSD trocam esses valores |
+
+## Perguntas em aberto
+
+- **IBS/CBS por UF:** MG exige em homologação (rejeição 310). As outras UFs não foram testadas, e a obrigatoriedade em produção não foi confirmada em fonte oficial.
+- **IE nos `avisos`:** não é conferida. O ACBr tem um algoritmo por UF.
+- **Comparação de assinatura com o ACBr:** o `DigestValue` nunca foi comparado com o do ACBr para o mesmo XML (a SEFAZ aceitou o nosso, e o `digVal` bateu).
+- **Sincronização r49415 sem teste real:** `tpRegimeIBSCBS`, `gTribSN`, `gMultaJuros` e `cAtivSN` só passaram no XSD. A NF-e de débito 06 com ICMS previsto e o BP-e TM com `vTotDFe` 0.00 foram autorizados em MG em 2026-11-27.
+- **CSRT** (`idCSRT`/`hashCSRT` em `infRespTec`) não é gerado, nem no CT-e nem na NF-e. Algumas UFs podem exigir.
+- **NF-e sem teste real:** manifestação, distribuição, inutilização e carta de correção só passaram por envio simulado.
+- **NFS-e:** só um município foi testado de verdade. Outros municípios podem ter regras de cadastro (como a IM obrigatória) que só aparecem na primeira emissão. A produção (NT anterior) nunca recebeu DPS daqui.
+- **NF-e, reforma tributária:** família monofásica (`gIBSCBSMono`, CST 620), `gCredPresIBSZFM` (CST 810) e `gALCZFMCBS` não foram portados.

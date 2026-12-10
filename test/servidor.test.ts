@@ -1,0 +1,54 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { AddressInfo } from 'node:net';
+import { servidor } from '../src/servidor.ts';
+import { pfxDeTeste, REF } from './apoio.ts';
+
+test('servidor HTTP: rota, JSON, certificado e erros sem rede', async (t) => {
+  await new Promise<void>((ok) => servidor.listen(0, ok));
+  t.after(() => servidor.close());
+  const url = `http://localhost:${(servidor.address() as AddressInfo).port}`;
+  const post = async (rota: string, corpo: unknown) => {
+    const r = await fetch(url + rota, { method: 'POST', body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo) });
+    return { status: r.status, json: await r.json() };
+  };
+  const certificado = pfxDeTeste('1234').toString('base64');
+
+  assert.equal((await post('/nada', {})).status, 404);
+  assert.equal((await post('/status', '{x')).status, 422);
+  assert.deepEqual((await post('/status', { uf: 'MG' })).json.tipo, 'validacao');
+
+  const senhaErrada = await post('/status', { certificado, senha: 'errada', uf: 'MG', tpAmb: '2' });
+  assert.equal(senhaErrada.status, 400);
+  assert.equal(senhaErrada.json.tipo, 'certificado');
+
+  // Certificado aberto; a chave inválida para antes de qualquer chamada à SEFAZ.
+  const chave = await post('/consultar', { certificado, senha: '1234', chave: '123', tpAmb: '2' });
+  assert.equal(chave.status, 422);
+  assert.match(chave.json.erro, /Chave inválida/);
+
+  const producao = { certificado, senha: '1234', chave: '123', tpAmb: '1' };
+  assert.match((await post('/consultar', producao)).json.erro, /Produção bloqueada/);
+  assert.match((await post('/autorizar', { certificado, senha: '1234', cte: { ide: { tpAmb: 1 } } })).json.erro, /Produção bloqueada/);
+  process.env.CTE_PRODUCAO = '1';
+  t.after(() => delete process.env.CTE_PRODUCAO);
+  assert.match((await post('/consultar', producao)).json.erro, /Chave inválida/);
+
+  const xJust = await post('/cancelar', { certificado, senha: '1234', chave: '3'.repeat(44), nProt: '1', xJust: 'curta', tpAmb: '2' });
+  assert.equal(xJust.status, 422);
+});
+
+test('servidor HTTP: /dacte devolve o PDF sem certificado', async (t) => {
+  await new Promise<void>((ok) => servidor.listen(0, ok));
+  t.after(() => servidor.close());
+  const url = `http://localhost:${(servidor.address() as AddressInfo).port}/dacte`;
+
+  for (const body of [JSON.stringify({ xml: REF }), REF]) {
+    const r = await fetch(url, { method: 'POST', body });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('content-type'), 'application/pdf');
+    assert.equal(Buffer.from(await r.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+  }
+  assert.equal((await fetch(url, { method: 'POST', body: '{}' })).status, 422);
+  assert.equal((await fetch(url, { method: 'POST', body: '<nada/>' })).status, 422);
+});

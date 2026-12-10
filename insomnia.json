@@ -1,0 +1,127 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_source": "acbrjs",
+  "resources": [
+    {
+      "_id": "wrk_cteos",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "acbrjs",
+      "description": "API de CT-e OS. Todo POST, menos /dacte, leva o PFX em base64 (certificado) e a senha. Rejeição da SEFAZ volta com HTTP 200 e cStat; erros voltam com { tipo, erro }: certificado 400, validacao 422, conexao/sefaz 502, tempo 504.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_cteos_base",
+      "_type": "environment",
+      "parentId": "wrk_cteos",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:3000",
+        "certificado": "COLE_AQUI_O_PFX_EM_BASE64",
+        "senha": "",
+        "uf": "MG",
+        "tpAmb": "2",
+        "chave": "",
+        "nCT": 1,
+        "chave_cancelar": "",
+        "nProt_cancelar": ""
+      }
+    },
+    {
+      "_id": "req_status",
+      "_type": "request",
+      "parentId": "wrk_cteos",
+      "name": "Status do serviço",
+      "description": "Sucesso: emOperacao true (cStat 107).",
+      "method": "POST",
+      "url": "{{ _.base_url }}/status",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"certificado\": \"{{ _.certificado }}\",\n  \"senha\": \"{{ _.senha }}\",\n  \"uf\": \"{{ _.uf }}\",\n  \"tpAmb\": \"{{ _.tpAmb }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_autorizar",
+      "_type": "request",
+      "parentId": "wrk_cteos",
+      "name": "Autorizar (emitir)",
+      "description": "Emite um CT-e OS de fretamento eventual em MG homologação, série 888. Troque nCT a cada envio (cStat 539 = duplicidade). Sucesso: autorizado true; guarde chave, nProt e xmlProc. Em erro tempo/conexao, consulte a chave antes de reenviar.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/autorizar",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"certificado\": \"{{ _.certificado }}\",\n  \"senha\": \"{{ _.senha }}\",\n  \"validarXSD\": true,\n  \"cte\": {\n    \"ide\": {\n      \"cUF\": 31, \"CFOP\": \"5357\", \"natOp\": \"PRESTACAO DE SERVICO DE TRANSPORTE\", \"serie\": 888, \"nCT\": {{ _.nCT }},\n      \"dhEmi\": \"{% now 'iso-8601', '' %}\",\n      \"tpImp\": \"1\", \"tpEmis\": \"1\", \"tpAmb\": \"{{ _.tpAmb }}\", \"tpCTe\": \"0\", \"procEmi\": \"0\", \"verProc\": \"acbrjs 0.1\",\n      \"cMunEnv\": \"3106200\", \"xMunEnv\": \"BELO HORIZONTE\", \"UFEnv\": \"MG\", \"modal\": \"01\", \"tpServ\": \"6\", \"indIEToma\": \"9\",\n      \"cMunIni\": \"3106200\", \"xMunIni\": \"BELO HORIZONTE\", \"UFIni\": \"MG\",\n      \"cMunFim\": \"3106200\", \"xMunFim\": \"BELO HORIZONTE\", \"UFFim\": \"MG\"\n    },\n    \"emit\": {\n      \"CNPJ\": \"11222333000181\", \"IE\": \"12345678901\", \"xNome\": \"EMPRESA DE FRETAMENTO LTDA\", \"CRT\": \"3\",\n      \"enderEmit\": { \"xLgr\": \"RUA A\", \"nro\": \"1\", \"xBairro\": \"CENTRO\", \"cMun\": \"3106200\", \"xMun\": \"BELO HORIZONTE\", \"UF\": \"MG\" }\n    },\n    \"toma\": {\n      \"CPF\": \"11144477735\", \"xNome\": \"CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL\",\n      \"enderToma\": { \"xLgr\": \"RUA B\", \"nro\": \"2\", \"xBairro\": \"CENTRO\", \"cMun\": \"3106200\", \"xMun\": \"BELO HORIZONTE\", \"UF\": \"MG\" }\n    },\n    \"vPrest\": { \"vTPrest\": 100, \"vRec\": 100 },\n    \"imp\": {\n      \"ICMS\": { \"tipo\": \"ICMS45\", \"CST\": \"40\" },\n      \"IBSCBS\": {\n        \"CST\": \"000\", \"cClassTrib\": \"000001\",\n        \"gIBSCBS\": {\n          \"vBC\": 100, \"gIBSUF\": { \"pIBSUF\": 0.1, \"vIBSUF\": 0.1 }, \"gIBSMun\": { \"pIBSMun\": 0, \"vIBSMun\": 0 }, \"vIBS\": 0.1,\n          \"gCBS\": { \"pCBS\": 0.9, \"vCBS\": 0.9 }\n        }\n      },\n      \"vTotDFe\": 100\n    },\n    \"infCTeNorm\": {\n      \"infServico\": { \"xDescServ\": \"FRETAMENTO EVENTUAL\" },\n      \"rodoOS\": {\n        \"NroRegEstadual\": \"0000000000000000000000001\",\n        \"infFretamento\": { \"tpFretamento\": \"1\", \"dhViagem\": \"2026-12-01T08:00:00-03:00\" }\n      }\n    }\n  }\n}"
+      }
+    },
+    {
+      "_id": "req_consultar",
+      "_type": "request",
+      "parentId": "wrk_cteos",
+      "name": "Consultar",
+      "description": "cStat 100 autorizado, 101 cancelado, 110 denegado.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/consultar",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"certificado\": \"{{ _.certificado }}\",\n  \"senha\": \"{{ _.senha }}\",\n  \"chave\": \"{{ _.chave }}\",\n  \"tpAmb\": \"{{ _.tpAmb }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_cancelar",
+      "_type": "request",
+      "parentId": "wrk_cteos",
+      "name": "Cancelar",
+      "description": "Usa chave_cancelar e nProt_cancelar do ambiente, de propósito separados de chave: nunca uma chave de saida/reservadas.txt. xJust de 15 a 255 caracteres. Sucesso: sucesso true (cStat 135).",
+      "method": "POST",
+      "url": "{{ _.base_url }}/cancelar",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"certificado\": \"{{ _.certificado }}\",\n  \"senha\": \"{{ _.senha }}\",\n  \"chave\": \"{{ _.chave_cancelar }}\",\n  \"nProt\": \"{{ _.nProt_cancelar }}\",\n  \"xJust\": \"Servico nao prestado ao cliente\",\n  \"tpAmb\": \"{{ _.tpAmb }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_dacte",
+      "_type": "request",
+      "parentId": "wrk_cteos",
+      "name": "DACTE (PDF)",
+      "description": "Devolve o PDF do DACTE OS a partir do cteOSProc. Sem certificado. O corpo puxa o xmlProc da última resposta de \"Autorizar\"; para outro CT-e, apague a tag e cole o XML do arquivo. Opções na query: cancelado=1 (tarja, só em produção) e sistema=<texto do rodapé>. Também aceita JSON: { xml, logo (PNG/JPEG em base64), cancelado, sistema }.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/dacte",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/xml"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "{% response 'body', 'req_autorizar', 'b64::JC54bWxQcm9j::46b', 'never', 60 %}"
+      }
+    }
+  ]
+}

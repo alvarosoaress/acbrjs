@@ -1,0 +1,77 @@
+import { createServer, type IncomingMessage } from 'node:http';
+import { autorizar, cancelar, consultar, ErroDFe, gerarDACTE, lerCertificado, statusServico, type Certificado, type PedidoCancelamento, type TipoErro } from './index.ts';
+
+const LIMITE_BYTES = 1024 * 1024;
+const HTTP: Record<TipoErro, number> = { certificado: 400, validacao: 422, tempo: 504, conexao: 502, sefaz: 502 };
+
+// O corpo vem do cliente; quem valida os campos é a própria biblioteca (tag() e ErroDFe).
+type Dados = Record<string, any>;
+
+const rotas: Record<string, (d: Dados, cert: Certificado) => Promise<unknown>> = {
+  '/status': (d, cert) => statusServico(d.uf, d.tpAmb, cert),
+  '/autorizar': (d, cert) => autorizar(d.cte, { cert, validarXSD: d.validarXSD, timeoutMs: d.timeoutMs }),
+  '/consultar': (d, cert) => consultar(d.chave, d.tpAmb, cert),
+  '/cancelar': (d, cert) => cancelar(d as PedidoCancelamento, cert, d.timeoutMs),
+};
+
+async function lerCorpo(req: IncomingMessage): Promise<Dados> {
+  const partes: Buffer[] = [];
+  let total = 0;
+  for await (const parte of req) {
+    total += parte.length;
+    if (total > LIMITE_BYTES) throw new ErroDFe('validacao', `Corpo passa de ${LIMITE_BYTES} bytes`);
+    partes.push(parte);
+  }
+  const texto = Buffer.concat(partes).toString('utf8');
+  // /dacte aceita o XML puro no corpo, para colar o arquivo sem escapar aspas.
+  if (texto.trimStart().startsWith('<')) return { xml: texto };
+  try {
+    // dhEmi, dhViagem e dhEvento são Date no modelo.
+    return JSON.parse(texto, (k, v) => (k.startsWith('dh') && typeof v === 'string' ? new Date(v) : v)) ?? {};
+  } catch (e) {
+    throw new ErroDFe('validacao', 'Corpo não é um JSON válido', { cause: e });
+  }
+}
+
+/** Cada POST traz o PFX em base64 (`certificado`) e a `senha`; nada do certificado fica guardado. */
+export const servidor = createServer(async (req, res) => {
+  const responder = (status: number, corpo: unknown) =>
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(corpo));
+
+  const url = new URL(req.url ?? '/', 'http://local');
+  const dacte = req.method === 'POST' && url.pathname === '/dacte';
+  const rota = req.method === 'POST' ? rotas[url.pathname] : undefined;
+  if (!rota && !dacte) return responder(404, { erro: `Rota não encontrada: ${req.method} ${req.url}` });
+  try {
+    const { certificado, senha, ...dados } = await lerCorpo(req);
+    // Imprimir não fala com a SEFAZ: sem certificado e sem trava de produção.
+    if (dacte) {
+      if (typeof dados.xml !== 'string') throw new ErroDFe('validacao', 'Informe xml (o cteOSProc)');
+      // Com XML puro no corpo, as opções vêm na query (?cancelado=1&sistema=...).
+      const pdf = await gerarDACTE(dados.xml, {
+        logo: dados.logo,
+        cancelado: Boolean(dados.cancelado) || url.searchParams.get('cancelado') === '1',
+        sistema: dados.sistema ?? url.searchParams.get('sistema') ?? undefined,
+      });
+      return res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="dacte.pdf"' }).end(pdf);
+    }
+    if (typeof certificado !== 'string' || typeof senha !== 'string') {
+      throw new ErroDFe('validacao', 'Informe certificado (PFX em base64) e senha');
+    }
+    // Qualquer tpAmb diferente de '2' é tratado como produção, inclusive ausente ou número.
+    const tpAmb = String(dados.tpAmb ?? dados.cte?.ide?.tpAmb);
+    if (tpAmb !== '2' && process.env.CTE_PRODUCAO !== '1') {
+      throw new ErroDFe('validacao', `Produção bloqueada (tpAmb ${tpAmb}): defina CTE_PRODUCAO=1 no servidor`);
+    }
+    responder(200, await rota!(dados, lerCertificado(Buffer.from(certificado, 'base64'), senha)));
+  } catch (e) {
+    if (e instanceof ErroDFe) return responder(HTTP[e.tipo], { tipo: e.tipo, erro: e.message });
+    console.error(e);
+    responder(500, { erro: e instanceof Error ? e.message : String(e) });
+  }
+});
+
+if (import.meta.filename === process.argv[1]) {
+  const porta = Number(process.env.PORT ?? 3000);
+  servidor.listen(porta, () => console.log(`acbrjs ouvindo na porta ${porta}`));
+}

@@ -1,0 +1,7 @@
+node_modules/
+*.pfx
+saida/
+dist/
+.env
+.claude/
+.npmrc

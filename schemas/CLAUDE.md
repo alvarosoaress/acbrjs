@@ -1,0 +1,44 @@
+# schemas/
+
+## Propósito
+
+XSD oficiais, **uma pasta por documento**. `cte/`: CT-e versão 4.00, copiados de `<acbr>\Exemplos\ACBrDFe\Schemas\CTe\`. A pasta é obrigatória: CT-e e NF-e repetem nomes de arquivo (`xmldsig-core-schema_v1.01.xsd`), e cada validação carrega só a pasta do documento (`validarXSD(xml, 'cte/cteOS_v4.00.xsd')`). `nfe/`: NF-e 4.00 (nota, serviços, eventos 1.00 de cancelamento, carta de correção e manifestação, distribuição 1.01), 51 XSD copiados de `<acbr>\Exemplos\ACBrDFe\Schemas\NFe\`; ponto de entrada `nfe/nfe_v4.00.xsd`. `bpe/`: BP-e 1.00, os 30 XSD de `<acbr>\Exemplos\ACBrDFe\Schemas\BPe\`; o BP-e TM entra por `bpe/bpeTM_v1.00.xsd` (tipo `TBPeTM` em `bpeTiposBasico_v1.00.xsd`) e o documento final por `bpe/procBPeTM_v1.00.xsd`. `nfse/`: NFS-e Padrão Nacional 1.01, os 10 XSD da pasta `Producao\` de `<acbr>\Exemplos\ACBrDFe\Schemas\NFSe\PadraoNacional\1.01\`; `nfse/homologacao/` traz os da pasta `Homologacao\` (só `tiposComplexos` e `tiposSimples` mudam). Valide com a pasta do `tpAmb`: `nfse/DPS_v1.01.xsd` ou `nfse/homologacao/DPS_v1.01.xsd`. O `schema_v101-ISSNet.xsd` do ACBr não foi copiado: é de outro provedor. Usados por `src/comum/xsd.ts` para validar localmente antes do envio e nos testes. **Read-only**: vêm da SEFAZ.
+
+## Conteúdo principal
+
+| Arquivo | Valida |
+|---|---|
+| `cteOS_v4.00.xsd` | `<CTeOS>` — ponto de entrada; inclui `cteTiposBasico_v4.00.xsd` |
+| `cteTiposBasico_v4.00.xsd` | Tipos do CT-e. O do OS é `TCTeOS` (a partir da linha ~5128) |
+| `cteModalRodoviarioOS_v4.00.xsd` | `<rodoOS>`, validado à parte porque `infModal` é `any` no XSD principal |
+| `DFeTiposBasicos_v1.00.xsd` | Tipos da reforma tributária (`TTribCTe`, `TCIBS`, `TCompraGovReduzido`, `TPagamentoRTC`…) |
+| `tiposGeralCTe_v4.00.xsd`, `xmldsig-core-schema_v1.01.xsd` | Tipos comuns e assinatura |
+| `procCTeOS_v4.00.xsd` | `cteOSProc` |
+| `consStatServ*`, `retConsStatServ*` | Status do serviço |
+| `consSitCTe*`, `retConsSitCTe*` | Consulta |
+| `eventoCTe*`, `evCancCTe_v4.00.xsd`, `retEventoCTe*`, `procEventoCTe*` | Evento de cancelamento |
+| `retCTeOS_v4.00.xsd` | Retorno da autorização |
+| `evCCeCTe_v4.00.xsd` | Conteúdo da carta de correção (`detEvento` do 110110) |
+
+BP-e (`bpe/`), os usados pelo BP-e TM:
+
+| Arquivo | Valida |
+|---|---|
+| `bpeTM_v1.00.xsd` | `<BPeTM>`; o tipo `TBPeTM` fica em `bpeTiposBasico_v1.00.xsd` |
+| `procBPeTM_v1.00.xsd` | `bpeTMProc` |
+| `consStatServBPe_v1.00.xsd`, `consSitBPe_v1.00.xsd` | Status e consulta |
+| `eventoBPe_v1.00.xsd`, `evCancBPe_v1.00.xsd`, `procEventoBPe_v1.00.xsd` | Evento de cancelamento. `detEvento` é `any`: o `evCancBPe` é validado à parte |
+
+## Pontos de atenção
+
+- **Nomes em minúsculas como no disco** (`cteOS_v4.00.xsd`). No Linux a diferença de maiúsculas importa para os `include`.
+- **O XSD exige `Signature`** em `CTeOS` e `eventoCTe`. XML não assinado sempre reprova.
+- **`detEvento` é `any`**: o conteúdo do `evCancCTe` é validado à parte com `evCancCTe_v4.00.xsd` (ver `test/evento.test.ts`).
+- **Pode estar desatualizado** em relação à nota técnica vigente: a SEFAZ valida com o XSD dela. A cópia segue a revisão do ACBr registrada em `.claude/skills/atualizar-acbr/HISTORICO.md`; `/atualizar-acbr` traz a nova.
+- **Carregados todos de uma vez** por `validarXSD` (cache em memória). Arquivo novo aqui entra sem mudar código.
+
+## Como modificar com segurança
+
+- [ ] Nunca editar à mão. Atualizar = copiar o pacote inteiro do portal da SEFAZ ou do ACBr, mantendo os nomes.
+- [ ] Depois de atualizar: `npm test` (todos os testes de XSD) e uma emissão real em homologação, série 888.
+- [ ] Mudou um tipo usado pelo gerador? Ajuste `src/cte/model.ts` e `src/cte/gerar.ts` e registre em `PROGRESSO.md`.
