@@ -9,7 +9,7 @@ Emissão de documentos fiscais em Node.js, sem ACBr:
 | Documento | Entrada | Cobre |
 |---|---|---|
 | CT-e OS (modelo 67, 4.00) | `acbrjs` ou `acbrjs/cte` | autorização, status, consulta, cancelamento, carta de correção, DACTE OS em PDF |
-| NF-e (modelo 55, 4.00) | `acbrjs/nfe` | autorização, status, consulta, cancelamento, carta de correção, inutilização, manifestação do destinatário, importação por NSU, DANFE retrato em PDF (leiaute da reforma tributária) |
+| NF-e (modelo 55, 4.00) | `acbrjs/nfe` | autorização, status, consulta, cancelamento, carta de correção, inutilização, manifestação do destinatário, importação por NSU, DANFE retrato em PDF (leiaute da reforma tributária), PDF de evento |
 | BP-e TM (modelo 63, 1.00) | `acbrjs/bpe` | autorização, status, consulta, cancelamento, DABPe TM em PDF |
 | NFS-e Padrão Nacional (DPS 1.01) | `acbrjs/nfse` | emissão, consultas (NFS-e, DPS, eventos), cancelamento, substituição, distribuição por NSU, DANFSe em PDF |
 
@@ -386,7 +386,20 @@ writeFileSync('danfe.pdf', pdf);
 - Sem protocolo, sai "NF-E NÃO ENVIADA PARA SEFAZ" no lugar do código de barras. Em homologação, a tarja "SEM VALOR FISCAL".
 - `sistema` é o texto do canto inferior direito; sem ele, nada é impresso.
 - `cancelada: true` imprime a faixa "NF-e CANCELADA" quando o XML não traz o cancelamento.
-- Fora: paisagem, simplificado, DANFE de evento, contingência e ISSQN.
+- Fora: paisagem, simplificado, contingência e ISSQN.
+
+### Impressão com eventos
+
+```ts
+import { consultar, imprimir } from 'acbrjs/nfe';
+
+// Sem evento, o DANFE; com eventos, o PDF de um deles (cancelamento, CC-e, manifestação…).
+const { eventos } = await consultar(chave, '2', cert);
+const pdf = await imprimir(xmlProc, eventos, { logo, sistema: 'Meu sistema' });
+```
+
+- O evento é escolhido como no ACBr: o primeiro da lista com a chave da nota. Sem nenhum da chave, sai o primeiro da lista, sem os quadros da nota. A ordem é a da lista; para imprimir o cancelamento, passe-o primeiro ou use `gerarPDFEvento`.
+- `gerarPDFEvento(procEventoNFe, { nfe, logo, sistema })` imprime um evento escolhido. Sem `nfe`, saem só os quadros da nota e do evento.
 
 ## API HTTP
 

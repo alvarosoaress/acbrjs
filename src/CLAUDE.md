@@ -71,6 +71,7 @@ Plano, desvios do ACBr e notas emitidas em [`planos/nfe/PROGRESSO.md`](../planos
 | `danfe.ts` | `gerarDANFE(xml, { logo?, cancelada?, sistema?, leiaute? })` → PDF numa worker thread (`desenharDANFE` na thread atual), de `nfeProc` ou `NFe` sem protocolo; `montarDados` lê o XML e formata como o ACBr. `reforma` traz os dados do leiaute da reforma (`ACBrNFeDANFeRTC.pas`) |
 | `danfeReforma.ts` | Padrão: bandas do `TfrlDANFeRLRetratoRTC` (Fortes), em Helvetica (Arial no `.dfm`). Mesma montagem de páginas do `danfeLayout.ts`, mais o rodapé em todas as páginas e a continuação dos dados adicionais sempre a partir da 2ª |
 | `danfeLayout.ts` | `leiaute: 'padrao'`: bandas do `TfrlDANFeRLRetrato` (Fortes). Emitente, canhoto e dados adicionais vão no `background` (posição fixa); `FOLHA n/total` no `header`; o resto corre no conteúdo. `pageBreakBefore` tira da página 1 o bloco que invadiria os dados adicionais |
+| `danfeEvento.ts` | `gerarPDFEvento(xmlEvento, { logo?, sistema?, nfe? })` → PDF do evento (`TfrlDANFeEventoRLRetrato`), dados e desenho no mesmo arquivo. `imprimir(xmlNFe, eventos, opcoes)`: o DANFE sem evento; senão, como o `ImprimirEVENTOPDF(AStream)` do ACBr, o primeiro da chave da nota ou, sem ele, o primeiro da lista sem a nota (`eventoDaNota`) |
 | `index.ts` | Entrada `acbrjs/nfe` |
 
 ### `bpe/` (BP-e TM, modelo 63)

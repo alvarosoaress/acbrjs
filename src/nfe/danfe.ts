@@ -26,7 +26,7 @@ export interface OpcoesDANFE {
   leiaute?: 'reforma' | 'padrao';
 }
 
-function lerXml(xml: string) {
+export function lerXml(xml: string) {
   const raiz = lerRaiz(xml, 'XML da NF-e inválido');
   const proc = raiz.nfeProc ?? null;
   const nfe = proc?.NFe ?? raiz.NFe;

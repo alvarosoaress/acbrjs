@@ -160,6 +160,11 @@ Ordem de execução: 01 a 04 → I1 → I2 → 05 e 06 → 12 e 13 → 07 a 10 �
 - Critério final atingido: NF-e emitida, consultada e cancelada em MG, série 888, e DANFE do `nfeProc` real aceito pelo usuário.
 - `npm test`: 135 passam, 12 pulados. `typecheck` e `build` limpos.
 
+### PDF de evento e `imprimir` (2026-12-10)
+- `src/nfe/danfeEvento.ts`: porte do `TfrlDANFeEventoRLRetrato` (`ACBrNFeDANFeEventoRLRetrato.pas` e `.dfm`). `gerarPDFEvento(xmlEvento, { logo?, sistema?, nfe? })` aceita `procEventoNFe` ou `evento` sem retorno; com a nota, saem os quadros do emitente e do destinatário. Os quadros por `tpEvento` seguem o `AjustarLayout` e o `InicializarDados`: justificativa no cancelamento, na substituição e nas manifestações; condições de uso e correção na CC-e; descrição no EPEC, no comprovante de entrega e no ator interessado.
+- `imprimir(xmlNFe, eventos?, opcoes?)`: sem evento, o DANFE (pedido do usuário); senão, o evento que o `ImprimirEVENTOPDF(AStream, ANFe)` do ACBr imprime (`eventoDaNota`): o primeiro da lista com a chave da nota, com ela; sem nenhum da chave, o primeiro da lista, sem a nota. A regra anterior, do último por `dhRegEvento`, foi desfeita a pedido do usuário no mesmo dia.
+- `test/nfe/danfeEvento.test.ts`: 5 testes. Conferidos no olho em `saida/`: `evento-cancelamento.pdf` e `evento-cce.pdf`, de dados de teste. Nenhum evento real foi impresso.
+
 ## Sincronizações com o ACBr
 
 Histórico das rodadas em `.claude/skills/atualizar-acbr/HISTORICO.md`.
@@ -217,6 +222,11 @@ Histórico das rodadas em `.claude/skills/atualizar-acbr/HISTORICO.md`.
 | DANFE: quadro de pagamento (`RLRetrato.pas:2471`) | Depende de `ExibeCampoDePagamento` | Sai sempre que há `detPag`, menos quando só há `tPag` 90 | Sem opção de layout |
 | DANFE: processo referenciado (`DANFeReport.pas:554-577`) | Só imprime o último `procRef` | Imprime todos | Defeito do laço no ACBr |
 | DANFE: documentos referenciados (`DANFEClass.pas:546-628`) | NF-e, CT-e, ECF, NF e NFP | NF-e, CT-e e NF | ECF e produtor rural ficaram fora |
+| PDF de evento: descrição do evento (`EventoClass.pas:729`) | Tabela própria (`getDescEvento`) | `detEvento/descEvento` do XML | Mesmo texto nos eventos da NF-e; evita repetir a tabela |
+| PDF de evento: fonte (`EventoRLRetrato.pas:428-460`) | Configurável, padrão Times sem negrito nos valores | Times sem negrito, fixo | Mesmo padrão do componente |
+| PDF de evento: marca d'água e usuário (`rliMarcaDagua1`, `rllUsuario`) | Opcionais | Não há | Só `logo` e `sistema`, como no DANFE |
+| PDF de evento: cabeçalho (`rlbCabecalho`, `btHeader`) | Repete em toda página | Só na 1ª | Só uma correção de mais de ~40 linhas passaria de uma página |
+| `imprimir`: sem evento (`RLClass.pas:495-541`) | `ImprimirEVENTOPDF` não imprime nada | Imprime o DANFE | Pedido do usuário |
 | DANFE: opções do componente | `ImprimeCodigoEan`, `ImprimeNomeFantasia`, `Usuario`, marca d'água, fonte, casas decimais | Valores padrão, sem opção | Fora do plano |
 
 ## NF-e emitidas em homologação

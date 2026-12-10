@@ -34,6 +34,7 @@ Ver [`CLAUDE.md raiz`](../CLAUDE.md) (Regras de ouro #10 e #12) e [`src/CLAUDE.m
 | `assinar.test.ts`, `status.test.ts`, `autorizar.test.ts` | Assinatura e XSD; status; `enviNFe`, recibo (103/105), `nfeProc`, `verificar`; emissão real |
 | `evento.test.ts`, `inutilizar.test.ts`, `manifestar.test.ts`, `distribuicao.test.ts` | Eventos, consulta, cancelamento, CC-e, inutilização, manifestação e NSU, com envio simulado |
 | `danfe.test.ts` | `montarDados` (inclusive os dados da reforma), PDF de uma e de várias páginas nos dois leiautes, dados adicionais longos, QR Code do `infNFeSupl` |
+| `danfeEvento.test.ts` | Dados do PDF de cancelamento e CC-e, evento sem retorno, escolha do evento como o ACBr, `imprimir` (DANFE ou evento) |
 
 ### `bpe/` (BP-e TM)
 

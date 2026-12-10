@@ -6,6 +6,7 @@ export { statusServico, type Status } from './status.ts';
 export { autorizar, lerRetorno, gerarEnviNFe, type ConfigEnvio, type Autorizacao } from './autorizar.ts';
 export { verificar } from './avisos.ts';
 export { gerarDANFE, type OpcoesDANFE } from './danfe.ts';
+export { eventoDaNota, gerarPDFEvento, imprimir, type OpcoesEvento } from './danfeEvento.ts';
 export { gerarEvento, enviarEvento, lerRetornoEvento, type DadosEvento, type EnvioEvento, type RetornoEvento } from './evento.ts';
 export { consultar, lerConsulta, gerarConsSitNFe, type Consulta } from './consultar.ts';
 export { cancelar, gerarCancelamento, type PedidoCancelamento } from './cancelar.ts';

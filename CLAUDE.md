@@ -6,7 +6,7 @@ Biblioteca Node.js + TypeScript que **emite CT-e OS** (Conhecimento de Transport
 
 Cobre **autorização**, **status do serviço**, **consulta**, **cancelamento**, **carta de correção** (`cartaCorrecao`) e o **DACTE OS em PDF** (`gerarDACTE`).
 
-Também emite **NF-e** (modelo 55, layout 4.00), portada do ACBrNFe, na entrada `acbrjs/nfe`: os mesmos serviços, mais **inutilização**, **manifestação do destinatário**, **importação por NSU** (`distribuicaoDFe`) e o **DANFE retrato** com várias páginas (`gerarDANFE`), no leiaute da reforma tributária por padrão. Fora: NFC-e, contingência, consulta de cadastro e os grupos de veículo, medicamento, arma, combustível, importação, exportação e ISSQN.
+Também emite **NF-e** (modelo 55, layout 4.00), portada do ACBrNFe, na entrada `acbrjs/nfe`: os mesmos serviços, mais **inutilização**, **manifestação do destinatário**, **importação por NSU** (`distribuicaoDFe`), o **DANFE retrato** com várias páginas (`gerarDANFE`) e o **PDF de evento** (`gerarPDFEvento`; `imprimir`: o DANFE sem evento, senão o primeiro evento da nota, como o ACBr), no leiaute da reforma tributária por padrão. Fora: NFC-e, contingência, consulta de cadastro e os grupos de veículo, medicamento, arma, combustível, importação, exportação e ISSQN.
 
 E emite o **BP-e TM** (Bilhete de Passagem Eletrônico de Transporte Metropolitano, modelo 63, layout 1.00), portado do ACBrBPe, na entrada `acbrjs/bpe`: autorização (`autorizarTM`), status, consulta, cancelamento e o **DABPe TM** em PDF (`gerarDABPeTM`, layout próprio). Fora: o BP-e de passagem, outros eventos, contingência, compra governamental e CSRT.
 
