@@ -44,7 +44,7 @@ npm run build        # dist/ (JS + .d.ts), o que as camadas usam; roda sozinho n
 
 Mudou algo que uma camada usa? Rode `npm run build` antes de testar a camada.
 
-Testes contra a SEFAZ real são ligados por variáveis de ambiente. Detalhes em [`test/CLAUDE.md`](test/CLAUDE.md).
+Testes contra a SEFAZ real são ligados por variáveis de ambiente. Copie `.env.example` para `.env` e preencha. Detalhes em [`test/CLAUDE.md`](test/CLAUDE.md).
 
 ```bash
 CTE_PFX=caminho/do/certificado.pfx CTE_PFX_SENHA=<senha> npm test   # + certificado real e status em homologação
@@ -247,7 +247,7 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 | O mesmo para o BP-e TM | [`planos/bpetm/PROGRESSO.md`](planos/bpetm/PROGRESSO.md) |
 | O mesmo para a NFS-e | [`planos/nfse/PROGRESSO.md`](planos/nfse/PROGRESSO.md) |
 | Decisões técnicas e onde olhar no fonte do ACBr | [`PLANO.md`](PLANO.md) §Referências no ACBr |
-| Trazer as atualizações do ACBr (SVN) | `/atualizar-acbr`, skill local fora do git; revisões já portadas em `.claude/skills/atualizar-acbr/HISTORICO.md` |
+| Trazer as atualizações do ACBr (SVN) | `/atualizar-acbr`; revisões já portadas em `.claude/skills/atualizar-acbr/HISTORICO.md` |
 
 ## Glossário rápido
 
