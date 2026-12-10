@@ -5,10 +5,8 @@ import { lerRetorno, autorizar } from '../src/cte/autorizar.ts';
 import { assinar } from '../src/comum/assinar.ts';
 import { lerCertificado } from '../src/comum/certificado.ts';
 import { gerarCTeOS } from '../src/cte/gerar.ts';
-import type { CTeOS, UF } from '../src/cte/model.ts';
 import { adicionarQRCode, chaveDoXML } from '../src/cte/qrcode.ts';
-import { codigoDaUF } from '../src/comum/util.ts';
-import { pfxDeTeste, referencia, titular, validar } from './apoio.ts';
+import { cteReal, pfxDeTeste, referencia, validar } from './apoio.ts';
 
 const CERT = lerCertificado(pfxDeTeste('1234'), '1234', new Date('2026-11-11'));
 
@@ -60,47 +58,8 @@ test('rejeição sem protocolo usa o cStat do retorno', () => {
  * Variáveis: CTE_PFX, CTE_PFX_SENHA, CTE_UF, CTE_IE, CTE_CMUN, CTE_XMUN.
  */
 test('emite CT-e OS em homologação', { skip: process.env.CTE_EMITIR !== '1' }, async () => {
-  const e = process.env;
-  const cert = lerCertificado(readFileSync(e.CTE_PFX!), e.CTE_PFX_SENHA!);
-  const uf = e.CTE_UF as UF;
-  const mun = { cMun: e.CTE_CMUN!, xMun: e.CTE_XMUN!, UF: uf };
-  const cte: CTeOS = {
-    ide: {
-      cUF: codigoDaUF(uf), CFOP: '5357', natOp: 'PRESTACAO DE SERVICO DE TRANSPORTE',
-      serie: 888, nCT: (Math.floor(Date.now() / 1000) % 999_999_999) + 1, dhEmi: new Date(),
-      tpImp: '1', tpEmis: '1', tpAmb: '2', tpCTe: '0', procEmi: '0', verProc: 'acbrjs 0.1',
-      cMunEnv: mun.cMun, xMunEnv: mun.xMun, UFEnv: uf, modal: '01', tpServ: '6', indIEToma: '9',
-      cMunIni: mun.cMun, xMunIni: mun.xMun, UFIni: uf, cMunFim: mun.cMun, xMunFim: mun.xMun, UFFim: uf,
-    },
-    emit: {
-      CNPJ: titular(cert).cnpj, IE: e.CTE_IE!, xNome: 'CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL',
-      enderEmit: { xLgr: 'RUA TESTE', nro: '1', xBairro: 'CENTRO', ...mun },
-      CRT: '3',
-    },
-    // Tomador obrigatório em transporte de pessoas (rejeição 757). CPF de teste válido, não contribuinte.
-    toma: {
-      CPF: '11144477735', xNome: 'CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL',
-      enderToma: { xLgr: 'RUA TESTE', nro: '2', xBairro: 'CENTRO', ...mun },
-    },
-    vPrest: { vTPrest: 100, vRec: 100 },
-    imp: {
-      ICMS: { tipo: 'ICMS45', CST: '40' },
-      // MG exige IBS/CBS em homologação (rejeição 310). Alíquotas de teste de 2026: CBS 0,9% e IBS UF 0,1%.
-      IBSCBS: {
-        CST: '000', cClassTrib: '000001',
-        gIBSCBS: {
-          vBC: 100, gIBSUF: { pIBSUF: 0.1, vIBSUF: 0.1 }, gIBSMun: { pIBSMun: 0, vIBSMun: 0 }, vIBS: 0.1,
-          gCBS: { pCBS: 0.9, vCBS: 0.9 },
-        },
-      },
-      vTotDFe: 100,
-    },
-    infCTeNorm: {
-      infServico: { xDescServ: 'FRETAMENTO EVENTUAL' },
-      // Operação interna exige o registro estadual (rejeição 839); TAF é para interestadual.
-      rodoOS: { NroRegEstadual: '1'.padStart(25, '0'), infFretamento: { tpFretamento: '1', dhViagem: new Date(Date.now() + 86_400_000) } },
-    },
-  };
+  const cert = lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
+  const cte = cteReal(cert);
   assert.equal(cte.ide.tpAmb, '2');
   assert.equal(cte.ide.serie, 888);
   const r = await autorizar(cte, { cert, validarXSD: true });

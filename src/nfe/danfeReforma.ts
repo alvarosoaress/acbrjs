@@ -21,6 +21,8 @@ const MARGEM_DIREITA = 595.28 - MARGEM - pt(LARGURA);
 const ALTURA_CANHOTO = 58 + 12;
 const ALTURA_EMITENTE = 160;
 const ALTURA_FAIXA = 24;
+/** rlbAvisoContingencia: 37 px com a linha de entrada e motivo, 24 px sem ela. */
+const alturaContingencia = (c: { linha: string }) => (c.linha ? 37 : 24);
 const ALTURA_CABECALHO_ITENS = 37;
 const ALTURA_ADICIONAIS = 102;
 const ALTURA_RODAPE = 12;
@@ -118,7 +120,7 @@ function bandaEmitente(d: DadosDANFE): No {
       ],
     },
     celula(0, 87, 353, 'NATUREZA DA OPERAÇÃO', ide.natOp),
-    celula(352, 87, 390, protocolo.descricao || 'PROTOCOLO DE AUTORIZAÇÃO DE USO', r.protocolo, { alinhamento: 'right' }),
+    celula(352, 87, 390, protocolo.descricao || 'PROTOCOLO DE AUTORIZAÇÃO DE USO', protocolo.substitui ?? r.protocolo, { alinhamento: 'right' }),
     celula(0, 110, 291, 'INSCRIÇÃO ESTADUAL', emitente.ie),
     celula(290, 110, 245, 'INSCRIÇÃO ESTADUAL DO SUBSTITUTO TRIBUTÁRIO', emitente.iest),
     celula(534, 110, 208, 'CNPJ / CPF', emitente.documento, { alinhamento: 'right' }),
@@ -131,6 +133,14 @@ function bandaEmitente(d: DadosDANFE): No {
 const bandaFaixa = (titulo: string) => solta(ALTURA_FAIXA, {
   vetores: [bloco(0, 3, LARGURA, 20, '#808080')],
   elementos: [t(0, 4, LARGURA, titulo, 16, { negrito: true, alinhamento: 'center', cor: '#FFFFFF' })],
+});
+
+const bandaContingencia = (c: NonNullable<DadosDANFE['protocolo']['contingencia']>) => solta(alturaContingencia(c), {
+  vetores: [bloco(0, 3, LARGURA, 20, '#808080')],
+  elementos: [
+    t(0, 4, LARGURA, c.aviso, 16, { negrito: true, alinhamento: 'center', cor: '#FFFFFF' }),
+    c.linha ? t(0, 24, LARGURA, c.linha, 9, { alinhamento: 'center' }) : null,
+  ],
 });
 
 // Divisórias das colunas dos itens (rliItemColuna*).
@@ -391,8 +401,12 @@ const fim = (): No => ({ id: 'fim', canvas: [{ type: 'rect', x: 0, y: 0, w: 1, h
 /** docDefinition do pdfmake, bandas na ordem do Top no .dfm. */
 export function documentoDANFEReforma(d: DadosDANFE): No {
   const faixa = d.protocolo.faixa;
+  const contingencia = d.protocolo.contingencia;
   const r = d.reforma;
-  const topo = ALTURA_EMITENTE + (faixa ? ALTURA_FAIXA : 0) + ALTURA_CABECALHO_ITENS;
+  const topo = ALTURA_EMITENTE + (faixa ? ALTURA_FAIXA : 0) + (contingencia ? alturaContingencia(contingencia) : 0) + ALTURA_CABECALHO_ITENS;
+  // Column headers do Fortes, na ordem do .dfm: faixa, contingência, cabeçalho dos itens.
+  const cabecalhos = (continuacao: boolean) =>
+    [...(faixa ? [bandaFaixa(faixa)] : []), ...(contingencia ? [bandaContingencia(contingencia)] : []), bandaCabecalhoItens(continuacao)];
 
   // DefinirDadosAdicionais: o que não cabe no memo vai para a continuação.
   const adicionais = quebrarTexto(d.dadosAdicionais, 327, 7, HELVETICA);
@@ -402,7 +416,8 @@ export function documentoDANFEReforma(d: DadosDANFE): No {
   const blocos: No[] = [
     // A margem superior reserva emitente + faixa + cabeçalho dos itens (páginas 2 em diante).
     // Na 1ª página o fundo tem canhoto + emitente: falta a diferença.
-    solta(ALTURA_CANHOTO + ALTURA_EMITENTE - topo, { vetores: [], elementos: [] }),
+    // Com a faixa de contingência o topo passa do canhoto + emitente: a margem negativa sobe o fluxo.
+    { canvas: [], margin: [0, pt(ALTURA_CANHOTO + ALTURA_EMITENTE - topo), 0, 0] },
     bandaDestinatario(d),
     ...(d.retirada ? [bandaLocal('RETIRADA', d.retirada)] : []),
     ...(d.entrega ? [bandaLocal('ENTREGA', d.entrega)] : []),
@@ -410,7 +425,7 @@ export function documentoDANFEReforma(d: DadosDANFE): No {
     ...quadrosTotais(r),
     ...(r.exibeTransporte ? [bandaTransporte(d)] : []),
     // Faixa e cabeçalho dos itens não se separam do primeiro item.
-    { unbreakable: true, stack: [...(faixa ? [bandaFaixa(faixa)] : []), bandaCabecalhoItens(false), ...(primeiro ? [bandaItem(primeiro)] : [])] },
+    { unbreakable: true, stack: [...cabecalhos(false), ...(primeiro ? [bandaItem(primeiro)] : [])] },
     ...outros.map(bandaItem),
     ...(resto ? [bandaContinuacao(quebrarTexto(resto, 736, 7, HELVETICA))] : []),
   ];
@@ -434,7 +449,7 @@ export function documentoDANFEReforma(d: DadosDANFE): No {
         rodape(tamanho.height),
       ]
       : [
-        fixo(MARGEM, [bandaEmitente(d), ...(faixa ? [bandaFaixa(faixa)] : []), bandaCabecalhoItens(true)]),
+        fixo(MARGEM, [bandaEmitente(d), ...cabecalhos(true)]),
         rodape(tamanho.height),
       ]),
     // "FOLHA n/total" (rlsPagina e rlsUltimaPagina): só o cabeçalho conhece o total.

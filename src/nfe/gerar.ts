@@ -5,7 +5,7 @@ import type {
   Prod, ST, STDeson, Total, Transp, Veiculo,
 } from './model.ts';
 import { ErroDFe } from '../comum/erros.ts';
-import { grupo, tag } from '../comum/xml.ts';
+import { contingencia, grupo, tag } from '../comum/xml.ts';
 import { dataHoraUF, gerarChave, gerarCodigo, regrasSN, ufDoCodigo } from '../comum/util.ts';
 import type { RegrasSN } from '../comum/util.ts';
 
@@ -107,6 +107,7 @@ function gerarIde(ide: Ide, cNF: number, cDV: string): string {
     tag('cIndOp', ide.cIndOp),
     tag('procEmi', ide.procEmi, OB),
     tag('verProc', ide.verProc, OB),
+    contingencia(ide, uf),
     ...(ide.NFref ?? []).map(gerarNFref),
     redutor(ide) > 0 && grupo('gCompraGov', [
       tag('tpEnteGov', ide.gCompraGov!.tpEnteGov, OB), tag('pRedutor', ide.gCompraGov!.pRedutor, OB4),

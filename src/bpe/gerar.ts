@@ -1,6 +1,6 @@
 // Gera o XML do BP-e TM 1.00 sem assinatura, na ordem de ACBrBPeXmlWriter.pas e do XSD.
 import type { BPeTM, Det, DetBPeTM, Documento, GIBSCBS, IBSCBS, IBSCBSTot, ICMS, Ide, TribSN } from './model.ts';
-import { grupo, tag } from '../comum/xml.ts';
+import { contingencia, grupo, tag } from '../comum/xml.ts';
 import { dataHoraUF, gerarChave, gerarCodigo, regrasSN, ufDoCodigo } from '../comum/util.ts';
 import type { RegrasSN } from '../comum/util.ts';
 import { ErroDFe } from '../comum/erros.ts';
@@ -36,6 +36,7 @@ function gerarIde(ide: Ide, cBP: number, cDV: string): string {
     tag('verProc', ide.verProc, OB),
     tag('tpBPe', '4', OB),
     tag('CFOP', ide.CFOP, OB),
+    contingencia(ide, ufDoCodigo(ide.cUF)),
   ]);
 }
 

@@ -9,7 +9,7 @@ import { verificar } from '../../src/nfe/avisos.ts';
 import { chaveDoXML, gerarNFe } from '../../src/nfe/gerar.ts';
 import type { NFe } from '../../src/nfe/model.ts';
 import { pfxDeTeste, titular } from '../apoio.ts';
-import { referencia, restaurarSefaz, simularSefaz } from './apoio.ts';
+import { notaReal, referencia, restaurarSefaz, simularSefaz } from './apoio.ts';
 
 const CERT = lerCertificado(pfxDeTeste('1234'), '1234', new Date('2026-11-11T12:00:00Z'));
 const assinado = () => assinar(gerarNFe(referencia()), 'infNFe', CERT);
@@ -108,48 +108,7 @@ test('verificar aponta CNPJ, CPF, município e chave inválidos', () => {
  */
 test('emite NF-e em homologação', { skip: process.env.NFE_EMITIR !== '1' }, async () => {
   const cert = lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
-  // Município do cadastro do emitente na SEFAZ-MG (rejeição 480 com outro). O CT-e aceita Belo Horizonte.
-  const e = process.env;
-  const mun = { cMun: e.NFE_CMUN!, xMun: e.NFE_XMUN!, UF: 'MG', CEP: e.NFE_CEP! };
-  const nfe: NFe = {
-    ide: {
-      cUF: 31, natOp: 'VENDA DE MERCADORIA', serie: 888, nNF: (Math.floor(Date.now() / 1000) % 999_999_999) + 1,
-      dhEmi: new Date(), tpNF: '1', idDest: '1', cMunFG: mun.cMun, tpImp: '1', tpEmis: '1', tpAmb: '2',
-      finNFe: '1', indFinal: '1', indPres: '1', procEmi: '0', verProc: 'acbrjs 0.1',
-    },
-    emit: {
-      CNPJCPF: titular(cert).cnpj, xNome: 'NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL',
-      enderEmit: { xLgr: 'RUA TESTE', nro: '1', xBairro: 'CENTRO', ...mun },
-      IE: e.NFE_IE!, CRT: '3',
-    },
-    // Consumidor final, não contribuinte. CPF de teste válido.
-    dest: {
-      CNPJCPF: '11144477735', xNome: 'CONSUMIDOR',
-      enderDest: { xLgr: 'RUA TESTE', nro: '2', xBairro: 'CENTRO', ...mun, cPais: '1058', xPais: 'BRASIL' },
-      indIEDest: '9',
-    },
-    det: [{
-      prod: {
-        cProd: '1', xProd: 'PRODUTO DE TESTE', NCM: '61051000', CFOP: '5102', uCom: 'UN', qCom: 1, vUnCom: 100, vProd: 100,
-        uTrib: 'UN', qTrib: 1, vUnTrib: 100, indTot: '1',
-      },
-      imposto: {
-        ICMS: { tipo: '00', orig: '0', modBC: '3', vBC: 100, pICMS: 18, vICMS: 18 },
-        PIS: { CST: '07' }, COFINS: { CST: '07' },
-        // Alíquotas de teste de 2026: CBS 0,9% e IBS UF 0,1%.
-        IBSCBS: {
-          CST: '000', cClassTrib: '000001',
-          gIBSCBS: { vBC: 100, gIBSUF: { pIBSUF: 0.1, vIBSUF: 0.1 }, gIBSMun: { pIBSMun: 0, vIBSMun: 0 }, vIBS: 0.1, gCBS: { pCBS: 0.9, vCBS: 0.9 } },
-        },
-      },
-    }],
-    total: {
-      ICMSTot: { vBC: 100, vICMS: 18, vProd: 100, vNF: 100 },
-      IBSCBSTot: { vBCIBSCBS: 100, gIBS: { gIBSUF: { vIBSUF: 0.1 }, vIBS: 0.1 }, gCBS: { vCBS: 0.9 } },
-    },
-    transp: { modFrete: '9' },
-    pag: { detPag: [{ indPag: '0', tPag: '01', vPag: 100 }] },
-  };
+  const nfe = notaReal(cert);
   assert.equal(nfe.ide.tpAmb, '2');
   assert.equal(nfe.ide.serie, 888);
   assert.equal(nfe.emit.CNPJCPF, titular(cert).cnpj);

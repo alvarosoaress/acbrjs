@@ -1,5 +1,5 @@
 import type { Certificado } from '../comum/certificado.ts';
-import { urlServico } from '../comum/servicos.ts';
+import { urlServico, type Autorizador } from '../comum/servicos.ts';
 import { chamar } from '../comum/soap.ts';
 import { codigoDaUF, type UF } from '../comum/util.ts';
 import { lerTag } from '../comum/xml.ts';
@@ -34,10 +34,11 @@ export function lerStatus(xml: string): Status {
   };
 }
 
-export async function statusServico(uf: UF, tpAmb: '1' | '2', cert: Certificado): Promise<Status> {
+/** Status do serviço da UF; com `autorizador` (ex.: `'SVC-AN'`), o desse servidor, ainda com o cUF da UF. */
+export async function statusServico(uf: UF, tpAmb: '1' | '2', cert: Certificado, autorizador: Autorizador = uf): Promise<Status> {
   return lerStatus(await chamar({
     doc: 'nfe',
-    url: urlServico('NFe', uf, tpAmb, 'NfeStatusServico'),
+    url: urlServico('NFe', autorizador, tpAmb, 'NfeStatusServico'),
     servico: 'NFeStatusServico4',
     acao: 'nfeStatusServicoNF',
     corpo: gerarConsStatServ(uf, tpAmb),

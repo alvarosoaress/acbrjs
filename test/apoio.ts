@@ -2,7 +2,8 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import forge from 'node-forge';
-import type { CTeOS } from '../src/cte/model.ts';
+import { codigoDaUF } from '../src/comum/util.ts';
+import type { CTeOS, UF } from '../src/cte/model.ts';
 export { validarXSD as validar } from '../src/comum/xsd.ts';
 
 const dir = new URL('./', import.meta.url);
@@ -104,4 +105,52 @@ export function reservada(chave: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * CT-e OS real de homologação, série 888, `nCT` do relógio (+ `deslocamento`). Emitente: o titular do certificado.
+ * Cadastro: CTE_UF, CTE_IE, CTE_CMUN, CTE_XMUN; sem eles, MG e NFE_IE, NFE_CMUN, NFE_XMUN.
+ */
+export function cteReal(cert: { certPEM: string }, deslocamento = 0): CTeOS {
+  const e = process.env;
+  // Sem o cadastro do CT-e, o da NF-e: o emitente é o mesmo titular, em MG.
+  const uf = (e.CTE_UF ?? 'MG') as UF;
+  const mun = { cMun: (e.CTE_CMUN ?? e.NFE_CMUN)!, xMun: (e.CTE_XMUN ?? e.NFE_XMUN)!, UF: uf };
+  return {
+    ide: {
+      cUF: codigoDaUF(uf), CFOP: '5357', natOp: 'PRESTACAO DE SERVICO DE TRANSPORTE',
+      serie: 888, nCT: ((Math.floor(Date.now() / 1000) + deslocamento) % 999_999_999) + 1, dhEmi: new Date(),
+      tpImp: '1', tpEmis: '1', tpAmb: '2', tpCTe: '0', procEmi: '0', verProc: 'acbrjs 0.1',
+      cMunEnv: mun.cMun, xMunEnv: mun.xMun, UFEnv: uf, modal: '01', tpServ: '6', indIEToma: '9',
+      cMunIni: mun.cMun, xMunIni: mun.xMun, UFIni: uf, cMunFim: mun.cMun, xMunFim: mun.xMun, UFFim: uf,
+    },
+    emit: {
+      CNPJ: titular(cert).cnpj, IE: (e.CTE_IE ?? e.NFE_IE)!, xNome: 'CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL',
+      enderEmit: { xLgr: 'RUA TESTE', nro: '1', xBairro: 'CENTRO', ...mun },
+      CRT: '3',
+    },
+    // Tomador obrigatório em transporte de pessoas (rejeição 757). CPF de teste válido, não contribuinte.
+    toma: {
+      CPF: '11144477735', xNome: 'CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL',
+      enderToma: { xLgr: 'RUA TESTE', nro: '2', xBairro: 'CENTRO', ...mun },
+    },
+    vPrest: { vTPrest: 100, vRec: 100 },
+    imp: {
+      ICMS: { tipo: 'ICMS45', CST: '40' },
+      // MG exige IBS/CBS em homologação (rejeição 310). Alíquotas de teste de 2026: CBS 0,9% e IBS UF 0,1%.
+      IBSCBS: {
+        CST: '000', cClassTrib: '000001',
+        gIBSCBS: {
+          vBC: 100, gIBSUF: { pIBSUF: 0.1, vIBSUF: 0.1 }, gIBSMun: { pIBSMun: 0, vIBSMun: 0 }, vIBS: 0.1,
+          gCBS: { pCBS: 0.9, vCBS: 0.9 },
+        },
+      },
+      vTotDFe: 100,
+    },
+    infCTeNorm: {
+      infServico: { xDescServ: 'FRETAMENTO EVENTUAL' },
+      // Operação interna exige o registro estadual (rejeição 839); TAF é para interestadual.
+      rodoOS: { NroRegEstadual: '1'.padStart(25, '0'), infFretamento: { tpFretamento: '1', dhViagem: new Date(Date.now() + 86_400_000) } },
+    },
+  };
 }

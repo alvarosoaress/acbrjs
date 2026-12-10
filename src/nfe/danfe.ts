@@ -9,6 +9,7 @@ import { documentoDANFE } from './danfeLayout.ts';
 import { documentoDANFEReforma } from './danfeReforma.ts';
 import { ErroDFe } from '../comum/erros.ts';
 import { gerarPdf } from '../comum/pdf.ts';
+import { chaveContingencia } from '../comum/util.ts';
 import { naThread } from '../comum/threads.ts';
 import {
   cep, cnpjCpf, comoArray, dataHora, formatarChave, formatarFone, formatarNumero, inteiro, lerRaiz, normalizarLogo,
@@ -24,6 +25,8 @@ export interface OpcoesDANFE {
   sistema?: string;
   /** `reforma` (padrão): quadros de IBS, CBS e IS (TfrlDANFeRLRetratoRTC). `padrao`: o retrato anterior. */
   leiaute?: 'reforma' | 'padrao';
+  /** EPEC (tpEmis 4) ainda sem autorização: o registro do evento, impresso no lugar do protocolo. */
+  epec?: { nProt: string; dhRegEvento?: string };
 }
 
 export function lerXml(xml: string) {
@@ -61,7 +64,59 @@ const doc = (o: No) => cnpjCpf(o?.CNPJ ?? o?.CPF);
 const logradouro = (e: No, separador: string) =>
   texto(e?.xLgr) + (texto(e?.nro) === '0' ? '' : `, ${texto(e?.nro)}`) + (texto(e?.xCpl) ? separador + texto(e.xCpl) : '');
 
-function protocolo(inf: No, prot: No, cancelada: boolean) {
+// GerarChaveContingencia do ACBr: UF e documento do destinatário; na entrada, a UF do emitente.
+function chaveDeContingencia(inf: No): string {
+  const dest = inf.dest ?? {};
+  const tot = inf.total?.ICMSTot ?? {};
+  const exterior = texto(dest.enderDest?.UF) === 'EX';
+  const cMun = texto(inf.ide?.tpNF) === '1' ? dest.enderDest?.cMun : inf.emit?.enderEmit?.cMun;
+  return chaveContingencia({
+    uf: exterior ? '99' : soNumeros(cMun).slice(0, 2),
+    tpEmis: texto(inf.ide?.tpEmis),
+    cnpjCpf: exterior ? '' : texto(dest.CNPJ ?? dest.CPF),
+    valor: numero(tot.vNF),
+    icms: numero(tot.vICMS) !== 0,
+    st: numero(tot.vST) !== 0,
+    dia: Number(texto(inf.ide?.dhEmi).slice(8, 10)),
+  });
+}
+
+/**
+ * Contingência no quadro do protocolo, como o Fortes (DefinirCabecalho): FS-IA e FS-DA imprimem
+ * a chave de contingência; o EPEC sem autorização, o registro do evento. A faixa sai com tpEmis
+ * diferente de 1; no EPEC, só até a autorização.
+ */
+function protocolo(inf: No, prot: No, cancelada: boolean, epec?: OpcoesDANFE['epec']) {
+  const tpEmis = texto(inf.ide?.tpEmis) || '1';
+  let r = protocoloNormal(inf, prot, cancelada);
+  // Em contingência, sem protocolo não é "não enviada": esse aviso e essa tarja só saem na emissão normal.
+  if (tpEmis !== '1' && inteiro(prot.cStat) === 0 && !r.faixa) {
+    r = { ...r, aviso: null, homologacao: texto(inf.ide?.tpAmb) === '2' ? 'AMBIENTE DE HOMOLOGAÇÃO - NF-E SEM VALOR FISCAL' : null };
+  }
+  const semProtocolo = !texto(prot.nProt);
+  const dhCont = texto(inf.ide?.dhCont);
+  const xJust = texto(inf.ide?.xJust);
+  const contingencia = tpEmis === '1' || (tpEmis === '4' && !semProtocolo) ? null : {
+    aviso: tpEmis === '4'
+      ? 'DANFE impresso em contingência - DPEC regularmente recebida pela Receita Federal do Brasil'
+      : 'DANFE em Contingência - Impresso em decorrência de problemas técnicos',
+    linha: dhCont && xJust ? `Data / Hora da entrada em contingência: ${dataHora(dhCont)} Motivo contingência: ${xJust}` : '',
+  };
+  const extra = { contingencia, barrasContingencia: null as string | null, substitui: null as string | null };
+  if (r.faixa) return { ...r, ...extra };
+  if (tpEmis === '2' || tpEmis === '5') {
+    const chave = chaveDeContingencia(inf);
+    const t = formatarChave(chave);
+    return { ...r, descricao: 'DADOS DA NF-E', texto: t, consulta: false, ...extra, barrasContingencia: chave, substitui: t };
+  }
+  if (tpEmis === '4' && semProtocolo) {
+    const t = epec ? `${epec.nProt} ${dataHora(epec.dhRegEvento)}`.trim() : '';
+    return { ...r, descricao: 'NÚMERO DE REGISTRO DO EPEC', texto: t, consulta: true, ...extra, substitui: t };
+  }
+  return { ...r, ...extra };
+}
+
+function protocoloNormal(inf: No, prot: No, cancelada: boolean) {
   const cStat = inteiro(prot.cStat);
   const homologacao = texto(inf.ide?.tpAmb) === '2' ? 'AMBIENTE DE HOMOLOGAÇÃO - NF-E SEM VALOR FISCAL' : null;
   const base = {
@@ -285,7 +340,7 @@ export function montarDados(xml: string, opcoes: OpcoesDANFE = {}) {
       saida: dataHora(ide.dhSaiEnt, false),
       horaSaida: dataHora(ide.dhSaiEnt).slice(11),
     },
-    protocolo: protocolo(inf, prot, Boolean(opcoes.cancelada)),
+    protocolo: protocolo(inf, prot, Boolean(opcoes.cancelada), opcoes.epec),
     destinatario: {
       nome: texto(dest.xNome),
       documento: texto(dest.idEstrangeiro) || doc(dest),

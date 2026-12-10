@@ -5,9 +5,8 @@ import type { Certificado } from '../comum/certificado.ts';
 import { gerarCTeOS } from './gerar.ts';
 import type { CTeOS } from './model.ts';
 import { adicionarQRCode, chaveDoXML } from './qrcode.ts';
-import { urlServico } from '../comum/servicos.ts';
+import { autorizadorDaChave, urlServico } from '../comum/servicos.ts';
 import { chamar } from '../comum/soap.ts';
-import { ufDoCodigo } from '../comum/util.ts';
 import { lerTag } from '../comum/xml.ts';
 import { validarCTeOS } from './xsd.ts';
 import { ErroDFe } from '../comum/erros.ts';
@@ -41,10 +40,16 @@ export interface Autorizacao {
   avisos: string[];
 }
 
-/** Gera, assina, envia e lê o retorno. Rejeição volta como resultado, não como exceção. */
-export async function autorizar(cte: CTeOS, cfg: ConfigEnvio): Promise<Autorizacao> {
-  const { cUF, tpAmb } = cte.ide;
-  const xmlAssinado = adicionarQRCode(assinar(gerarCTeOS(cte), 'infCte', cfg.cert));
+/**
+ * Gera, assina, envia e lê o retorno. Rejeição volta como resultado, não como exceção.
+ * Recebe também o XML já assinado, com QR Code: na contingência offline o CT-e é gerado e impresso antes
+ * e transmitido depois com a mesma chave. O tpEmis 7/8 vai ao SVC.
+ */
+export async function autorizar(cte: CTeOS | string, cfg: ConfigEnvio): Promise<Autorizacao> {
+  const xmlAssinado = typeof cte === 'string' ? cte : gerarAssinado(cte, cfg.cert);
+  const tpAmb = lerTag(xmlAssinado, 'tpAmb') === '1' ? '1' : '2';
+  const chave = chaveDoXML(xmlAssinado);
+  const svc = ['7', '8'].includes(chave[34]!);
 
   if (cfg.validarXSD) {
     const erros = await validarCTeOS(xmlAssinado);
@@ -58,7 +63,7 @@ export async function autorizar(cte: CTeOS, cfg: ConfigEnvio): Promise<Autorizac
   cfg.antesDeEnviar?.(xmlAssinado);
   const xmlRetorno = await chamar({
     doc: 'cte',
-    url: urlServico('CTeOS', ufDoCodigo(cUF), tpAmb, 'CTeRecepcaoOS'),
+    url: urlServico('CTeOS', autorizadorDaChave(chave, svc), tpAmb, 'CTeRecepcaoOS'),
     servico: 'CTeRecepcaoOSV4',
     acao: 'cteRecepcaoOS',
     corpo,
@@ -66,7 +71,12 @@ export async function autorizar(cte: CTeOS, cfg: ConfigEnvio): Promise<Autorizac
     timeoutMs: cfg.timeoutMs,
   });
 
-  return lerRetorno(xmlRetorno, xmlAssinado, verificar(cte));
+  return lerRetorno(xmlRetorno, xmlAssinado, typeof cte === 'string' ? [] : verificar(cte));
+}
+
+/** CT-e OS assinado e com QR Code, pronto para imprimir e transmitir. */
+export function gerarAssinado(cte: CTeOS, cert: Certificado): string {
+  return adicionarQRCode(assinar(gerarCTeOS(cte), 'infCte', cert), cert);
 }
 
 /** Lê o retCTeOS e monta o cteOSProc quando autorizado. */

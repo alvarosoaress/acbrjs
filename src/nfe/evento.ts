@@ -29,6 +29,8 @@ export interface RetornoEvento {
   xMotivo: string;
   /** Protocolo do evento. */
   nProt?: string;
+  /** Registro do evento na SEFAZ, como veio. */
+  dhRegEvento?: string;
   /** procEventoNFe, só com sucesso. */
   xmlProc?: string;
   xmlEvento: string;
@@ -86,6 +88,7 @@ export function lerRetornoEvento(xmlRetorno: string, xmlEvento: string): Retorno
     cStat,
     xMotivo: lerTag(fonte, 'xMotivo') ?? '',
     nProt: retEvento && lerTag(retEvento, 'nProt'),
+    dhRegEvento: retEvento && lerTag(retEvento, 'dhRegEvento'),
     xmlProc: sucesso ? `<procEventoNFe versao="1.00" xmlns="${NS}">${xmlEvento}${retEvento}</procEventoNFe>` : undefined,
     xmlEvento,
     xmlRetorno,

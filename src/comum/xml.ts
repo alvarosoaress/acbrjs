@@ -1,4 +1,4 @@
-import { dec, limparTexto } from './util.ts';
+import { dataHoraUF, dec, limparTexto, type UF } from './util.ts';
 import { ErroDFe } from './erros.ts';
 
 export const esc = (s: string) =>
@@ -22,6 +22,20 @@ export function tag(nome: string, valor: string | number | undefined, { obrigato
   }
   const texto = typeof valor === 'number' ? (casas === undefined ? String(valor) : dec(valor, casas)) : limparTexto(valor);
   return `<${nome}>${esc(texto)}</${nome}>`;
+}
+
+/**
+ * `dhCont` e `xJust` do `ide`: obrigatórios com `exige` (por padrão, tpEmis diferente de 1) e proibidos sem ele.
+ * O ACBr não confere; o XSD manda "informar apenas para tpEmis diferente de 1".
+ */
+export function contingencia(ide: { tpEmis: string; dhCont?: Date; xJust?: string }, uf: UF, exige = ide.tpEmis !== '1'): string {
+  if (!exige) {
+    if (ide.dhCont || ide.xJust) throw new ErroDFe('validacao', `dhCont e xJust não podem ser informados com tpEmis ${ide.tpEmis}`);
+    return '';
+  }
+  const xJust = limparTexto(ide.xJust ?? '');
+  if (xJust && (xJust.length < 15 || xJust.length > 256)) throw new ErroDFe('validacao', `xJust deve ter de 15 a 256 caracteres; tem ${xJust.length}`);
+  return tag('dhCont', ide.dhCont && dataHoraUF(ide.dhCont, uf), { obrigatorio: true }) + tag('xJust', xJust, { obrigatorio: true });
 }
 
 /** Um grupo de tags. Sem filhos, o grupo é omitido. */

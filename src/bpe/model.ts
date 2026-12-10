@@ -14,10 +14,14 @@ export interface Ide {
   dhEmi: Date;
   /** Data de competência, `AAAA-MM-DD`. */
   dCompet: string;
-  /** Contingência fica fora do escopo. */
-  tpEmis: '1';
+  /** 1 normal, 2 contingência offline. */
+  tpEmis: '1' | '2';
   verProc: string;
   CFOP: string;
+  /** Entrada em contingência. Obrigatório com tpEmis 2, proibido com 1. */
+  dhCont?: Date;
+  /** Motivo da contingência, de 15 a 256 caracteres. Mesma regra do `dhCont`. */
+  xJust?: string;
 }
 
 export interface EnderEmit {

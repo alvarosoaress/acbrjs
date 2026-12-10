@@ -58,7 +58,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/bpetm/00-visao-geral.m
 ### Parte 05: DABPe TM (2026-11-16)
 - `src/bpe/dabpe.ts`: `gerarDABPeTM(xml, { logo?, municipios?, nomeLinha?, cancelamento? })` → PDF, de `bpeTMProc` ou `BPeTM` sem protocolo. `montarDados` (exportado como `montarDadosDABPe`) lê o XML. Layout próprio numa tabela de uma coluna, Helvetica, sem rodapé de marca.
 - `cancelamento` aceita os dados do evento ou o `procEventoBPe` (110111).
-- URL de consulta e QR Code montados do `.ini` (`URL-ConsultaBPe`, `URL-QRCode` de `BPe_<UF>`), como o `GetURLQRCode` do ACBr. Sem o `sign` da contingência (fora do escopo). QR pelo `qr` nativo do pdfmake.
+- URL de consulta e QR Code montados do `.ini` (`URL-ConsultaBPe`, `URL-QRCode` de `BPe_<UF>`), como o `GetURLQRCode` do ACBr. O `sign` da contingência entrou com `planos/contingencia/`. QR pelo `qr` nativo do pdfmake.
 - Viagem não se parte entre páginas (`dontBreakRows`).
 - Testes: `test/bpe/dabpe.test.ts` (4). Grava em `saida/` `DABPeTM-referencia.pdf`, `DABPeTM-cancelado.pdf` e `DABPeTM-paginas.pdf` (3 páginas). Os dois BP-e reais também ganharam `saida/<chave>-dabpe.pdf`.
 - 2026-11-16: o usuário aprovou no olho os 3 PDF (autorizado real, cancelado real e paginado).

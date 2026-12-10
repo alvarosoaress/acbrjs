@@ -55,8 +55,8 @@ export interface Ide {
   /** Município do fato gerador do IBS/CBS. */
   cMunFGIBS?: string;
   tpImp: '0' | '1' | '2' | '3' | '4' | '5';
-  /** Só emissão normal; contingência está fora do escopo. */
-  tpEmis: '1';
+  /** 1 normal, 2 FS-IA, 4 EPEC, 5 FS-DA, 6 SVC-AN, 7 SVC-RS. */
+  tpEmis: '1' | '2' | '4' | '5' | '6' | '7';
   /** 1 produção, 2 homologação. */
   tpAmb: '1' | '2';
   /** 1 normal, 2 complementar, 3 ajuste, 4 devolução, 5 crédito, 6 débito. */
@@ -71,6 +71,10 @@ export interface Ide {
   cIndOp?: string;
   procEmi: '0' | '1' | '2' | '3';
   verProc: string;
+  /** Entrada em contingência. Obrigatório com tpEmis diferente de 1, proibido com 1. */
+  dhCont?: Date;
+  /** Motivo da contingência, de 15 a 256 caracteres. Mesma regra do `dhCont`. */
+  xJust?: string;
   NFref?: NFref[];
   gCompraGov?: GCompraGov;
   /** Chaves das notas de pagamento antecipado. */

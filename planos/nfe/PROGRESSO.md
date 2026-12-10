@@ -184,7 +184,7 @@ Histórico das rodadas em `.claude/skills/atualizar-acbr/HISTORICO.md`.
 | `refNFe`, `refNFeSig`, `refCTe` (`:638`) | Tira o prefixo literal da chave | Sai como informado | A chave já vem com 44 posições |
 | `dest` (`:399-401`) | Sempre gerado no modelo 55, mesmo vazio | Obrigatório no modelo | Mesmo efeito, com erro cedo |
 | `dest/idEstrangeiro` vazio (`:846-849`) | Tag vazia | Igual, escrita à mão | `tag()` não gera tag vazia |
-| `ide/dhCont`, `xJust` (`:579-591`) | Gera | Não gera | Contingência fora do escopo |
+| `ide/dhCont`, `xJust` (`:579-591`) | Gera | Gera desde a contingência (`planos/contingencia/`) | — |
 | Chave com `avulsa/CNPJ` (`:314-315`) | Usa o CNPJ do órgão | Sempre o do emitente | `avulsa` fora do escopo |
 | `det/@nItem` (`:1128`) | Lê `Prod.nItem` | Posição na lista, a partir de 1 | Não deixa numerar errado |
 | `ICMS10` e `ICMS90` com `UFST` ou `pBCOp` (`:2122`, `:2181`, `:2689`) | Gera `pRedBC`, `pBCOp` e `UFST` dentro de `ICMS10`/`ICMS90` | Só em `ICMSPart` | O XSD só tem essas tags na partilha |

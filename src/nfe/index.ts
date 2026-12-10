@@ -12,6 +12,7 @@ export { consultar, lerConsulta, gerarConsSitNFe, type Consulta } from './consul
 export { cancelar, gerarCancelamento, type PedidoCancelamento } from './cancelar.ts';
 export { inutilizar, gerarInutilizacao, lerRetornoInut, type PedidoInutilizacao, type Inutilizacao } from './inutilizar.ts';
 export { cartaCorrecao, gerarCCe, type PedidoCCe } from './cce.ts';
+export { enviarEPEC, gerarEPEC, type OpcoesEPEC } from './epec.ts';
 export { manifestar, gerarManifestacao, type PedidoManifestacao, type TipoManifestacao } from './manifestar.ts';
 export {
   distribuicaoDFe, gerarDistribuicao, lerDistribuicao,

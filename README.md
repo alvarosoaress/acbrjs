@@ -15,7 +15,7 @@ Emissão de documentos fiscais em Node.js, sem ACBr:
 
 Fica de fora:
 
-- contingência;
+- contingência fora da tabela de [Contingência](#contingência) (CT-e EPEC e FS-DA, NFC-e, NFS-e);
 - CT-e: modais além do rodoviário;
 - NF-e: NFC-e (65), consulta de cadastro e os grupos de veículo, medicamento, arma, combustível, importação, exportação e ISSQN;
 - BP-e: o BP-e de passagem (não TM), outros eventos além do cancelamento, compra governamental e CSRT;
@@ -386,7 +386,8 @@ writeFileSync('danfe.pdf', pdf);
 - Sem protocolo, sai "NF-E NÃO ENVIADA PARA SEFAZ" no lugar do código de barras. Em homologação, a tarja "SEM VALOR FISCAL".
 - `sistema` é o texto do canto inferior direito; sem ele, nada é impresso.
 - `cancelada: true` imprime a faixa "NF-e CANCELADA" quando o XML não traz o cancelamento.
-- Fora: paisagem, simplificado, contingência e ISSQN.
+- Em contingência: o aviso e a linha de entrada; na FS-DA e FS-IA, o 2º código de barras; no EPEC, o registro do evento (opção `epec`).
+- Fora: paisagem, simplificado e ISSQN.
 
 ### Impressão com eventos
 
@@ -424,6 +425,45 @@ Produção fica bloqueada por padrão: todo `tpAmb` diferente de `'2'` volta com
 - ou JSON: `{ xml, logo?, cancelado?, sistema? }`, com `logo` PNG ou JPEG em base64.
 
 Rejeição da SEFAZ volta com HTTP 200 e o resultado da função. `ErroDFe` volta como `{ tipo, erro }`: `certificado` 400, `validacao` 422, `conexao` e `sefaz` 502, `tempo` 504. A collection do Insomnia está em `insomnia.json`.
+
+## Contingência
+
+O `tpEmis` do documento escolhe a contingência:
+
+| Documento | `tpEmis` | Para onde vai |
+|---|---|---|
+| CT-e OS | `2` offline | UF, quando ela voltar. QR Code com `sign`; `dhCont` e `xJust` obrigatórios |
+| CT-e OS | `7` SVC-RS, `8` SVC-SP | O SVC, na hora. Sem `dhCont` e `xJust` (a SEFAZ rejeita com 586) |
+| NF-e | `2` FS-IA, `5` FS-DA | UF, quando ela voltar. DANFE com o 2º código de barras |
+| NF-e | `4` EPEC | O evento ao Ambiente Nacional (`enviarEPEC`); a nota à UF, depois |
+| NF-e | `6` SVC-AN, `7` SVC-RS | O SVC, na hora |
+| BP-e TM | `2` offline | UF, quando ela voltar. QR do DABPe com `sign` (opção `cert`) |
+
+Fora do CT-e SVC, `dhCont` e `xJust` (15 a 256 caracteres) são obrigatórios em contingência e proibidos com `tpEmis: '1'`.
+
+Na offline, gere e assine antes, imprima e transmita o **mesmo XML** depois. `autorizar` e `autorizarTM` aceitam o XML assinado; gerar de novo sortearia outra chave.
+
+```ts
+import { gerarAssinado, autorizar, gerarDACTE } from 'acbrjs/cte';
+
+const xml = gerarAssinado({ ...cte, ide: { ...cte.ide, tpEmis: '2', dhCont: new Date(), xJust: 'SEFAZ fora do ar desde as 10h' } }, cert);
+await gerarDACTE(xml);                       // guarde o xml
+const r = await autorizar(xml, { cert });    // quando a SEFAZ voltar
+```
+
+EPEC da NF-e:
+
+```ts
+import { assinar } from 'acbrjs';
+import { gerarNFe, enviarEPEC, gerarDANFE, autorizar } from 'acbrjs/nfe';
+
+const xml = assinar(gerarNFe(nfe), 'infNFe', cert);   // ide.tpEmis '4'
+const ev = await enviarEPEC(xml, cert);               // sucesso com cStat 136
+const pdf = await gerarDANFE(xml, { epec: { nProt: ev.nProt!, dhRegEvento: ev.dhRegEvento } });
+const r = await autorizar(xml, { cert });             // quando a UF voltar
+```
+
+Consulta, cancelamento e carta de correção continuam na UF. Com `svc` (o último parâmetro de `consultar`, ou `svc: true` no pedido do evento), vão ao SVC do `tpEmis` da chave, enquanto ele estiver ativo. `statusServico(uf, tpAmb, cert, 'SVC-AN')` confere o SVC.
 
 ## Resultados e erros
 

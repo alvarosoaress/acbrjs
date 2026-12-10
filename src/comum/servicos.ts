@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { UF } from './util.ts';
+import { ufDoCodigo, type UF } from './util.ts';
 import { ErroDFe } from './erros.ts';
 
 /** Seções do .ini; nomes de chave em minúsculas, porque o INI do Delphi ignora maiúsculas. */
@@ -15,8 +15,23 @@ const ARQUIVO: Record<Modelo, string> = {
   BPeTM: 'ACBrBPeServicos.ini',
 };
 
-/** UF ou autorizador sem UF: ambiente nacional (`AN`) e SEFAZ virtual do RS (`SVRS`). */
-export type Autorizador = UF | 'AN' | 'SVRS';
+/** UF ou autorizador sem UF: ambiente nacional (`AN`), SEFAZ virtual do RS (`SVRS`) e as de contingência (`SVC-*`). */
+export type Autorizador = UF | 'AN' | 'SVRS' | 'SVC-AN' | 'SVC-RS' | 'SVC-SP';
+
+/** tpEmis de autorização em SVC (`TACBrTipoEmissao`: teSVCAN, teSVCRS, teSVCSP), igual em todo documento. */
+const SVC: Record<string, Autorizador> = { '6': 'SVC-AN', '7': 'SVC-RS', '8': 'SVC-SP' };
+
+/**
+ * Quem atende a chave: a UF dela ou, com `svc`, o SVC do tpEmis (35ª posição).
+ * Depois que a SEFAZ desativa o SVC, consultas e eventos voltam à UF; por isso o `svc` é escolha de quem chama.
+ */
+export function autorizadorDaChave(chave: string, svc = false): Autorizador {
+  const uf = ufDoCodigo(Number(chave.slice(0, 2)));
+  if (!svc) return uf;
+  const s = SVC[chave[34] ?? ''];
+  if (!s) throw new ErroDFe('validacao', `A chave não é de emissão em SVC (tpEmis ${chave[34]})`);
+  return s;
+}
 
 const cache = new Map<string, Ini>();
 

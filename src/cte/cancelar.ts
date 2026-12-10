@@ -1,6 +1,6 @@
 import { assinar } from '../comum/assinar.ts';
 import type { Certificado } from '../comum/certificado.ts';
-import { urlServico } from '../comum/servicos.ts';
+import { autorizadorDaChave, urlServico } from '../comum/servicos.ts';
 import { chamar } from '../comum/soap.ts';
 import { dataHoraUF, limparTexto, ufDoCodigo } from '../comum/util.ts';
 import { esc, lerTag } from '../comum/xml.ts';
@@ -17,6 +17,8 @@ export interface PedidoCancelamento {
   tpAmb: '1' | '2';
   nSeqEvento?: number;
   dhEvento?: Date;
+  /** Envia ao SVC do tpEmis da chave, enquanto ele estiver ativo. */
+  svc?: boolean;
 }
 
 export interface Cancelamento {
@@ -54,10 +56,10 @@ export function gerarEventoCancelamento(p: PedidoCancelamento): string {
   return gerarEvento(p.chave, p.tpAmb, '110111', p.nSeqEvento ?? 1, det, p.dhEvento);
 }
 
-/** Assina o evento, envia à UF da chave e lê o retorno. */
-export async function enviarEvento(xml: string, chave: string, tpAmb: '1' | '2', cert: Certificado, timeoutMs?: number): Promise<Cancelamento> {
+/** Assina o evento, envia à UF da chave (ou ao SVC, com `svc`) e lê o retorno. */
+export async function enviarEvento(xml: string, chave: string, tpAmb: '1' | '2', cert: Certificado, timeoutMs?: number, svc = false): Promise<Cancelamento> {
   const xmlEvento = assinar(xml, 'infEvento', cert);
-  const uf = ufDoCodigo(Number(chave.slice(0, 2)));
+  const uf = autorizadorDaChave(chave, svc);
   const xmlRetorno = await chamar({
     doc: 'cte',
     url: urlServico('CTeOS', uf, tpAmb, 'RecepcaoEvento'),
@@ -72,7 +74,7 @@ export async function enviarEvento(xml: string, chave: string, tpAmb: '1' | '2',
 }
 
 export function cancelar(p: PedidoCancelamento, cert: Certificado, timeoutMs?: number): Promise<Cancelamento> {
-  return enviarEvento(gerarEventoCancelamento(p), p.chave, p.tpAmb, cert, timeoutMs);
+  return enviarEvento(gerarEventoCancelamento(p), p.chave, p.tpAmb, cert, timeoutMs, p.svc);
 }
 
 export function lerRetornoEvento(xmlRetorno: string, xmlEvento: string): Cancelamento {

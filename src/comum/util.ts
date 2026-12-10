@@ -103,6 +103,37 @@ export function gerarChave(d: DadosChave): string {
   return base + modulo11(base);
 }
 
+export interface DadosChaveContingencia {
+  /** 2 primeiros dígitos do cMun da UF de referência; `'99'` no exterior. */
+  uf: string;
+  tpEmis: string;
+  /** CNPJ ou CPF; vazio no exterior. */
+  cnpjCpf: string;
+  valor: number;
+  icms: boolean;
+  st: boolean;
+  /** Dia da emissão. */
+  dia: number;
+}
+
+const PESOS_CONTINGENCIA = '43298765432987654329876543298765432';
+
+/** Chave de 36 posições do 2º código de barras do DANFE e do DACTE em contingência (`GerarChaveContingencia` do ACBr). */
+export function chaveContingencia(d: DadosChaveContingencia): string {
+  const base =
+    d.uf.padStart(2, '0') +
+    d.tpEmis +
+    d.cnpjCpf.replace(/[^0-9A-Za-z]/g, '').toUpperCase().padStart(14, '0') +
+    dec(d.valor, 2).replace('.', '').padStart(14, '0') +
+    (d.icms ? '1' : '2') +
+    (d.st ? '1' : '2') +
+    dois(d.dia);
+  if (base.length !== 35) throw new ErroDFe('validacao', `Chave de contingência com tamanho inválido: ${base}`);
+  let soma = 0;
+  for (let i = 0; i < 35; i++) soma += (base.charCodeAt(i) - 48) * Number(PESOS_CONTINGENCIA[i]);
+  return base + (soma % 11 < 2 ? 0 : 11 - (soma % 11));
+}
+
 /** Valor decimal com ponto e número fixo de casas, como o XSD exige. */
 export function dec(valor: number, casas = 2): string {
   const f = 10 ** casas;

@@ -1,6 +1,6 @@
 import type { Certificado } from '../comum/certificado.ts';
 import type { UF } from './model.ts';
-import { urlServico } from '../comum/servicos.ts';
+import { urlServico, type Autorizador } from '../comum/servicos.ts';
 import { chamar } from '../comum/soap.ts';
 import { codigoDaUF } from '../comum/util.ts';
 import { lerTag } from '../comum/xml.ts';
@@ -16,13 +16,14 @@ export interface Status {
   xml: string;
 }
 
-export async function statusServico(uf: UF, tpAmb: '1' | '2', cert: Certificado): Promise<Status> {
+/** Status do serviço da UF; com `autorizador` (ex.: `'SVC-SP'`), o desse servidor, ainda com o cUF da UF. */
+export async function statusServico(uf: UF, tpAmb: '1' | '2', cert: Certificado, autorizador: Autorizador = uf): Promise<Status> {
   const corpo =
     `<consStatServCTe xmlns="http://www.portalfiscal.inf.br/cte" versao="4.00">` +
     `<tpAmb>${tpAmb}</tpAmb><cUF>${codigoDaUF(uf)}</cUF><xServ>STATUS</xServ></consStatServCTe>`;
   const xml = await chamar({
     doc: 'cte',
-    url: urlServico('CTeOS', uf, tpAmb, 'CTeStatusServico'),
+    url: urlServico('CTeOS', autorizador, tpAmb, 'CTeStatusServico'),
     servico: 'CTeStatusServicoV4',
     acao: 'cteStatusServicoCT',
     corpo,

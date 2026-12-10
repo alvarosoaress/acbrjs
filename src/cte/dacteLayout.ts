@@ -70,6 +70,8 @@ function bandaCabecalho(dados: DadosDACTE): No {
     vertical(312, 154, 184),
   ];
   if (dados.qrCode) vetores.push(vertical(637, 57, 154), ...qrCode(639, 69, 98, 75, dados.qrCode));
+  // RLBarcode1: a chave de contingência no lugar do texto de consulta.
+  if (protocolo.barrasContingencia) vetores.push(...codigoBarras(240, 123, 392, 26, protocolo.barrasContingencia));
 
   const xDados = emitente.logo ? 79 : 7;
   const consulta = (y: number, t: string) =>

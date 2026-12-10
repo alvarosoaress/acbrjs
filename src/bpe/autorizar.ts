@@ -39,10 +39,15 @@ export interface Autorizacao {
   avisos: string[];
 }
 
-/** Gera, assina, envia e lê o retorno. Rejeição volta como resultado, não como exceção. */
-export async function autorizarTM(bpe: BPeTM, cfg: ConfigEnvio): Promise<Autorizacao> {
-  const { cUF, tpAmb } = bpe.ide;
-  const xmlAssinado = assinar(gerarBPeTM(bpe), 'infBPe', cfg.cert);
+/**
+ * Gera, assina, envia e lê o retorno. Rejeição volta como resultado, não como exceção.
+ * Recebe também o XML já assinado: na contingência offline o BP-e é gerado e impresso antes
+ * e transmitido depois com a mesma chave.
+ */
+export async function autorizarTM(bpe: BPeTM | string, cfg: ConfigEnvio): Promise<Autorizacao> {
+  const xmlAssinado = typeof bpe === 'string' ? bpe : assinar(gerarBPeTM(bpe), 'infBPe', cfg.cert);
+  const tpAmb = lerTag(xmlAssinado, 'tpAmb') === '1' ? '1' : '2';
+  const cUF = Number(chaveDoXML(xmlAssinado).slice(0, 2));
 
   if (cfg.validarXSD) {
     const erros = await validarBPeTM(xmlAssinado);

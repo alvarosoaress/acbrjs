@@ -26,6 +26,8 @@ export interface PedidoCCe {
   nSeqEvento: number;
   correcoes: Correcao[];
   dhEvento?: Date;
+  /** Envia ao SVC do tpEmis da chave, enquanto ele estiver ativo. */
+  svc?: boolean;
 }
 
 /** eventoCTe da Carta de Correção (110110), sem assinatura. */
@@ -45,5 +47,5 @@ export function gerarEventoCCe(p: PedidoCCe): string {
 
 /** Envia a CC-e. cStat 135 é sucesso; rejeição volta no resultado. */
 export function cartaCorrecao(p: PedidoCCe, cert: Certificado, timeoutMs?: number): Promise<Cancelamento> {
-  return enviarEvento(gerarEventoCCe(p), p.chave, p.tpAmb, cert, timeoutMs);
+  return enviarEvento(gerarEventoCCe(p), p.chave, p.tpAmb, cert, timeoutMs, p.svc);
 }

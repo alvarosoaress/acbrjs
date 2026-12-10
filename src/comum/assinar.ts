@@ -1,3 +1,4 @@
+import { sign } from 'node:crypto';
 import { SignedXml } from 'xml-crypto';
 import type { Certificado } from './certificado.ts';
 
@@ -21,4 +22,9 @@ export function assinar(xml: string, elemento: string, cert: Certificado): strin
   });
   sig.computeSignature(xml, { location: { reference: '/*', action: 'append' } });
   return sig.getSignedXml();
+}
+
+/** RSA-SHA1 do texto com a chave do emitente, em base64: o `sign` do QR Code na contingência. */
+export function assinarTexto(texto: string, cert: Certificado): string {
+  return sign('sha1', Buffer.from(texto), cert.chavePEM).toString('base64');
 }

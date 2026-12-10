@@ -1,3 +1,5 @@
+import { assinarTexto } from '../comum/assinar.ts';
+import type { Certificado } from '../comum/certificado.ts';
 import { lerChave } from '../comum/servicos.ts';
 import { ufDoCodigo } from '../comum/util.ts';
 import { ErroDFe } from '../comum/erros.ts';
@@ -9,19 +11,28 @@ export function chaveDoXML(xml: string): string {
   return m[1]!;
 }
 
-/** URL do QR Code. A URL vem da seção do CT-e (`CTe_<UF>_<P|H>`), não da do OS. */
-export function urlQRCode(chave: string, tpAmb: '1' | '2'): string {
+/**
+ * URL do QR Code. A URL vem da seção do CT-e (`CTe_<UF>_<P|H>`), não da do OS.
+ * Na contingência offline (tpEmis 2), leva o `sign`: RSA-SHA1 da chave (NT 2026.004, `ACBrCTe.pas` GetURLQRCode).
+ */
+export function urlQRCode(chave: string, tpAmb: '1' | '2', cert?: Certificado): string {
   let url = lerChave('CTe', ufDoCodigo(Number(chave.slice(0, 2))), tpAmb, 'URL-QRCode');
   // Como no ACBr: se a URL já tem '?', os parâmetros são concatenados direto.
   if (!url.includes('?')) url += '?';
-  return `${url}chCTe=${chave}&tpAmb=${tpAmb}`;
+  url += `chCTe=${chave}&tpAmb=${tpAmb}`;
+  if (chave[34] !== '2') return url;
+  if (!cert) throw new ErroDFe('validacao', 'CT-e em contingência offline: o QR Code precisa do certificado para o sign');
+  return `${url}&sign=${assinarTexto(chave, cert)}`;
 }
 
-/** Acrescenta `infCTeSupl` entre `infCte` e `Signature`. Pode ser feito depois de assinar, porque fica fora de `infCte`. */
-export function adicionarQRCode(xmlAssinado: string): string {
+/**
+ * Acrescenta `infCTeSupl` entre `infCte` e `Signature`. Pode ser feito depois de assinar, porque fica fora de `infCte`.
+ * `cert` só é exigido na contingência offline (tpEmis 2).
+ */
+export function adicionarQRCode(xmlAssinado: string, cert?: Certificado): string {
   const tpAmb = xmlAssinado.match(/<tpAmb>([12])<\/tpAmb>/)?.[1] as '1' | '2' | undefined;
   if (!tpAmb) throw new ErroDFe('validacao', 'tpAmb não encontrado no XML');
-  const url = urlQRCode(chaveDoXML(xmlAssinado), tpAmb);
+  const url = urlQRCode(chaveDoXML(xmlAssinado), tpAmb, cert);
   const i = xmlAssinado.indexOf('<Signature');
   if (i < 0) throw new ErroDFe('validacao', 'O XML precisa estar assinado antes do QR Code');
   return `${xmlAssinado.slice(0, i)}<infCTeSupl><qrCodCTe><![CDATA[${url}]]></qrCodCTe></infCTeSupl>${xmlAssinado.slice(i)}`;

@@ -1,6 +1,6 @@
 // Gera o XML do CT-e OS 4.00 sem assinatura, na ordem de ACBrCTe.XmlWriter.pas.
 import type { CTeOS, Documento, Endereco, GIBSCBS, IBSCBS, ICMS, Ide, Imp, InfCTeNorm, RodoOS, Toma, TribSN } from './model.ts';
-import { grupo, tag } from '../comum/xml.ts';
+import { contingencia, grupo, tag } from '../comum/xml.ts';
 import { dataHoraUF, gerarChave, gerarCodigo, regrasSN, ufDoCodigo } from '../comum/util.ts';
 import type { RegrasSN } from '../comum/util.ts';
 import { ErroDFe } from '../comum/erros.ts';
@@ -67,6 +67,8 @@ function gerarIde(ide: Ide, cCT: number, cDV: string): string {
     tag('xMunFim', ide.xMunFim),
     tag('UFFim', ide.UFFim),
     ...(ide.infPercurso ?? []).map((u) => grupo('infPercurso', [tag('UFPer', u, OB)])),
+    // Só no offline: no SVC, a SEFAZ rejeita com 586.
+    contingencia(ide, uf, ide.tpEmis === '2'),
     ide.gCompraGov && grupo('gCompraGov', [
       tag('tpEnteGov', ide.gCompraGov.tpEnteGov, OB),
       tag('pRedutor', ide.gCompraGov.pRedutor, OB4),

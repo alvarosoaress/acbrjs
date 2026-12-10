@@ -13,7 +13,7 @@ Ver [`CLAUDE.md raiz`](../CLAUDE.md) (Regras de ouro #10 e #12) e [`src/CLAUDE.m
 
 | Arquivo | O que cobre |
 |---|---|
-| `apoio.ts` | Não é teste. Os testes importam de `../src/comum/` ou `../src/cte/`; o nome do XSD leva a pasta (`'cte/cteOS_v4.00.xsd'`). Exporta `referencia()` (modelo com os dados do XML do ACBr), `REF` (o XML como texto), `comAssinatura()` (cola a `Signature` vazia da referência para passar no XSD), `validar` (= `validarXSD`) e `pfxDeTeste(senha)` (PFX autoassinado 3DES, válido de 2024-01-01 a 2030-01-01) |
+| `apoio.ts` | Não é teste. Os testes importam de `../src/comum/` ou `../src/cte/`; o nome do XSD leva a pasta (`'cte/cteOS_v4.00.xsd'`). Exporta `referencia()` (modelo com os dados do XML do ACBr), `REF` (o XML como texto), `comAssinatura()` (cola a `Signature` vazia da referência para passar no XSD), `validar` (= `validarXSD`), `pfxDeTeste(senha)` (PFX autoassinado 3DES, válido de 2024-01-01 a 2030-01-01) e `cteReal(cert)` (o CT-e OS dos testes reais) |
 | `XMLCompleto_CTeOS_400.xml` | XML de referência gerado pelo ACBr. **Contrato** do gerador |
 | `util.test.ts` | Chave e cDV da referência, fuso por UF, módulo 11, `gerarCodigo`, `dec`, `limparTexto` |
 | `gerar.test.ts` | Igualdade com o XML do ACBr; XSD do CT-e OS e do rodoOS; `tpServ` 7; cCT sorteado; IBS/CBS (CST 000, todos os grupos opcionais, filtro de CST, `vTotDFe` obrigatório) |
@@ -22,31 +22,34 @@ Ver [`CLAUDE.md raiz`](../CLAUDE.md) (Regras de ouro #10 e #12) e [`src/CLAUDE.m
 | `autorizar.test.ts` | `lerRetorno` (autorizado, rejeitado com e sem protocolo); `cteOSProc` no XSD; emissão real (opcional) |
 | `evento.test.ts` | Evento de cancelamento (Id, CNPJ, cOrgao, XSD do evento e do `evCancCTe`); CC-e (Id, `nroItemAlterado`, XSD do `evCCeCTe`); `procEventoCTe` no XSD; `lerConsulta`; prefixo do MT; consulta e cancelamento reais (opcionais) |
 | `avisos.test.ts` | Validadores de CNPJ, CPF, município e chave; `verificar`; `ErroDFe` com `tipo` |
+| `contingencia.test.ts` | Comum (chave de contingência, `sign`, seções SVC, regra de `dhCont`/`xJust`); CT-e OS 2, 7 e 8 no XSD, QR com `sign`, envio ao SVC, DACTE offline; reais com `CTE_CONTINGENCIA=1` |
 | `threads.test.ts` | PDF na worker thread: volta Buffer, leva o logo, devolve `ErroDFe` com `tipo` e não trava o event loop (comparado com `desenharDACTE`) |
 
 ### `nfe/` (NF-e)
 
 | Arquivo | O que cobre |
 |---|---|
-| `apoio.ts` | `referencia()` (modelo da `NFe-Simples-CST00`), `ref(nome)` (XML do ACBr), `comAssinatura`, `validarEvento` (tira em memória o `TCOrgaoIBGE` repetido dos XSD de manifestação e CC-e), `simularSefaz`/`restaurarSefaz` (troca `https.request`, devolve as respostas em ordem) |
+| `apoio.ts` | `referencia()` (modelo da `NFe-Simples-CST00`), `ref(nome)` (XML do ACBr), `comAssinatura`, `validarEvento` (tira em memória o `TCOrgaoIBGE` repetido dos XSD de manifestação, CC-e e EPEC), `notaReal(cert)` (a NF-e dos testes reais), `simularSefaz`/`restaurarSefaz` (troca `https.request`, devolve as respostas em ordem) |
 | `NFe-Simples-*.XML` | 18 XML de referência do ACBr. Os 9 sem `-RT` são o contrato do gerador; os `-RT` passam por `comoNoWriter` antes de comparar |
 | `gerar.test.ts` | Igualdade com o ACBr, XSD de cada CST, IBS/CBS/IS |
 | `assinar.test.ts`, `status.test.ts`, `autorizar.test.ts` | Assinatura e XSD; status; `enviNFe`, recibo (103/105), `nfeProc`, `verificar`; emissão real |
 | `evento.test.ts`, `inutilizar.test.ts`, `manifestar.test.ts`, `distribuicao.test.ts` | Eventos, consulta, cancelamento, CC-e, inutilização, manifestação e NSU, com envio simulado |
 | `danfe.test.ts` | `montarDados` (inclusive os dados da reforma), PDF de uma e de várias páginas nos dois leiautes, dados adicionais longos, QR Code do `infNFeSupl` |
+| `contingencia.test.ts` | `tpEmis` 2, 4, 5, 6 e 7 no XSD, envio ao SVC (autorização, recibo, consulta, cancelamento), DANFE de FS-DA e EPEC nos dois leiautes, evento EPEC no `envEPEC`/`procEPEC`; reais com `NFE_CONTINGENCIA=1` |
 | `danfeEvento.test.ts` | Dados do PDF de cancelamento e CC-e, evento sem retorno, escolha do evento como o ACBr, `imprimir` (DANFE ou evento) |
 
 ### `bpe/` (BP-e TM)
 
 | Arquivo | O que cobre |
 |---|---|
-| `apoio.ts` | `referencia()` (o objeto de `BPeTM-referencia.xml`) e `comAssinatura` |
+| `apoio.ts` | `referencia()` (o objeto de `BPeTM-referencia.xml`), `comAssinatura` e `bpeReal(cert)` (o BP-e TM dos testes reais) |
 | `BPeTM-referencia.xml` | Escrito à mão pelo writer e pelo XSD, a partir do demo do ACBr. **Contrato** do gerador |
 | `servicos.test.ts` | URLs do `.ini` por UF (`Usar=`, SVRS, autorizador sem serviço) |
 | `gerar.test.ts` | Igualdade com a referência, XSD, regras de omissão, IBS/CBS |
 | `assinar.test.ts` | Assinatura verificável e XSD do BP-e TM assinado |
 | `autorizar.test.ts` | `consStatServBPe`, `lerRetorno`, `bpeTMProc` no XSD, envio simulado; status e emissão reais |
 | `evento.test.ts` | `consSitBPe`, `lerConsulta`, evento de cancelamento e `procEventoBPe` no XSD, envio simulado; consulta e cancelamento reais |
+| `contingencia.test.ts` | Offline no XSD, envio do XML assinado, DABPe com `sign`; real com `BPE_CONTINGENCIA=1` |
 | `dabpe.test.ts` | `montarDados` (chave, QR, URL de consulta), cancelamento, PDF de 1 e de 3 páginas em `saida/` |
 
 ### `nfse/` (NFS-e Padrão Nacional)
@@ -71,6 +74,7 @@ Ver [`CLAUDE.md raiz`](../CLAUDE.md) (Regras de ouro #10 e #12) e [`src/CLAUDE.m
 | Consulta (`evento.test.ts`) | `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_CHAVE` | Consulta, sem efeito |
 | Emissão (`autorizar.test.ts`) | `CTE_EMITIR=1` + `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN` | **Cria um CT-e** e grava o `cteOSProc` em `saida/` |
 | Cancelamento (`evento.test.ts`) | `CTE_CANCELAR=1` + `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_CHAVE`, `CTE_NPROT` | **Cancela o CT-e** |
+| Contingência (`contingencia.test.ts`) | `CTE_CONTINGENCIA=1` + o cadastro da emissão (sem `CTE_UF`/`CTE_IE`/`CTE_CMUN`/`CTE_XMUN`, MG e os `NFE_*`) | **Cria um CT-e offline** e tenta um no SVC-SP |
 
 O emitente é o titular do certificado (`titular` em `test/apoio.ts`). IE, município e UF vêm das variáveis.
 
@@ -85,6 +89,7 @@ NF-e (`test/nfe/`), todos com `CTE_PFX` e `CTE_PFX_SENHA`:
 | Inutilização (`inutilizar.test.ts`) | `NFE_INUTILIZAR=1`, `NFE_NNF` | **Inutiliza 1 número** da série 888 em MG, para sempre |
 | Manifestação (`manifestar.test.ts`) | `NFE_MANIFESTAR=1`, `NFE_CHAVE`, opcional `NFE_TIPO` (padrão 210210) | **Registra o evento** no Ambiente Nacional |
 | Distribuição (`distribuicao.test.ts`) | `NFE_DISTRIBUICAO=1` | Uma consulta; repetir sem esperar 1 h leva ao 656 |
+| Contingência (`contingencia.test.ts`) | `NFE_CONTINGENCIA=1` + o cadastro da emissão | **Cria 3 NF-e** (FS-DA, EPEC + evento no AN, SVC-AN) e grava em `saida/` |
 
 Na NF-e, o município tem de ser o do cadastro do emitente na SEFAZ-MG: com outro, MG rejeita com 480.
 
@@ -96,6 +101,7 @@ BP-e TM (`test/bpe/`), com o certificado do BP-e lido do `.env` (`BPETM_PFX`, `B
 | Emissão (`autorizar.test.ts`) | `BPE_EMITIR=1`, `BPE_IE`, `BPE_TAR`, `BPE_CMUN`, `BPE_XMUN`, `BPE_CEP` | **Cria um BP-e TM** (`nBP` do relógio) e grava o `bpeTMProc` em `saida/` |
 | Consulta (`evento.test.ts`) | `BPE_CHAVE` | Consulta, sem efeito |
 | Cancelamento (`evento.test.ts`) | `BPE_CANCELAR=1`, `BPE_CHAVE`, `BPE_NPROT` | **Cancela o BP-e TM**. Nunca uma chave de `saida/reservadas.txt` |
+| Contingência (`contingencia.test.ts`) | `BPE_CONTINGENCIA=1` + o cadastro da emissão | **Cria um BP-e TM offline** e o transmite |
 
 O emitente do BP-e é o titular do certificado (CNPJ e razão saem do CN). IE, TAR, município e CEP são os do cadastro dele em MG, no `.env`.
 
@@ -141,5 +147,5 @@ Use `--test-name-pattern` para rodar um teste real isolado.
 
 ### Depois de alterar
 
-- [ ] `npm test` sem variáveis de ambiente: os reais ficam pulados (20 em 2026-12-04), o resto passa.
+- [ ] `npm test` sem variáveis de ambiente: os reais ficam pulados (26 em 2026-12-10), o resto passa.
 - [ ] `npm run typecheck` (os testes entram no `tsconfig`).

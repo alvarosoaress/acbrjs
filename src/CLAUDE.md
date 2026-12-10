@@ -16,11 +16,11 @@ Cada arquivo é uma peça do fluxo **gerar → assinar → enviar → ler o reto
 | Arquivo | Função |
 |---|---|
 | `certificado.ts` | `lerCertificado(pfx, senha, agora?)` → chave e certificado em PEM + validade |
-| `assinar.ts` | `assinar(xml, elemento, cert)` — XML-DSig do elemento com `Id` |
-| `xml.ts` | Montador: `tag`, `grupo`, `esc`; e `lerTag` para ler respostas |
-| `util.ts` | Tipo `UF`, `ufDoCodigo`/`codigoDaUF`, `gerarChave` (`numero`/`codigo` = nCT/cCT, nNF/cNF), `gerarCodigo`, `modulo11`, `dataHoraUF`/`fusoUF`, `dec`, `limparTexto` |
+| `assinar.ts` | `assinar(xml, elemento, cert)` — XML-DSig do elemento com `Id`; `assinarTexto(texto, cert)` — RSA-SHA1 em base64, o `sign` do QR Code da contingência |
+| `xml.ts` | Montador: `tag`, `grupo`, `esc`, `contingencia` (`dhCont` + `xJust` e a regra deles); e `lerTag` para ler respostas |
+| `util.ts` | Tipo `UF`, `ufDoCodigo`/`codigoDaUF`, `gerarChave` (`numero`/`codigo` = nCT/cCT, nNF/cNF), `chaveContingencia` (36 dígitos, do DACTE offline e do DANFE da FS-DA), `gerarCodigo`, `modulo11`, `dataHoraUF`/`fusoUF`, `dec`, `limparTexto` |
 | `erros.ts` | `ErroDFe` com `tipo` (a raiz também exporta como `ErroCTe`) |
-| `servicos.ts` | Lê `data/*.ini` pelo modelo (`ARQUIVO`): `urlServico(modelo, …)` (por versão) e `lerChave`, seguindo `Usar=` |
+| `servicos.ts` | Lê `data/*.ini` pelo modelo (`ARQUIVO`): `urlServico(modelo, …)` (por versão) e `lerChave`, seguindo `Usar=`. `Autorizador` = UF, `AN`, `SVRS` ou `SVC-AN`/`SVC-RS`/`SVC-SP`; `autorizadorDaChave(chave, svc)` dá a UF da chave ou o SVC do `tpEmis` dela |
 | `soap.ts` | `chamar({ doc, … })` — envelope SOAP 1.2 com `<doc>DadosMsg`, mTLS, devolve o conteúdo de `<…Result>`; o HTTPS em si é `enviarHttps`, também usado pelo `rest.ts`; no máximo 5 chamadas por certificado ao mesmo tempo |
 | `rest.ts` | `requisitar({ url, metodo, cert, corpo? })` → `{ status, json }`: JSON com mTLS, na fila do `chamar`. 2xx e 4xx voltam; 5xx e corpo sem JSON lançam. Usado pela NFS-e |
 | `xsd.ts` | `validarXSD(xml, '<pasta>/<arquivo>.xsd')`, com teto de 8 validações simultâneas (`comVaga`) |
@@ -37,10 +37,10 @@ Cada arquivo é uma peça do fluxo **gerar → assinar → enviar → ler o reto
 |---|---|---|
 | 1 Base | `model.ts` | Tipos do CT-e OS 4.00 (`CTeOS`, `Ide`, `Emit`, `Toma`, `Imp`, `ICMS`, `IBSCBS`, `InfCTeNorm`, `RodoOS`…). Enums como uniões de strings |
 | 2–3 XML | `gerar.ts` | `gerarCTeOS(cte): string` — o XML sem assinatura, na ordem do ACBr, com IBS/CBS |
-| 4 Assinatura | `qrcode.ts` | `chaveDoXML`, `urlQRCode`, `adicionarQRCode` |
-| 5 Serviço | `status.ts` | `statusServico(uf, tpAmb, cert)` |
-| 6 Serviço | `autorizar.ts` | `autorizar(cte, cfg)` e `lerRetorno` (retCTeOS → cteOSProc) |
-| 7 Serviço | `consultar.ts` | `consultar(chave, tpAmb, cert)` e `lerConsulta` |
+| 4 Assinatura | `qrcode.ts` | `chaveDoXML`, `urlQRCode`, `adicionarQRCode(xml, cert?)`: com `tpEmis` 2, o `sign` exige o `cert` |
+| 5 Serviço | `status.ts` | `statusServico(uf, tpAmb, cert, autorizador?)` (o SVC, por exemplo) |
+| 6 Serviço | `autorizar.ts` | `autorizar(cte \| xmlAssinado, cfg)` e `lerRetorno` (retCTeOS → cteOSProc); `gerarAssinado(cte, cert)` para a contingência. O `tpEmis` 7/8 vai ao SVC |
+| 7 Serviço | `consultar.ts` | `consultar(chave, tpAmb, cert, svc?)` e `lerConsulta` |
 | 7 Serviço | `cancelar.ts` | `cancelar(pedido, cert)`, `gerarEventoCancelamento`, `lerRetornoEvento`; `gerarEvento`/`enviarEvento`, a base de qualquer evento do CT-e |
 | Evento | `cce.ts` | `cartaCorrecao(pedido, cert)` e `gerarEventoCCe` (110110), com o `xCondUso` literal do XSD |
 | 6 Validação | `xsd.ts` | `validarCTeOS` (CT-e OS + rodoOS) |
@@ -58,17 +58,18 @@ Plano, desvios do ACBr e notas emitidas em [`planos/nfe/PROGRESSO.md`](../planos
 | `model.ts` | Tipos da NF-e 4.00. O ICMS é uma união por `tipo` (`'00'`, `'SN102'`…), não sai de `emit/CRT` |
 | `gerar.ts` | `gerarNFe(nfe): string`, o XML sem assinatura, com IBS/CBS/IS; `chaveDoXML`. Não soma os itens: os totais vêm prontos |
 | `xsd.ts` | `validarNFe(xml)` contra `nfe_v4.00.xsd` |
-| `status.ts` | `statusServico(uf, tpAmb, cert)` |
-| `autorizar.ts` | `autorizar(nfe, cfg)`: `enviNFe` síncrono de 1 nota; com 103, consulta o recibo enquanto vier 105. `lerRetorno` monta o `nfeProc` |
+| `status.ts` | `statusServico(uf, tpAmb, cert, autorizador?)` |
+| `autorizar.ts` | `autorizar(nfe \| xmlAssinado, cfg)`: `enviNFe` síncrono de 1 nota, no SVC com `tpEmis` 6/7; com 103, consulta o recibo enquanto vier 105. `lerRetorno` monta o `nfeProc` |
 | `avisos.ts` | `verificar(nfe)`: CNPJ/CPF, município, chaves referenciadas e soma dos itens contra `ICMSTot/vProd`, sem bloquear o envio |
 | `evento.ts` | `gerarEvento`, `enviarEvento`, `lerRetornoEvento`: a base de qualquer evento da NF-e |
-| `consultar.ts` | `consultar(chave, tpAmb, cert)` e `lerConsulta`: `protNFe` e `procEventoNFe` da `retConsSitNFe` |
-| `cancelar.ts` | `cancelar(pedido, cert)`: evento 110111 na UF da chave |
+| `consultar.ts` | `consultar(chave, tpAmb, cert, timeoutMs?, svc?)` e `lerConsulta`: `protNFe` e `procEventoNFe` da `retConsSitNFe` |
+| `cancelar.ts` | `cancelar(pedido, cert)`: evento 110111 na UF da chave, ou no SVC com `svc: true` (também na CC-e) |
 | `cce.ts` | `cartaCorrecao(pedido, cert)`: evento 110110, `xCorrecao` livre e `xCondUso` fixo |
 | `inutilizar.ts` | `inutilizar(pedido, cert)`: `inutNFe` assinado em `infInut`; com 102, monta o `ProcInutNFe` |
+| `epec.ts` | `enviarEPEC(xmlNFe, cert)`: evento 110140 no Ambiente Nacional, com os dados tirados da nota (`tpEmis` 4). `gerarEPEC` sem assinar |
 | `manifestar.ts` | `manifestar(pedido, cert)`: manifestação do destinatário no Ambiente Nacional |
 | `distribuicao.ts` | `distribuicaoDFe(pedido, cert)` e `lerDistribuicao`: importação por NSU |
-| `danfe.ts` | `gerarDANFE(xml, { logo?, cancelada?, sistema?, leiaute? })` → PDF numa worker thread (`desenharDANFE` na thread atual), de `nfeProc` ou `NFe` sem protocolo; `montarDados` lê o XML e formata como o ACBr. `reforma` traz os dados do leiaute da reforma (`ACBrNFeDANFeRTC.pas`) |
+| `danfe.ts` | `gerarDANFE(xml, { logo?, cancelada?, sistema?, leiaute?, epec? })` → PDF numa worker thread (`desenharDANFE` na thread atual), de `nfeProc` ou `NFe` sem protocolo; `montarDados` lê o XML e formata como o ACBr. `reforma` traz os dados do leiaute da reforma (`ACBrNFeDANFeRTC.pas`) |
 | `danfeReforma.ts` | Padrão: bandas do `TfrlDANFeRLRetratoRTC` (Fortes), em Helvetica (Arial no `.dfm`). Mesma montagem de páginas do `danfeLayout.ts`, mais o rodapé em todas as páginas e a continuação dos dados adicionais sempre a partir da 2ª |
 | `danfeLayout.ts` | `leiaute: 'padrao'`: bandas do `TfrlDANFeRLRetrato` (Fortes). Emitente, canhoto e dados adicionais vão no `background` (posição fixa); `FOLHA n/total` no `header`; o resto corre no conteúdo. `pageBreakBefore` tira da página 1 o bloco que invadiria os dados adicionais |
 | `danfeEvento.ts` | `gerarPDFEvento(xmlEvento, { logo?, sistema?, nfe? })` → PDF do evento (`TfrlDANFeEventoRLRetrato`), dados e desenho no mesmo arquivo. `imprimir(xmlNFe, eventos, opcoes)`: o DANFE sem evento; senão, como o `ImprimirEVENTOPDF(AStream)` do ACBr, o primeiro da chave da nota ou, sem ele, o primeiro da lista sem a nota (`eventoDaNota`) |
@@ -84,10 +85,10 @@ Plano, desvios do ACBr e BP-e emitidos em [`planos/bpetm/PROGRESSO.md`](../plano
 | `gerar.ts` | `gerarBPeTM(bpe): string` e `chaveDoXML`. Não soma as viagens: os totais vêm prontos. `IBSCBSTot` é obrigatório se algum `det` tem `IBSCBS` |
 | `xsd.ts` | `validarBPeTM(xml)` contra `bpeTM_v1.00.xsd` |
 | `status.ts` | `statusServico(uf, tpAmb, cert)`, modelo `'BPe'` |
-| `autorizar.ts` | `autorizarTM(bpe, cfg)`: gera, assina `infBPe`, gzip + base64, sem lote. `lerRetorno` monta o `bpeTMProc`. `avisos` sempre vazio |
+| `autorizar.ts` | `autorizarTM(bpe \| xmlAssinado, cfg)`: gera, assina `infBPe`, gzip + base64, sem lote. `lerRetorno` monta o `bpeTMProc`. `avisos` sempre vazio |
 | `consultar.ts` | `consultar(chave, tpAmb, cert)` e `lerConsulta`: `protBPe` e `procEventoBPe` |
 | `cancelar.ts` | `cancelar(pedido, cert)`: `eventoBPe` 110111, `nSeqEvento` com 2 dígitos no `Id`. Sem evento base: é o único evento |
-| `dabpe.ts` | `gerarDABPeTM(xml, { logo?, municipios?, nomeLinha?, cancelamento? })` → PDF numa worker thread (`desenharDABPeTM` na thread atual), layout próprio numa tabela de uma coluna. URL de consulta e QR do `.ini` (`BPe_<UF>`). `montarDados` lê o XML |
+| `dabpe.ts` | `gerarDABPeTM(xml, { logo?, municipios?, nomeLinha?, cancelamento?, cert? })` (`cert` para o `sign` do offline) → PDF numa worker thread (`desenharDABPeTM` na thread atual), layout próprio numa tabela de uma coluna. URL de consulta e QR do `.ini` (`BPe_<UF>`). `montarDados` lê o XML |
 | `index.ts` | Entrada `acbrjs/bpe` |
 
 ### `nfse/` (NFS-e Padrão Nacional, DPS 1.01)

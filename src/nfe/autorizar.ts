@@ -2,9 +2,8 @@ import { setTimeout as esperar } from 'node:timers/promises';
 import { assinar } from '../comum/assinar.ts';
 import type { Certificado } from '../comum/certificado.ts';
 import { ErroDFe } from '../comum/erros.ts';
-import { urlServico } from '../comum/servicos.ts';
+import { autorizadorDaChave, urlServico, type Autorizador } from '../comum/servicos.ts';
 import { chamar } from '../comum/soap.ts';
-import { ufDoCodigo, type UF } from '../comum/util.ts';
 import { lerTag } from '../comum/xml.ts';
 import { verificar } from './avisos.ts';
 import { NS } from './evento.ts';
@@ -51,10 +50,15 @@ export interface Autorizacao {
 export const gerarEnviNFe = (xmlAssinado: string, idLote: number | string = Date.now()): string =>
   `<enviNFe xmlns="${NS}" versao="4.00"><idLote>${idLote}</idLote><indSinc>1</indSinc>${xmlAssinado}</enviNFe>`;
 
-/** Gera, assina, envia e lê o retorno. Rejeição volta como resultado, não como exceção. */
-export async function autorizar(nfe: NFe, cfg: ConfigEnvio): Promise<Autorizacao> {
-  const { cUF, tpAmb } = nfe.ide;
-  const xmlAssinado = assinar(gerarNFe(nfe), 'infNFe', cfg.cert);
+/**
+ * Gera, assina, envia e lê o retorno. Rejeição volta como resultado, não como exceção.
+ * Recebe também o XML já assinado: no FS-IA, FS-DA e EPEC a nota é gerada e impressa antes
+ * e transmitida depois com a mesma chave. O tpEmis 6/7 vai ao SVC; os demais, à UF.
+ */
+export async function autorizar(nfe: NFe | string, cfg: ConfigEnvio): Promise<Autorizacao> {
+  const xmlAssinado = typeof nfe === 'string' ? nfe : assinar(gerarNFe(nfe), 'infNFe', cfg.cert);
+  const tpAmb = lerTag(xmlAssinado, 'tpAmb') === '1' ? '1' : '2';
+  const chave = chaveDoXML(xmlAssinado);
 
   if (cfg.validarXSD) {
     const erros = await validarNFe(xmlAssinado);
@@ -65,8 +69,8 @@ export async function autorizar(nfe: NFe, cfg: ConfigEnvio): Promise<Autorizacao
   const bytes = Buffer.byteLength(corpo, 'utf8');
   if (bytes > LIMITE_BYTES) throw new ErroDFe('validacao', `Mensagem com ${bytes} bytes passa do limite de ${LIMITE_BYTES}`);
 
-  const uf = ufDoCodigo(cUF);
-  const avisos = verificar(nfe);
+  const uf = autorizadorDaChave(chave, ['6', '7'].includes(chave[34]!));
+  const avisos = typeof nfe === 'string' ? [] : verificar(nfe);
   cfg.antesDeEnviar?.(xmlAssinado);
   let xmlRetorno = await chamar({
     doc: 'nfe',
@@ -92,7 +96,7 @@ export async function autorizar(nfe: NFe, cfg: ConfigEnvio): Promise<Autorizacao
   return { ...lerRetorno(xmlRetorno, xmlAssinado, avisos), nRec };
 }
 
-function consultarRecibo(nRec: string, uf: UF, tpAmb: '1' | '2', cfg: ConfigEnvio): Promise<string> {
+function consultarRecibo(nRec: string, uf: Autorizador, tpAmb: '1' | '2', cfg: ConfigEnvio): Promise<string> {
   return chamar({
     doc: 'nfe',
     url: urlServico('NFe', uf, tpAmb, 'NFeRetAutorizacao'),

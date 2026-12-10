@@ -34,7 +34,7 @@ O mapa do que o acbrjs usa do ACBr são as tabelas de referência (fonte única;
 
 Pronto quando: todo arquivo alterado da lista do passo 1 tem um destino: **portar**, **copiar**, ou **fora do escopo** com o motivo.
 
-Fora do escopo (listas do `CLAUDE.md` da raiz): NFC-e, contingência, modais além do `rodoOS`, BP-e de passagem, grupos da NF-e não portados, units de UI/Delphi, relatórios Fortes de outros documentos, outros DF-e (MDF-e, NFS-e, GNR-e…). Mudança de comportamento comum a esses e ao que portamos **entra**.
+Fora do escopo (listas do `CLAUDE.md` da raiz): NFC-e, contingência além da portada (CT-e EPEC e FS-DA), modais além do `rodoOS`, BP-e de passagem, grupos da NF-e não portados, units de UI/Delphi, relatórios Fortes de outros documentos, outros DF-e (MDF-e, NFS-e, GNR-e…). Mudança de comportamento comum a esses e ao que portamos **entra**.
 
 ## 3. Aprovar a triagem
 

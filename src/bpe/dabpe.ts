@@ -5,6 +5,8 @@
  * layout é próprio, uma tabela de uma coluna em que cada seção é uma linha e as 3 primeiras
  * repetem no topo de cada página.
  */
+import { assinarTexto } from '../comum/assinar.ts';
+import type { Certificado } from '../comum/certificado.ts';
 import { ErroDFe } from '../comum/erros.ts';
 import { gerarPdf, layoutMoldura, paraWinAnsi, type No as NoPdf } from '../comum/pdf.ts';
 import { naThread } from '../comum/threads.ts';
@@ -30,6 +32,8 @@ export interface OpcoesDABPe {
   nomeLinha?: string;
   /** Imprime a faixa de cancelado: os dados do evento, ou o procEventoBPe do cancelamento. */
   cancelamento?: CancelamentoDABPe | string;
+  /** Certificado do emitente: exigido em contingência (tpEmis 2), para o `sign` do QR Code. */
+  cert?: Certificado;
 }
 
 function lerXml(xml: string) {
@@ -50,14 +54,22 @@ function lerCancelamento(c: OpcoesDABPe['cancelamento']): CancelamentoDABPe | nu
   return { nProt: texto(ret.nProt), dhEvento: texto(ret.dhRegEvento) || texto(ev.dhEvento), xJust: texto(ev.detEvento?.evCancBPe?.xJust) };
 }
 
-/** URL de consulta e do QR Code (`GetURLQRCode` do ACBr, sem o `sign` da contingência). */
-function urls(chave: string, tpAmb: '1' | '2') {
+/**
+ * URL de consulta e do QR Code (`GetURLQRCode` do ACBr). Com tpEmis diferente de 1,
+ * o QR leva o `sign`: RSA-SHA1 da chave com o certificado do emitente.
+ */
+function urls(chave: string, tpAmb: '1' | '2', cert?: Certificado) {
   const uf = ufDoCodigo(Number(chave.slice(0, 2)));
   const ler = (k: string) => { try { return lerChave('BPe', uf, tpAmb, k); } catch { return ''; } };
   const qr = ler('URL-QRCode');
+  let sign = '';
+  if (qr && chave[34] !== '1') {
+    if (!cert) throw new ErroDFe('validacao', 'BP-e em contingência: o QR Code do DABPe precisa do certificado (opção cert)');
+    sign = `&sign=${assinarTexto(chave, cert)}`;
+  }
   return {
     consulta: ler('URL-ConsultaBPe'),
-    qrCode: qr && `${qr}${qr.includes('?') ? '' : '?'}chBPe=${chave}&tpAmb=${tpAmb}`,
+    qrCode: qr && `${qr}${qr.includes('?') ? '' : '?'}chBPe=${chave}&tpAmb=${tpAmb}${sign}`,
   };
 }
 
@@ -72,7 +84,7 @@ export function montarDados(xml: string, opcoes: OpcoesDABPe = {}) {
   const tpAmb = texto(ide.tpAmb) === '1' ? '1' : '2';
   const municipio = (c: No) => opcoes.municipios?.[texto(c)] ?? texto(c);
   const cancelamento = lerCancelamento(opcoes.cancelamento);
-  const enderecos = urls(chave, tpAmb);
+  const enderecos = urls(chave, tpAmb, opcoes.cert);
   return {
     emitente: {
       xNome: texto(emit.xNome),
@@ -86,6 +98,8 @@ export function montarDados(xml: string, opcoes: OpcoesDABPe = {}) {
     },
     homologacao: tpAmb === '2',
     cancelado: !!cancelamento,
+    // Como o ESC/POS do ACBr: contingência ainda sem protocolo.
+    contingencia: texto(ide.tpEmis) !== '1' && !texto(prot.nProt),
     // Um grupo por detBPeTM (equipamento): cada um tem linha, veículo e trajeto.
     grupos: comoArray(detBPeTM).map((e: No) => ({
       linha: [texto(e.prefixo), opcoes.nomeLinha].filter(Boolean).join(' - '),
@@ -146,6 +160,8 @@ export function documentoDABPe(d: DadosDABPe): NoPdf {
     t('DABPe TM - Documento Auxiliar do Bilhete de Passagem Eletrônico Transporte Metropolitano', { bold: true, fontSize: 9, alignment: 'center' }),
     d.cancelado && faixa('BP-e TM CANCELADO'),
     d.homologacao && faixa('EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL'),
+    d.contingencia && faixa('EMITIDA EM CONTINGÊNCIA'),
+    d.contingencia && faixa('Pendente de autorização'),
   ].filter(Boolean);
 
   const identificacao = (g: DadosDABPe['grupos'][number]) => ({
@@ -199,6 +215,8 @@ export function documentoDABPe(d: DadosDABPe): NoPdf {
 
   const qr = d.qrCode && [
     d.homologacao && faixa('EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL'),
+    d.contingencia && faixa('EMITIDA EM CONTINGÊNCIA'),
+    d.contingencia && faixa('Pendente de autorização'),
     t('Consulta via leitor de QR Code', { fontSize: 7, alignment: 'center' }),
     { qr: d.qrCode, fit: 120, eccLevel: 'M', alignment: 'center', margin: [0, 3, 0, 0] },
   ].filter(Boolean);

@@ -7,6 +7,7 @@
 import { documentoDACTE } from './dacteLayout.ts';
 import { ErroDFe } from '../comum/erros.ts';
 import { gerarPdf } from '../comum/pdf.ts';
+import { chaveContingencia } from '../comum/util.ts';
 import { naThread } from '../comum/threads.ts';
 import {
   cep, cnpjCpf, comoArray, dataHora, formatarChave, formatarFone, formatarNumero, inteiro, lerRaiz, normalizarLogo,
@@ -96,14 +97,35 @@ function linhasEmitente(emit: No): string[] {
   return linhas;
 }
 
-// Contingência está fora do escopo (tpEmis sempre 1): o quadro só não traz
-// protocolo quando o CT-e ainda não foi autorizado.
-function protocolo(prot: No) {
+/** Contingência offline (tpEmis 2) ainda sem protocolo: o ACBr imprime a chave de contingência. */
+const emContingencia = (inf: No, prot: No) => texto(inf.ide?.tpEmis) === '2' && !AUTORIZADO.includes(inteiro(prot.cStat));
+
+// GerarChaveContingencia do ACBr, ramo do modelo 67: UF e documento são os do tomador.
+function chaveDeContingencia(inf: No): string {
+  const toma = inf.toma ?? {};
+  const exterior = texto(toma.enderToma?.UF) === 'EX';
+  return chaveContingencia({
+    uf: exterior ? '99' : soNumeros(toma.enderToma?.cMun).slice(0, 2),
+    tpEmis: '2',
+    cnpjCpf: exterior ? '' : texto(toma.CNPJ ?? toma.CPF),
+    valor: numero(inf.vPrest?.vTPrest),
+    icms: numero(inf.imp?.ICMS?.ICMS00?.vICMS) !== 0,
+    st: numero(inf.imp?.ICMS?.ICMSOutraUF?.vICMSOutraUF) !== 0,
+    dia: Number(texto(inf.ide?.dhEmi).slice(8, 10)),
+  });
+}
+
+function protocolo(inf: No, prot: No) {
+  if (emContingencia(inf, prot)) {
+    const chave = chaveDeContingencia(inf);
+    return { descricao: 'DADOS DO CT-E', texto: formatarChave(chave), exibeConsulta: false, barrasContingencia: chave };
+  }
   const cStat = inteiro(prot.cStat);
   return {
     descricao: DESCRICAO_PROTOCOLO[cStat] ?? 'N. PROTOCOLO',
     texto: `${texto(prot.nProt)}   ${dataHora(prot.dhRecbto)}`.trimEnd(),
     exibeConsulta: true,
+    barrasContingencia: null as string | null,
   };
 }
 
@@ -113,6 +135,7 @@ function observacao(inf: No, prot: No, cancelado: boolean) {
   const cStat = inteiro(prot.cStat);
   const nProt = texto(prot.nProt);
   const linhas = quebraLinhas(inf.compl?.xObs).split('\n');
+  if (emContingencia(inf, prot)) linhas.push('DACTE em Contingência - Impresso em decorrência de problemas técnicos.');
   let mensagem: string | null = null;
   if (texto(inf.ide?.tpAmb) === '2') {
     while (linhas.length < 6) linhas.push(''); // a ACBr completa 6 linhas para a tarja caber
@@ -219,7 +242,7 @@ export function montarDados(xml: string, opcoes: OpcoesDACTE = {}) {
       cfop: `${String(inteiro(ide.CFOP)).padStart(4, '0')} - ${texto(ide.natOp)}`,
       suframa: '',
     },
-    protocolo: protocolo(prot),
+    protocolo: protocolo(inf, prot),
     qrCode: texto(supl.qrCodCTe).trim() || null,
     prestacao: {
       origem: `${texto(ide.xMunIni)} - ${texto(ide.UFIni)} - ${String(inteiro(ide.cMunIni)).padStart(3, '0')}`,

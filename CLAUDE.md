@@ -6,13 +6,15 @@ Biblioteca Node.js + TypeScript que **emite CT-e OS** (Conhecimento de Transport
 
 Cobre **autorização**, **status do serviço**, **consulta**, **cancelamento**, **carta de correção** (`cartaCorrecao`) e o **DACTE OS em PDF** (`gerarDACTE`).
 
-Também emite **NF-e** (modelo 55, layout 4.00), portada do ACBrNFe, na entrada `acbrjs/nfe`: os mesmos serviços, mais **inutilização**, **manifestação do destinatário**, **importação por NSU** (`distribuicaoDFe`), o **DANFE retrato** com várias páginas (`gerarDANFE`) e o **PDF de evento** (`gerarPDFEvento`; `imprimir`: o DANFE sem evento, senão o primeiro evento da nota, como o ACBr), no leiaute da reforma tributária por padrão. Fora: NFC-e, contingência, consulta de cadastro e os grupos de veículo, medicamento, arma, combustível, importação, exportação e ISSQN.
+Também emite **NF-e** (modelo 55, layout 4.00), portada do ACBrNFe, na entrada `acbrjs/nfe`: os mesmos serviços, mais **inutilização**, **manifestação do destinatário**, **importação por NSU** (`distribuicaoDFe`), o **DANFE retrato** com várias páginas (`gerarDANFE`) e o **PDF de evento** (`gerarPDFEvento`; `imprimir`: o DANFE sem evento, senão o primeiro evento da nota, como o ACBr), no leiaute da reforma tributária por padrão. Fora: NFC-e, consulta de cadastro e os grupos de veículo, medicamento, arma, combustível, importação, exportação e ISSQN.
 
-E emite o **BP-e TM** (Bilhete de Passagem Eletrônico de Transporte Metropolitano, modelo 63, layout 1.00), portado do ACBrBPe, na entrada `acbrjs/bpe`: autorização (`autorizarTM`), status, consulta, cancelamento e o **DABPe TM** em PDF (`gerarDABPeTM`, layout próprio). Fora: o BP-e de passagem, outros eventos, contingência, compra governamental e CSRT.
+E emite o **BP-e TM** (Bilhete de Passagem Eletrônico de Transporte Metropolitano, modelo 63, layout 1.00), portado do ACBrBPe, na entrada `acbrjs/bpe`: autorização (`autorizarTM`), status, consulta, cancelamento e o **DABPe TM** em PDF (`gerarDABPeTM`, layout próprio). Fora: o BP-e de passagem, outros eventos, compra governamental e CSRT.
 
 E emite a **NFS-e do Padrão Nacional** (DPS 1.01), portada do provedor `PadraoNacional` do ACBrNFSeX, na entrada `acbrjs/nfse`: emissão (`emitir`), consultas (`consultar`, `consultarDPS`, `consultarEventos`), cancelamento, substituição (DPS com `subst`), distribuição por NSU na ADN e o **DANFSe** em PDF (`gerarDANFSe`). **Só o Padrão Nacional, para sempre**: nenhum outro provedor municipal, nem camada de provedor. Grupos fora do escopo em `planos/nfse/PROGRESSO.md` §Futuras implementações.
 
-**É a biblioteca fiscal; regra de cliente fica fora.** Cada cliente tem uma camada de regras que depende deste pacote e importa de `acbrjs`. Cada documento fiscal tem as suas camadas. Fica de fora no CT-e: DACTE de eventos (cancelamento), modais além do rodoviário (`rodoOS`) e contingência (EPEC, FSDA, SVC).
+**É a biblioteca fiscal; regra de cliente fica fora.** Cada cliente tem uma camada de regras que depende deste pacote e importa de `acbrjs`. Cada documento fiscal tem as suas camadas. Fica de fora no CT-e: DACTE de eventos (cancelamento), modais além do rodoviário (`rodoOS`) e o EPEC e a FS-DA (o XSD do OS não aceita).
+
+**Contingência** nos três: CT-e OS offline (`tpEmis` 2) e SVC (7, 8); NF-e FS-IA (2), EPEC (4, `enviarEPEC`), FS-DA (5) e SVC (6, 7); BP-e TM offline (2). O `tpEmis` escolhe o servidor da autorização; `autorizar` aceita o XML já assinado, para transmitir depois a mesma chave. Plano e histórico em `planos/contingencia/`.
 
 Estado: as 8 partes de `PLANO.md` estão prontas. O critério de pronto foi atingido em 2026-11-11: um CT-e OS foi emitido, consultado e cancelado em homologação (MG, série 888) só pelo código Node. O histórico de cada parte e os desvios do ACBr estão em `PROGRESSO.md`. A NF-e atingiu o mesmo critério em 2026-11-12, com DANFE do `nfeProc`; plano e histórico em `planos/nfe/`. O BP-e TM, em 2026-11-16, com DABPe aprovado no olho; plano e histórico em `planos/bpetm/`. A NFS-e, em 2026-12-04: emitida e cancelada na produção restrita (série 888), DANFSe aprovado no olho; plano e histórico em `planos/nfse/`.
 
@@ -215,6 +217,9 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 | NFS-e: `consultarEventos` vazio | A Sefin só responde por tipo e número (`/eventos/{tipo}/{nSeq}`). Sem evento, 404 vira lista vazia |
 | NFS-e: distribuição com `REJEICAO` sem erro | Faltou `cnpjConsulta` |
 | NFS-e: XSD reprova a DPS que a produção restrita aceita (ou o contrário) | Os dois ambientes têm XSD diferentes (a restrita já está na NT 009). `gerarDPS` e `validarDPS` escolhem pelo `tpAmb` |
+| CT-e: cStat 586 (dhCont/xJust fora do offline) | No SVC (`tpEmis` 7, 8) o CT-e não leva `dhCont`/`xJust`; `gerarCTeOS` já recusa |
+| CT-e: cStat 853 (`sign` não informado) | QR Code da contingência sem `sign`. `gerarAssinado`/`adicionarQRCode` precisam do `cert` |
+| CT-e/NF-e: 114 no status do SVC | O SVC não está ativado para a UF. Mande à UF ou espere a ativação |
 | `SyntaxError` ao rodar `.ts` | Sintaxe não apagável (`enum`, parameter property) ou Node abaixo de 22.18 |
 
 ## O que NUNCA fazer sem aprovação humana
@@ -246,6 +251,7 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 | O mesmo para a NF-e | [`planos/nfe/PROGRESSO.md`](planos/nfe/PROGRESSO.md) |
 | O mesmo para o BP-e TM | [`planos/bpetm/PROGRESSO.md`](planos/bpetm/PROGRESSO.md) |
 | O mesmo para a NFS-e | [`planos/nfse/PROGRESSO.md`](planos/nfse/PROGRESSO.md) |
+| O mesmo para a contingência | [`planos/contingencia/PROGRESSO.md`](planos/contingencia/PROGRESSO.md) |
 | Decisões técnicas e onde olhar no fonte do ACBr | [`PLANO.md`](PLANO.md) §Referências no ACBr |
 | Trazer as atualizações do ACBr (SVN) | `/atualizar-acbr`; revisões já portadas em `.claude/skills/atualizar-acbr/HISTORICO.md` |
 
@@ -301,7 +307,7 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 | `lerChave` (`src/comum/servicos.ts`) | Lê uma **chave do `.ini`** (ex.: `URL-QRCode`), não a chave de acesso. A chave de acesso é `chaveDoXML` |
 | Seções `CTeOS_*` do `.ini` | Quase não têm URL; só redirecionam para `CTe_*`. A URL do QR Code vem da seção do **CT-e**, não da do OS |
 | `ICMS45` | Atende os CST 40, 41 **e 51**, não um CST "45" |
-| `tpEmis: '1'` no modelo | É o único valor aceito de propósito: contingência está fora do escopo |
+| `svc` em `consultar` e nos eventos | Não é automático pela chave: depois que a SEFAZ desativa o SVC, os eventos voltam à UF. Quem chama decide |
 | `test/XMLCompleto_CTeOS_400.xml` | É do ACBr e **reprova no XSD** em 2 campos (`infRespTec/email` e IE do proprietário com 15 dígitos). Os testes de XSD trocam esses valores |
 
 ## Perguntas em aberto
@@ -313,4 +319,6 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 - **CSRT** (`idCSRT`/`hashCSRT` em `infRespTec`) não é gerado, nem no CT-e nem na NF-e. Algumas UFs podem exigir.
 - **NF-e sem teste real:** manifestação, distribuição, inutilização e carta de correção só passaram por envio simulado.
 - **NFS-e:** só um município foi testado de verdade. Outros municípios podem ter regras de cadastro (como a IM obrigatória) que só aparecem na primeira emissão. A produção (NT anterior) nunca recebeu DPS daqui.
+- **CT-e OS offline em MG homologação:** com o `sign` certo, a SEFAZ-MG devolve `cteRecepcaoOSResult` vazio depois de ~11 s e o CT-e não fica na base (217). Sem `sign`, 853; com SHA-256, 855; com o `sign` URL-codificado, 999. Nenhum CT-e offline foi autorizado ainda.
+- **SVC do CT-e e BP-e offline sem teste real:** o SVC-SP respondeu 114 (desabilitado para MG) em 2026-12-10; o BP-e real pede o cadastro do `.env` (`BPE_*`), ausente.
 - **NF-e, reforma tributária:** família monofásica (`gIBSCBSMono`, CST 620), `gCredPresIBSZFM` (CST 810) e `gALCZFMCBS` não foram portados.

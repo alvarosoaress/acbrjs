@@ -7,17 +7,18 @@ import { Readable } from 'node:stream';
 import { mock } from 'node:test';
 import { validateXML } from 'xmllint-wasm';
 import type { GIBSCBS, IBSCBS, ICMS, NFe } from '../../src/nfe/model.ts';
+import { titular } from '../apoio.ts';
 
-// leiauteConfRecebto_v1.00.xsd e leiauteCCe_v1.00.xsd redefinem TCOrgaoIBGE, que tiposBasico_v1.03.xsd (incluído por eles)
+// leiauteConfRecebto_v1.00.xsd, leiauteCCe_v1.00.xsd e leiauteEPEC_v1.00.xsd redefinem TCOrgaoIBGE, que tiposBasico_v1.03.xsd (incluído por eles)
 // já tem, e não compilam. O XSD é read-only: a cópia local sai só em memória. A de tiposBasico aceita também o 92.
 const PASTA = new URL('../../schemas/nfe/', import.meta.url);
-const COM_DEFEITO = ['leiauteConfRecebto_v1.00.xsd', 'leiauteCCe_v1.00.xsd'];
+const COM_DEFEITO = ['leiauteConfRecebto_v1.00.xsd', 'leiauteCCe_v1.00.xsd', 'leiauteEPEC_v1.00.xsd'];
 const XSD_EVENTO = readdirSync(PASTA).map((f) => {
   const contents = readFileSync(new URL(f, PASTA), 'utf8');
   return { fileName: f, contents: COM_DEFEITO.includes(f) ? contents.replace(/<xs:simpleType name="TCOrgaoIBGE">[\s\S]*?<\/xs:simpleType>/, '') : contents };
 });
 
-/** `validarXSD` para os XSD da manifestação e da carta de correção (`envConfRecebto`, `envCCe`, `proc*`). */
+/** `validarXSD` para os XSD da manifestação, da carta de correção e do EPEC (`envConfRecebto`, `envCCe`, `envEPEC`, `proc*`). */
 export async function validarEvento(xml: string, arquivo: string): Promise<string[]> {
   const schema = XSD_EVENTO.find((s) => s.fileName === arquivo)!;
   const r = await validateXML({ xml: { fileName: 'doc.xml', contents: xml }, schema, preload: XSD_EVENTO });
@@ -219,4 +220,53 @@ export function referenciaRT(nome: Referencia): NFe {
     vNFTot: 100,
   });
   return nfe;
+}
+
+/**
+ * NF-e real de homologação, série 888, `nNF` do relógio (+ `deslocamento`). Emitente: o titular do certificado.
+ * Cadastro na SEFAZ-MG do `.env`: NFE_IE, NFE_CMUN, NFE_XMUN, NFE_CEP.
+ */
+export function notaReal(cert: { certPEM: string }, deslocamento = 0): NFe {
+  // Município do cadastro do emitente na SEFAZ-MG (rejeição 480 com outro). O CT-e aceita Belo Horizonte.
+  const e = process.env;
+  const mun = { cMun: e.NFE_CMUN!, xMun: e.NFE_XMUN!, UF: 'MG', CEP: e.NFE_CEP! };
+  return {
+    ide: {
+      cUF: 31, natOp: 'VENDA DE MERCADORIA', serie: 888, nNF: ((Math.floor(Date.now() / 1000) + deslocamento) % 999_999_999) + 1,
+      dhEmi: new Date(), tpNF: '1', idDest: '1', cMunFG: mun.cMun, tpImp: '1', tpEmis: '1', tpAmb: '2',
+      finNFe: '1', indFinal: '1', indPres: '1', procEmi: '0', verProc: 'acbrjs 0.1',
+    },
+    emit: {
+      CNPJCPF: titular(cert).cnpj, xNome: 'NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL',
+      enderEmit: { xLgr: 'RUA TESTE', nro: '1', xBairro: 'CENTRO', ...mun },
+      IE: e.NFE_IE!, CRT: '3',
+    },
+    // Consumidor final, não contribuinte. CPF de teste válido.
+    dest: {
+      CNPJCPF: '11144477735', xNome: 'CONSUMIDOR',
+      enderDest: { xLgr: 'RUA TESTE', nro: '2', xBairro: 'CENTRO', ...mun, cPais: '1058', xPais: 'BRASIL' },
+      indIEDest: '9',
+    },
+    det: [{
+      prod: {
+        cProd: '1', xProd: 'PRODUTO DE TESTE', NCM: '61051000', CFOP: '5102', uCom: 'UN', qCom: 1, vUnCom: 100, vProd: 100,
+        uTrib: 'UN', qTrib: 1, vUnTrib: 100, indTot: '1',
+      },
+      imposto: {
+        ICMS: { tipo: '00', orig: '0', modBC: '3', vBC: 100, pICMS: 18, vICMS: 18 },
+        PIS: { CST: '07' }, COFINS: { CST: '07' },
+        // Alíquotas de teste de 2026: CBS 0,9% e IBS UF 0,1%.
+        IBSCBS: {
+          CST: '000', cClassTrib: '000001',
+          gIBSCBS: { vBC: 100, gIBSUF: { pIBSUF: 0.1, vIBSUF: 0.1 }, gIBSMun: { pIBSMun: 0, vIBSMun: 0 }, vIBS: 0.1, gCBS: { pCBS: 0.9, vCBS: 0.9 } },
+        },
+      },
+    }],
+    total: {
+      ICMSTot: { vBC: 100, vICMS: 18, vProd: 100, vNF: 100 },
+      IBSCBSTot: { vBCIBSCBS: 100, gIBS: { gIBSUF: { vIBSUF: 0.1 }, vIBS: 0.1 }, gCBS: { vCBS: 0.9 } },
+    },
+    transp: { modFrete: '9' },
+    pag: { detPag: [{ indPag: '0', tPag: '01', vPag: 100 }] },
+  };
 }

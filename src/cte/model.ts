@@ -19,8 +19,8 @@ export interface Ide {
   dhEmi: Date;
   /** 1 retrato, 2 paisagem. */
   tpImp: '1' | '2';
-  /** Só emissão normal; contingência está fora do escopo. */
-  tpEmis: '1';
+  /** 1 normal, 2 contingência offline, 7 SVC-RS, 8 SVC-SP. */
+  tpEmis: '1' | '2' | '7' | '8';
   /** 1 produção, 2 homologação. */
   tpAmb: '1' | '2';
   /** 0 normal, 1 complemento de valores, 3 substituto. */
@@ -45,6 +45,10 @@ export interface Ide {
   UFFim?: UF;
   /** UFs de percurso, até 25. */
   infPercurso?: UF[];
+  /** Entrada em contingência. Obrigatório com tpEmis 2 (offline), proibido nos outros: no SVC (7, 8), a SEFAZ rejeita com 586. */
+  dhCont?: Date;
+  /** Motivo da contingência, de 15 a 256 caracteres. Mesma regra do `dhCont`. */
+  xJust?: string;
   /** Compra governamental. */
   gCompraGov?: CompraGov;
   /** 1 pagamento antecipado integral, 3 pagamento antecipado parcial. */
