@@ -170,7 +170,7 @@ Roteamento do ACBr (`ACBrCTeWebServices.pas:3097-3123`): UF da chave para a maio
 
 | # | Arquivo | Entrega | Depende de |
 |---|---|---|---|
-| 01 | `01-separacao-os.md` | OS em `src/cte/os/` e `acbrjs/cteos`; módulos da família extraídos; raiz só com o comum; testes do OS em `test/cteos/`; `servidor.ts`, `README`, `CLAUDE.md` | — |
+| 01 | `01-separacao-os.md` | OS em `src/cte/os/` e `acbrjs/cteos`; módulos da família extraídos; raiz só com o comum; testes do OS em `test/cteos/` com as variáveis `CTEOS_*`; `servidor.ts`, `README`, `.env.example`, `CLAUDE.md` | — |
 | 02 | `02-base.md` | XSD do 57 (`cte`, `procCTe`, `retCTe`, 6 modais), tipos do modelo 57, esqueleto da entrada `acbrjs/cte` | 01 |
 | 03 | `03-gerador-cabecalho.md` | ide (`toma3`/`toma4`), compl (fluxo, Entrega), emit, rem/exped/receb/dest, vPrest, imp, `infCteComp`, autXML, infRespTec | 02 |
 | 04 | `04-gerador-carga.md` | `infCTeNorm`: infCarga, infDoc, docAnt, modal rodoviário, veicNovos, cobr, infCteSub, infGlobalizado, infServVinc; **igualdade com `XMLCompleto_CTe_400.xml`** | 03 |
@@ -216,8 +216,17 @@ O objeto dos testes do 57 sai do XML de referência (como `referencia()` do OS) 
 ## Testes reais
 
 - Só homologação (`tpAmb 2`), série **888**, emitente = titular do certificado (`titular` em `test/apoio.ts`), em MG.
-- Certificado em `CTE_PFX`/`CTE_PFX_SENHA`, como o OS. O cadastro do emitente reaproveita `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN`.
-- Variáveis próprias do 57 com prefixo `CTE57_` (`CTE57_EMITIR`, `CTE57_CANCELAR`, `CTE57_CHAVE`, `CTE57_NPROT`, `CTE57_CONTINGENCIA`…), para não ligar sem querer os testes reais do OS, que continuam com `CTE_*`.
+Prefixos (decisão do usuário): **`CTE_` é do modelo 57; `CTEOS_` é do OS.**
+
+| Variável | Dono | Observação |
+|---|---|---|
+| `CTE_EMITIR`, `CTE_CANCELAR`, `CTE_CHAVE`, `CTE_NPROT`, `CTE_CONTINGENCIA`… | modelo 57 | Novas a partir da parte 06; cada parte acrescenta as suas (ex.: `CTE_EVENTOS_ENTREGA`) |
+| `CTEOS_EMITIR`, `CTEOS_CANCELAR`, `CTEOS_CHAVE`, `CTEOS_NPROT`, `CTEOS_CONTINGENCIA` | OS | Renomeadas na parte 01, a partir das `CTE_*` de hoje |
+| `CTE_PFX`, `CTE_PFX_SENHA` | compartilhadas | Certificado de testes; a NF-e e o BP-e também leem. Não mudam |
+| `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN` | compartilhadas | Cadastro do emitente, o mesmo nos dois modelos. Não mudam |
+| `CTE_PRODUCAO` | servidor | Trava de produção do `servidor.ts`, não é de teste. Não muda |
+
+A parte 01 renomeia as do OS em `test/cteos/`, `.env.example`, `test/CLAUDE.md`, `CLAUDE.md` e `src/CLAUDE.md`. Os comandos antigos em `PROGRESSO.md` são histórico e ficam como estão. O `.env` do usuário não é versionado: avise-o para renomear as variáveis dele.
 - Nenhum loop, nenhuma CI. Chaves guardadas para consulta vão em `saida/reservadas.txt`.
 
 ## Referências no ACBr
@@ -277,7 +286,7 @@ Base: `<acbr>\Fontes\ACBrDFe\ACBrCTe\`. Linhas levantadas em 2026-12-16; se o AC
 
 ## Nunca sem aprovação humana
 
-- Enviar com `tpAmb: '1'`, usar série diferente de 888, rodar `CTE57_*` reais em loop ou em CI.
+- Enviar com `tpAmb: '1'`, usar série diferente de 888, rodar testes reais `CTE_*` ou `CTEOS_*` em loop ou em CI.
 - Consultar a distribuição ou o cadastro em produção.
 - Editar à mão os XSD ou o `.ini` copiados.
 - Publicar no npm antes da parte 16.
