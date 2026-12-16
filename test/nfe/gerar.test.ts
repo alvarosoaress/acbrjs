@@ -416,7 +416,8 @@ test('cobr some sem fatura e sem duplicata; fatura sai com os quatro campos', ()
  * - `pISEspec` não existe mais (o writer gera `adRemIS`);
  * - `vIBS` entre `gIBSMun` e `gCBS` falta no XML (o modelo usa 200.00);
  * - `gIBSCredPres`/`gCBSCredPres` dentro de `gIBSCBS` viraram `gCredPresOper`, fora dele;
- * - `DFeReferenciado` está fora do escopo;
+ * - `ide/gPagAntecipado` não sai mais (regra BC01-10, r49825);
+ * - `competApur` entrou em `gTransfCred` e `pIS` passou a 4 casas (r49825);
  * - monofásico (CST 620) e `gCredPresIBSZFM` (CST 810) estão fora do escopo: sem IBSCBS, sem IBSCBSTot.
  */
 function comoNoWriter(xml: string): string {
@@ -424,14 +425,10 @@ function comoNoWriter(xml: string): string {
     .replace(/<pISEspec>[^<]*<\/pISEspec>/, '')
     .replace('</gIBSMun><gCBS><pCBS>', '</gIBSMun><vIBS>200.00</vIBS><gCBS><pCBS>')
     .replace(/<gIBSCredPres>.*?<\/gCBSCredPres>/, '')
-    .replace(/<DFeReferenciado>.*?<\/DFeReferenciado>/, '');
+    .replace(/<gPagAntecipado>.*?<\/gPagAntecipado>/, '')
+    .replace('<gTransfCred>', '<gTransfCred><competApur>2026-01</competApur>')
+    .replace(/<pIS>(\d+\.\d\d)<\/pIS>/, '<pIS>$100</pIS>');
   if (/<CST>(620|810)<\/CST>/.test(r)) r = r.replace(/<IBSCBS>.*?<\/IBSCBS>/, '').replace(/<IBSCBSTot>.*?<\/IBSCBSTot>/, '');
-  // r49538 (NT 2026/005): Simples sem tpRegimeIBSCBS perde o gIBSCBS e leva o gTribSN zerado. As referências são anteriores.
-  if (r.includes('<CRT>1</CRT>') && !r.includes('<tpRegimeIBSCBS>')) {
-    r = r.replace(/<gIBSCBS>.*?<\/gIBSCBS>/, '')
-      .replace(/(<gEstornoCred>|<gCredPresOper>|<\/IBSCBS>)/, '<gTribSN><gIBSSN><pIBSSN>0.0000</pIBSSN><vIBSSN>0.00</vIBSSN></gIBSSN><gCBSSN><pCBSSN>0.0000</pCBSSN><vCBSSN>0.00</vCBSSN></gCBSSN></gTribSN>$1')
-      .replace('</IBSCBSTot>', '<gTribSN><vIBSSN>0.00</vIBSSN><vCBSSN>0.00</vCBSSN></gTribSN></IBSCBSTot>');
-  }
   return r;
 }
 
@@ -507,6 +504,7 @@ test('NT 2026/005 e 2026.008: tpRegimeIBSCBS, cAtivSN, gTribSN, ICMS previsto e 
   delete nfe.ide.gCompraGov;
   Object.assign(nfe.ide, { finNFe: '6', tpNFDebito: '06' });
   nfe.emit.tpRegimeIBSCBS = '2';
+  nfe.emit.regrasNT2026005 = true;
   const [d] = nfe.det;
   d!.prod.cAtivSN = '01';
   d!.imposto.ICMS = { tipo: 'PrevistoPagtoAntecip', vICMSPrevisto: 18 };
@@ -538,7 +536,7 @@ test('demais grupos da reforma: XML esperado e XSD', async () => {
   Object.assign(nfe.ide, { finNFe: '6', tpNFDebito: '07' });
   delete nfe.ide.gCompraGov;
   const [a] = nfe.det;
-  Object.assign(a!.prod, { vUnComLiq: 95.5, vProdLiq: 95.5, indBemMovelUsado: true });
+  Object.assign(a!.prod, { vUnComLiq: 95.5, vProdLiq: 95.5, indBemMovelUsado: '1' });
   a!.imposto.IS!.adRemIS = 1.5;
   const g = structuredClone(GIBSCBS_RT);
   delete g.gTribCompraGov;
@@ -556,17 +554,82 @@ test('demais grupos da reforma: XML esperado e XSD', async () => {
   assert.match(xml, /<vProd>100\.00<\/vProd><vUnComLiq>95\.5000000000<\/vUnComLiq><vProdLiq>95\.50<\/vProdLiq><cEANTrib>/);
   assert.match(xml, /<indTot>1<\/indTot><indBemMovelUsado>1<\/indBemMovelUsado><\/prod>/);
   assert.match(xml, /<imposto><ICMS>/);
-  assert.match(xml, /<pIS>5\.00<\/pIS><adRemIS>1\.5000<\/adRemIS><uTrib>/);
+  assert.match(xml, /<pIS>5\.0000<\/pIS><adRemIS>1\.5000<\/adRemIS><uTrib>/);
   assert.match(xml, /<gCBS><pCBS>5\.0000<\/pCBS><gDif>.*?<\/gDif><gDevTrib><pDevTrib>10\.0000<\/pDevTrib><vDevTrib>5\.00<\/vDevTrib><\/gDevTrib>/);
   assert.match(xml, /<cClassTrib>000001<\/cClassTrib><indDoacao>1<\/indDoacao><gIBSCBS>/);
   assert.match(xml,
     /<\/gIBSCBS><gEstornoCred><vIBSEstCred>0\.00<\/vIBSEstCred><vCBSEstCred>0\.00<\/vCBSEstCred><\/gEstornoCred>/);
   assert.match(xml,
-    /<gCredPresOper><vBCCredPres>100\.00<\/vBCCredPres><cCredPres>01<\/cCredPres><gIBSCredPres><pCredPres>5\.0000<\/pCredPres><vCredPres>5\.00<\/vCredPres><\/gIBSCredPres>/);
+    /<gCredPresOper><vBCCredPres>100\.00<\/vBCCredPres><cCredPres>01<\/cCredPres><xDecPag>Declaro, para fins .{450,} legais\.<\/xDecPag><gIBSCredPres><pCredPres>5\.0000<\/pCredPres><vCredPres>5\.00<\/vCredPres><\/gIBSCredPres>/);
   assert.match(xml, /<gCBSCredPres><pCredPres>5\.0000<\/pCredPres><vCredPresCondSus>5\.00<\/vCredPresCondSus><\/gCBSCredPres><\/gCredPresOper><\/IBSCBS>/);
   // CST 811: gIBSCBS informado é descartado.
   assert.match(xml, /<CST>811<\/CST><cClassTrib>811001<\/cClassTrib><gAjusteCompet><competApur>2026-10<\/competApur><vIBS>10\.00<\/vIBS><vCBS>20\.00<\/vCBS><\/gAjusteCompet><gEstornoCred>/);
   assert.match(xml, /<\/gMono><gEstornoCred><vIBSEstCred>1\.00<\/vIBSEstCred><vCBSEstCred>0\.00<\/vCBSEstCred><\/gEstornoCred><\/IBSCBSTot>/);
   assert.match(xml, /<\/pag><gPgtoVinc><gPgto nPag="1" idTransacao="TX01"><tpMeioPgto>17<\/tpMeioPgto><CNPJReceb>11111111000111<\/CNPJReceb><CNPJBasePSP>22222222<\/CNPJBasePSP><\/gPgto><\/gPgtoVinc><infAdic>/);
   assert.deepEqual(await xsd(xml), []);
+});
+
+test('r49825: grupos novos do emitente, do destinatário, do item e do IBS/CBS, na ordem do XSD', async () => {
+  const nfe = referenciaRT('NFe-Simples-CST00');
+  delete nfe.ide.gCompraGov;
+  Object.assign(nfe.emit, { gIdentificacaoAdicional: '11222333000181', cIndOpCN: '2' });
+  Object.assign(nfe.dest, { cCIBObra: 'ABC123456789', gIdentificacaoAdicional: '52998224725' });
+  const [d] = nfe.det;
+  Object.assign(d!.prod, { EXTIPI: '01', nDPI: '202600000000011', identProd: { tpIdentProd: '04', cIdentProd: '356938035643809', indAutomotor: '0' } });
+  d!.DFeReferenciado = [
+    { chaveAcesso: '35240199999999999999550010000000031234567890', nItem: 1, indRefPerda: '3' },
+    { chaveAcesso: '35240199999999999999550010000000041234567890' },
+  ];
+  d!.gPagAntecipado = ['35240199999999999999550010000000051234567890'];
+  const g = structuredClone(GIBSCBS_RT);
+  delete g.gTribCompraGov;
+  g.gRedBC = { vRedBCIBS: 10 };
+  g.gCBS.indTransicao408 = true;
+  d!.imposto.IBSCBS = { CST: '000', cClassTrib: '000001', gIBSCBS: g, gEstornoCred: { vIBSEstCred: 1, dPerda: '2026-11-30' } };
+  const b = structuredClone(d!);
+  b.imposto.IBSCBS = { CST: '800', cClassTrib: '800001', gTransfCred: { competApur: '2026-11', vIBS: 1, vCBS: 2 } };
+  nfe.det.push(b);
+  nfe.total.IBSCBSTot!.gEstornoCred = { vIBSEstCred: 1 };
+  const xml = gerarNFe(nfe);
+  assert.match(xml, /<\/CRT><gIdentificacaoAdicional><CNPJAdicional>11222333000181<\/CNPJAdicional><\/gIdentificacaoAdicional><gContranotaPR><cIndOpCN>2<\/cIndOpCN><\/gContranotaPR><\/emit>/);
+  assert.match(xml, /<cCIBObra>ABC123456789<\/cCIBObra><gIdentificacaoAdicional><CPFAdicional>52998224725<\/CPFAdicional><\/gIdentificacaoAdicional><\/dest>/);
+  assert.match(xml, /<EXTIPI>01<\/EXTIPI><nDPI>202600000000011<\/nDPI><CFOP>/);
+  assert.match(xml, /<identProd><tpIdentProd>04<\/tpIdentProd><cIdentProd>356938035643809<\/cIdentProd><indAutomotor>0<\/indAutomotor><\/identProd><\/prod>/);
+  assert.match(xml, /<\/vItem><DFeReferenciado><chaveAcesso>35240199999999999999550010000000031234567890<\/chaveAcesso><nItem>1<\/nItem><indRefPerda>3<\/indRefPerda><\/DFeReferenciado><DFeReferenciado><chaveAcesso>35240199999999999999550010000000041234567890<\/chaveAcesso><\/DFeReferenciado><gPagAntecipado><gRefNFe><refNFe>35240199999999999999550010000000051234567890<\/refNFe><\/gRefNFe><\/gPagAntecipado><\/det>/);
+  assert.match(xml, /<gIBSCBS><vBC>\d+\.\d\d<\/vBC><gRedBC><vRedBCIBS>10\.00<\/vRedBCIBS><\/gRedBC><gIBSUF>/);
+  assert.match(xml, /<gCBS><pCBS>5\.0000<\/pCBS><indTransicao408>1<\/indTransicao408><gDif>/);
+  assert.match(xml, /<vCBSEstCred>0\.00<\/vCBSEstCred><dPerda>2026-11-30<\/dPerda><\/gEstornoCred>/);
+  assert.match(xml, /<gTransfCred><competApur>2026-11<\/competApur><vIBS>1\.00<\/vIBS><vCBS>2\.00<\/vCBS><\/gTransfCred>/);
+  assert.doesNotMatch(cabecalho(xml), /gPagAntecipado/);
+  assert.deepEqual(await xsd(xml), []);
+});
+
+test('r49825: emitente sem IE perde ICMS e ICMSUFDest, salvo ISENTO, devolução e crédito 03', () => {
+  const nfe = referencia();
+  nfe.det[0]!.imposto.ICMSUFDest = {
+    vBCUFDest: 100, pICMSUFDest: 18, pICMSInter: 12, pICMSInterPart: 100, vICMSUFDest: 6, vICMSUFRemet: 0,
+  };
+  nfe.emit.IE = '';
+  assert.doesNotMatch(gerarNFe(nfe), /<ICMS>|<ICMSUFDest>/);
+  for (const [IE, finNFe] of [['ISENTO', '1'], ['', '4']] as const) {
+    Object.assign(nfe.emit, { IE });
+    Object.assign(nfe.ide, { finNFe });
+    assert.match(gerarNFe(nfe), /<ICMS>.*<ICMSUFDest>/, `${IE || 'sem IE'} ${finNFe}`);
+  }
+});
+
+test('r49825: débito 06 só leva o ICMS previsto; débito 09 mantém os grupos antigos', () => {
+  const nfe = referencia();
+  delete nfe.ide.gCompraGov;
+  Object.assign(nfe.ide, { finNFe: '6', tpNFDebito: '06' });
+  let xml = gerarNFe(nfe);
+  assert.doesNotMatch(xml, /<ICMS>/);
+  assert.match(xml, /<PIS>/);
+  nfe.det[0]!.imposto.ICMS = { tipo: 'PrevistoPagtoAntecip', vICMSPrevisto: 18 };
+  assert.match(gerarNFe(nfe), /<ICMSPrevistoPagtoAntecip>/);
+  Object.assign(nfe.ide, { tpNFDebito: '09' });
+  nfe.det[0]!.imposto.ICMS = referencia().det[0]!.imposto.ICMS;
+  xml = gerarNFe(nfe);
+  assert.match(xml, /<tpNFDebito>09<\/tpNFDebito>/);
+  assert.match(xml, /<imposto><ICMS>.*<PIS>/);
 });

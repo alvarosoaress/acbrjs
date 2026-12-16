@@ -152,7 +152,7 @@ function gerarImp(imp: Imp, cte: CTeOS): string {
       tag('vINSS', exigeINSS ? (fed.vINSS ?? 0) : fed.vINSS, { obrigatorio: exigeINSS, casas: 2 }),
       tag('vCSLL', fed.vCSLL, V2),
     ]),
-    imp.IBSCBS && gerarIBSCBS(imp.IBSCBS, regrasSN(cte.emit.CRT, cte.emit.tpRegimeIBSCBS)),
+    imp.IBSCBS && gerarIBSCBS(imp.IBSCBS, regrasSN(cte.emit.CRT, cte.emit.tpRegimeIBSCBS, cte.emit.regrasNT2026005)),
     tag('vTotDFe', imp.vTotDFe, { obrigatorio: !!imp.IBSCBS, casas: 2 }),
   ]);
 }

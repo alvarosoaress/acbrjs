@@ -172,6 +172,17 @@ Histórico das rodadas em `.claude/skills/atualizar-acbr/HISTORICO.md`.
 - **r49082 → r49415 (2026-11-27), NT 2026/005 v1.00 e 2026.008 v1.01:** XSD `leiauteNFe` e `DFeTiposBasicos` copiados. Portados `emit/tpRegimeIBSCBS`, `prod/cAtivSN`, `IBSCBS/gTribSN`, `IBSCBSTot/gTribSN` (depois de `gEstornoCred`), ICMS e IPI na nota de débito 06 com `ICMSPrevistoPagtoAntecip` (antes fora do escopo), e o emitente sem IE sem grupo ICMS. Ficaram fora: NF-e ABI, eventos não portados (110300, dPrevEntrega, aceite de débito) e NFC-e.
 - **DANFE da reforma (2026-11-27):** porte do `TfrlDANFeRLRetratoRTC` (`ACBrNFeDANFeRLRetratoRTC.pas` + `ACBrNFeDANFeRTC.pas`, r49415) em `src/nfe/danfeReforma.ts`, agora o padrão de `gerarDANFE`. O retrato anterior segue com `leiaute: 'padrao'`. Vem com o código do produto antes da descrição (`ImprimeCodigoProduto`), sem o EAN (`ExibeEAN` desligado por padrão).
 - **r49415 → r49538 (2026-12-03):** NT 2026/005: o CRT e o `tpRegimeIBSCBS` do emitente decidem os grupos (`regrasSN` em `src/comum/util.ts`, como o `fggPelasRegrasNT` padrão do ACBr). Simples (CRT 1) sem regime perde o `gIBSCBS`; `gIBSSN`/`gCBSSN` saem, mesmo zerados, só com CRT 1 ou 2 sem regime e CRT 3 com regime 2 ou 3, e o `gTribSN` informado fora disso é descartado. `pDevTrib` passou a 4 casas; o `gTribSN` do total segue as mesmas regras, com zeros. As referências `NFe-Simples-RT-CSOSN*` (CRT 1) são anteriores à regra e o `comoNoWriter` as ajusta. cStat 120 (autorizada com alerta) conta como autorizada em `autorizar` e no DANFE. O DANFE da reforma imprime a linha da fatura (`nFat`) mesmo sem duplicatas, e a última duplicata da linha vai até a borda. Ficaram fora: `fggNunca`/`fggSempre`, NF-e ABI e os leiautes paisagem/FPDF. O `gTribSN` zerado não foi enviado à SEFAZ.
+- **r49538 → r49825 (2026-12-16), NT 2025.002 v1.60 e 2026.004 v1.02:** XSD `leiauteNFe` e `DFeTiposBasicos` copiados. O padrão do ACBr passou a `fggSomentegIBSCBS` (a NT 2026/005 foi prorrogada e o `gTribSN` reprovava): `gIBSCBS` sempre, `gTribSN` nunca. `regrasSN` segue o padrão novo; as regras da NT ficam em `emit.regrasNT2026005: true`. Muda a saída do Simples Nacional. Portados:
+  - IBS/CBS: `gRedBC`, `gCBS/indTransicao408`, `gTransfCred/competApur` (obrigatório no XSD; **quebra** quem usa CST 800), `gEstornoCred/dPerda`, `gCredPresOper/xDecPag` (com `cCredPres` 01 a 04, vazio sai a declaração padrão sem acento) e `IS/pIS` com 4 casas;
+  - `ide/gPagAntecipado` não sai mais (regra BC01-10) e foi para o item (`det.gPagAntecipado`, `gRefNFe`). **Quebra** quem usava `ide.gPagAntecipado`;
+  - `prod/indBemMovelUsado` passou de booleano a `'1' | '2' | '3'` (**quebra**), `prod/nDPI` e `prod/identProd`;
+  - `emit/gIdentificacaoAdicional` e `gContranotaPR` (`cIndOpCN`), `dest/cCIBObra` e `dest/gIdentificacaoAdicional`;
+  - `det/DFeReferenciado` em lista (até 99) com `indRefPerda`, antes fora do escopo;
+  - `tpNFDebito` 09 entre as exceções que mantêm ICMS/IPI/PIS/COFINS; no débito 06, só o ICMS `PrevistoPagtoAntecip` sai;
+  - emitente sem IE: também perde o `ICMSUFDest`, e `ISENTO`, devolução e crédito 03 mantêm o ICMS;
+  - DANFE da reforma: informações complementares com 367 px e o fisco a partir de 366, memos em Arial 9 (6 linhas de 11 px, medida do GDI suposta, não lida no Fortes), continuação em Arial 9.
+
+  Uma NF-e (CRT 3) foi autorizada em MG homologação com o XSD novo; a de CRT 1 foi rejeitada com 180 (o titular é do regime normal), então o padrão novo do Simples não passou pela SEFAZ. Ficaram fora: o quadro PAGAMENTO do DANFE (`ExibeCampoDePagamento = eipQuadro`, desligado por padrão), `ExpandirDadosAdicionaisAuto`, `ACBrNFeReportData.pas` (ainda sem uso), os eventos 211111 e de vínculo de pagamento, NFC-e, paisagem, simplificado, etiqueta, FastReport e FPDF.
 
 ## Desvios em relação ao ACBr
 
@@ -198,6 +209,8 @@ Histórico das rodadas em `.claude/skills/atualizar-acbr/HISTORICO.md`.
 | `ICMSSN900`: bloco do ST (`:2918`) | Sai com `vBCST` ou `vICMSST` | Igual; difere do `ICMS90`, que olha também `pICMSST` | Regra do ACBr mantida |
 | `gCred` acima de 4 (`:3483`) | Alerta | `ErroDFe` de validação | O XSD limita em 4; ainda não há `avisos` na NF-e |
 | `obsCont`, `obsFisco` (`:3208`) | `xCampo` como informado | `xCampo` escapado por `grupo()` | Mesmo XML para texto sem `& < > "` |
+| `identProd/cIdentProd` (`:1972`) | Uma tag por item da lista | Uma só | O XSD aceita uma |
+| `gIdentificacaoAdicional` (`:894`) | CPF e CNPJ em campos separados; os dois dão alerta e sai o CPF | Um campo; CPF até 11 caracteres, como `CNPJCPF` | Padrão do modelo |
 | Manifestação: `cOrgao` (`EventoClass.pas:723`) | UF da chave se não informado | Sempre 91 | O Ambiente Nacional recebe a manifestação |
 | `procEventoNFe` (`WebServices.pas:3834-3848`) | Remonta `evento` e `retEvento` | Concatena o evento assinado e o `retEvento` como vieram | Não reformatar XML assinado |
 | Bloco FCP no `ICMS90` e no `ICMSST` (`:2607-2621`) | Valor zero do bloco é omitido | Sai `0.00` | O XSD exige os três valores juntos |

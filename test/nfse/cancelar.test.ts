@@ -30,7 +30,7 @@ const evento = (pedRegEvento: string) =>
 test('pedRegEvento: Id PRE + chave + 101101 (59), autor da chave, ordem do XSD', () => {
   const xml = gerarPedidoCancelamento(pedido());
   assert.equal(xml,
-    `<pedRegEvento xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01"><infPedReg Id="PRE${CHAVE}101101">` +
+    `<pedRegEvento xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02"><infPedReg Id="PRE${CHAVE}101101">` +
     '<tpAmb>2</tpAmb><verAplic>acbrjs</verAplic><dhEvento>2026-12-03T10:00:00-03:00</dhEvento>' +
     `<CNPJAutor>11222333000181</CNPJAutor><chNFSe>${CHAVE}</chNFSe>` +
     '<e101101><xDesc>Cancelamento de NFS-e</xDesc><cMotivo>1</cMotivo><xMotivo>Erro na emissao da nota</xMotivo></e101101>' +
@@ -106,4 +106,17 @@ test('cancela NFS-e na produção restrita', { skip: process.env.NFSE_CANCELAR !
   writeFileSync(new URL(`../../saida/${chave}-101101-evento.xml`, import.meta.url), r.xmlEvento!);
   const e = await consultarEventos(chave, '101101', { cert, tpAmb: '2' });
   assert.equal(e.eventos[0]?.xmlEvento, r.xmlEvento);
+});
+
+test('pedRegEvento: versao 1.02 em tpAmb 2, 1.01 em 1; chave alfanumérica (1.02) aceita e valida no XSD', async () => {
+  assert.match(gerarPedidoCancelamento({ ...pedido(), tpAmb: '1' }), /versao="1.01"/);
+  // 8 dígitos, tpInsc, CNPJ, 22 dígitos, 4 alfanuméricos e o DV (TSChaveNFSe 1.02)
+  const alfa = '31319012' + '2' + '11222333000181' + '1234567890123' + '2612' + '12345' + '04AB' + '5';
+  assert.equal(alfa.length, 50);
+  const xml = gerarPedidoCancelamento({ ...pedido(), chave: alfa });
+  assert.match(xml, new RegExp(`Id="PRE${alfa}101101"`));
+  assert.throws(() => gerarPedidoCancelamento({ ...pedido(), chave: alfa.slice(0, 49) + 'A' }), /Chave da NFS-e inválida/);
+  // O XSD 1.02 precisa aceitar o formato da chave (a assinatura falta; só o erro de Id/chave importa).
+  const erros = await validarEvento(xml, '2');
+  assert.deepEqual(erros.filter((e) => /Id|chNFSe|pattern/i.test(e)), [], erros.join('\n'));
 });

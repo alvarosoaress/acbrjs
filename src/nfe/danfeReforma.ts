@@ -26,9 +26,13 @@ const alturaContingencia = (c: { linha: string }) => (c.linha ? 37 : 24);
 const ALTURA_CABECALHO_ITENS = 37;
 const ALTURA_ADICIONAIS = 102;
 const ALTURA_RODAPE = 12;
-// Memo de 74 px com Arial 7: 9 px por linha, como o TRLMemo.
+// Memo com Arial 7: 9 px por linha, como o TRLMemo.
 const LINHA = 9;
-const LINHAS_ADICIONAIS = 8;
+// Dados adicionais em Arial 9 desde r49825: 11 px por linha (o GDI arredonda ascendente e descendente para cima),
+// 6 linhas no memo de 74 px.
+const FONTE_ADICIONAIS = 9;
+const LINHA_ADICIONAIS = 11;
+const LINHAS_ADICIONAIS = 6;
 
 // O GDI deixa ~0,15 em acima das maiúsculas do Arial; o pdfkit as encosta no topo da linha.
 const t = (x: number, y: number, largura: number, conteudo: string | string[], altura: number, estilo: Estilo = {}) =>
@@ -340,19 +344,21 @@ function bandaItem(i: DadosDANFE['reforma']['itens'][number]): No {
 function bandaDadosAdicionais(d: DadosDANFE, linhas: string[]): No {
   const qr = d.reforma.qrCode;
   // DefinirQRCode: sem QR Code, o quadro do fisco vai até a borda.
-  const larguraFisco = qr ? 279 : LARGURA - 332;
+  const larguraFisco = qr ? 245 : LARGURA - 366;
+  const adicional = { entrelinha: LINHA_ADICIONAIS / FONTE_ADICIONAIS };
   const b = solta(ALTURA_ADICIONAIS, juntar([
     secao('DADOS ADICIONAIS', qr ? 611 : LARGURA),
     {
       vetores: [
-        caixa(0, 15, 333, 86), caixa(332, 15, larguraFisco, 86),
+        caixa(0, 15, 367, 86), caixa(366, 15, larguraFisco, 86),
         ...(qr ? [caixa(616, 2, 126, 99), bloco(617, 3, 124, 13, CINZA), horizontal(16, 616, LARGURA), ...qrCode(636, 18, 86, 80, qr)] : []),
       ],
       elementos: [
-        t(2, 16, 329, 'INFORMAÇÕES COMPLEMENTARES', 7),
-        memo(3, 25, 327, linhas, 7),
-        t(334, 16, larguraFisco - 4, 'RESERVADO AO FISCO', 7),
-        memo(335, 25, larguraFisco - 6, quebrarTexto(d.fisco, larguraFisco - 6, 7, HELVETICA).slice(0, LINHAS_ADICIONAIS), 7),
+        t(2, 16, 363, 'INFORMAÇÕES COMPLEMENTARES', 7),
+        memo(3, 25, 361, linhas, FONTE_ADICIONAIS, adicional),
+        t(368, 16, larguraFisco - 4, 'RESERVADO AO FISCO', 7),
+        memo(369, 25, larguraFisco - 6,
+          quebrarTexto(d.fisco, larguraFisco - 6, FONTE_ADICIONAIS, HELVETICA).slice(0, LINHAS_ADICIONAIS), FONTE_ADICIONAIS, adicional),
         qr ? t(617, 4, 124, 'QR CODE', 9, { negrito: true, alinhamento: 'center' }) : null,
         d.protocolo.homologacao ? t(0, 49, LARGURA, d.protocolo.homologacao, 19, { negrito: true, alinhamento: 'center' }) : null,
       ],
@@ -380,7 +386,8 @@ function bandaContinuacao(linhas: string[]): No {
           widths: [pt(LARGURA) - 2 * ESPESSURA],
           body: [[{
             stack: linhas.map((l) => ({
-              text: l || ' ', noWrap: true, font: HELVETICA, fontSize: fonte(7), lineHeight: LINHA / 7, margin: [pt(3), 0, 0, 0],
+              text: l || ' ', noWrap: true, font: HELVETICA, fontSize: fonte(FONTE_ADICIONAIS), lineHeight: LINHA_ADICIONAIS / FONTE_ADICIONAIS,
+              margin: [pt(3), 0, 0, 0],
             })),
             margin: [0, pt(2), 0, pt(2)],
           }]],
@@ -409,7 +416,7 @@ export function documentoDANFEReforma(d: DadosDANFE): No {
     [...(faixa ? [bandaFaixa(faixa)] : []), ...(contingencia ? [bandaContingencia(contingencia)] : []), bandaCabecalhoItens(continuacao)];
 
   // DefinirDadosAdicionais: o que não cabe no memo vai para a continuação.
-  const adicionais = quebrarTexto(d.dadosAdicionais, 327, 7, HELVETICA);
+  const adicionais = quebrarTexto(d.dadosAdicionais, 361, FONTE_ADICIONAIS, HELVETICA);
   const resto = adicionais.slice(LINHAS_ADICIONAIS).join(' ');
   const [primeiro, ...outros] = r.itens;
 
@@ -427,7 +434,7 @@ export function documentoDANFEReforma(d: DadosDANFE): No {
     // Faixa e cabeçalho dos itens não se separam do primeiro item.
     { unbreakable: true, stack: [...cabecalhos(false), ...(primeiro ? [bandaItem(primeiro)] : [])] },
     ...outros.map(bandaItem),
-    ...(resto ? [bandaContinuacao(quebrarTexto(resto, 736, 7, HELVETICA))] : []),
+    ...(resto ? [bandaContinuacao(quebrarTexto(resto, 736, FONTE_ADICIONAIS, HELVETICA))] : []),
   ];
 
   const fixo = (y: number, stack: No[]): No => ({ stack, absolutePosition: { x: MARGEM, y } });

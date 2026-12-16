@@ -53,6 +53,11 @@ export interface Emit {
   ISUFEmit?: string;
   /** Regime de apuração do IBS/CBS de quem está no Simples ou com opção pendente, 1 a 4 (NT 2026/004). */
   tpRegimeIBSCBS?: '1' | '2' | '3' | '4';
+  /**
+   * Não é tag. Liga as regras da NT 2026/005 (`fggPelasRegrasNT` do ACBr): o CRT e o tpRegimeIBSCBS decidem
+   * gIBSCBS e gTribSN. Sem ela, como o padrão do ACBr desde r49825: gIBSCBS sempre, gTribSN nunca.
+   */
+  regrasNT2026005?: boolean;
 }
 
 interface Deson {

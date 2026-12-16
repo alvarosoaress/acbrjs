@@ -28,7 +28,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/nfse/00-visao-geral.md
 - Testes: `test/rest.test.ts` (6) e `test/nfse/servicos.test.ts` (2). `npm test`: 182 passam, 16 pulados. `typecheck` e `build` limpos.
 
 ### Parte 02: gerador da DPS (2026-12-03)
-- **Dois leiautes.** Produção e produção restrita têm XSD diferentes: a restrita já está na NT 009. O ACBr escolhe pelo `VersaoNT` do `.ini` (`ProVersaoNT=0`, `HomVersaoNT=009.1.01`); `gerarDPS` escolhe pelo `tpAmb`. Na NT 009: `finNFSe` e `indDest`/`dest` sobem para `infDPS`, `xDescServ` vai para o fim de `cServ`, `CST`/`cClassTrib` ficam direto em `IBSCBS/valores/trib` e `cIndOp` vira opcional. Quando a produção adotar a NT 009, troca a linha do `nt009` em `gerar.ts`.
+- **Dois leiautes.** Produção e produção restrita têm XSD diferentes: a restrita já está na NT 009. O ACBr escolhe pelo `VersaoNT` do `.ini` (`ProVersaoNT=0`, `HomVersaoNT=009.1.02`); `gerarDPS` escolhe pelo `tpAmb`. Na NT 009: `finNFSe` e `indDest`/`dest` sobem para `infDPS`, `xDescServ` vai para o fim de `cServ`, `CST`/`cClassTrib` ficam direto em `IBSCBS/valores/trib` e `cIndOp` vira opcional. A restrita sobe a `versao` da DPS e do `pedRegEvento` para 1.02 (XSD 1.02 em `schemas/nfse/homologacao/`); produção segue 1.01. Quando a produção adotar a NT 009, troca a linha do `nt009` em `gerar.ts`.
 - `src/nfse/model.ts` (`DPS`), `src/nfse/gerar.ts` (`gerarDPS`, `idDPS`), `src/nfse/xsd.ts` (`validarDPS(xml, tpAmb)`, XSD da pasta do ambiente). A `Signature` é opcional no XSD da DPS: valida sem assinar.
 - `IBSCBS` do modelo é achatado (`CST`, `cClassTrib`, `cCredPres`, `gTribRegular`, `gDif` no mesmo nível), porque os dois leiautes põem esses campos em lugares diferentes. Não é o grupo do CT-e nem o da NF-e.
 - Acentos: o ACBr tira por padrão (`RetirarAcentos := True`, `ACBrDFeConfiguracoes.pas:546`); `tag()` já faz o mesmo. O `RAZÃO SOCIAL` do exemplo sai `RAZAO SOCIAL`.
@@ -86,6 +86,14 @@ Atualize ao fim de cada sessão. O plano está em `planos/nfse/00-visao-geral.md
 - `CLAUDE.md` da raiz: o que é, estado, fluxo, estrutura, sintomas (E1229, E0116, E2400, eventos vazios, `REJEICAO` sem `cnpjConsulta`, XSD por ambiente), glossário, "nunca fazer" e pergunta em aberto. `src/CLAUDE.md` e `test/CLAUDE.md` com o mapa da NFS-e e os testes reais.
 - `npm run build`: `dist/nfse/` completo; `acbrjs/nfse` resolve pelo `exports` e gera o DANFSe a partir do `dist/`. `npm pack --dry-run` leva o logo e os XSD das duas pastas.
 - `npm test`: 217 passam, 20 pulados. `typecheck` e `build` limpos. Versão não mudou: `npm version minor` só quando a publicação for pedida.
+
+### Sincronização r49538 → r49825 (2026-12)
+
+- Produção restrita na NT 009 v1.02 (`HomVersaoNT=009.1.02`, `VersaoNTPadraoNacionalToVersaoXML`): `versao` da `<DPS>` (`gerar.ts`) e do `<pedRegEvento>` (`cancelar.ts`) é 1.02 com `tpAmb` 2 e 1.01 com 1. Tags e ordem não mudaram.
+- `schemas/nfse/homologacao/` trocou os 10 XSD 1.01 pelos 10 de `1.02\Homologacao\` do ACBr; `xsd.ts` usa `DPS_v1.02.xsd` e `pedRegEvento_v1.02.xsd` na restrita.
+- Chave da NFS-e alfanumérica (`TSChaveNFSe` 1.02): regex da chave em `cancelar.ts`, do Id em `emitir.ts` e `consultar.ts`, e o DANFSe tira só o prefixo `NFS` do Id (`RemoverLiteralChave`), sem `soNumeros`.
+- DANFSe: linhas em branco seguidas da descrição do serviço viram uma.
+- Sem teste real: a restrita aceitar a DPS 1.02 só se confirma com uma DPS real. O XSD de eventos 1.02 pede `EVT`+chave+10 dígitos com `maxLength` 62 (contraditório); o `consultarEventos` lê os 6 dígitos do tipo logo após a chave.
 
 ## Desvios em relação ao ACBr
 

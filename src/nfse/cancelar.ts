@@ -42,13 +42,13 @@ export interface Cancelamento {
 /** pedRegEvento de cancelamento (101101), sem assinatura. Id = `PRE` + chave + 101101 (59). */
 export function gerarPedidoCancelamento(p: PedidoCancelamento): string {
   // Chave: cMun(7) ambGer(1) tpInsc(1: CPF, 2: CNPJ) inscrição(14) nNFSe(13) AAMM(4) cNum(9) DV(1).
-  const m = /^\d{8}([12])([0-9A-Z]{14})\d{27}$/.exec(p.chave);
+  const m = /^\d{8}([12])([0-9A-Z]{14})\d{22}[0-9A-Z]{4}\d$/.exec(p.chave);
   if (!m) throw new ErroDFe('validacao', `Chave da NFS-e inválida: ${p.chave}`);
   const xMotivo = limparTexto(p.xMotivo);
   if (xMotivo.length < 15 || xMotivo.length > 255) throw new ErroDFe('validacao', 'xMotivo deve ter de 15 a 255 caracteres');
   const autor = p.autor?.replace(/[^0-9A-Z]/gi, '').toUpperCase() || (m[1] === '1' ? m[2]!.slice(3) : m[2]!);
   return (
-    `<pedRegEvento xmlns="${NS}" versao="1.01"><infPedReg Id="PRE${p.chave}101101">` +
+    `<pedRegEvento xmlns="${NS}" versao="${p.tpAmb === '2' ? '1.02' : '1.01'}"><infPedReg Id="PRE${p.chave}101101">` +
     tag('tpAmb', p.tpAmb, OB) +
     tag('verAplic', p.verAplic ?? 'acbrjs', OB) +
     tag('dhEvento', dataHoraUF(p.dhEvento ?? new Date(), ufDoCodigo(Number(p.chave.slice(0, 2)))), OB) +

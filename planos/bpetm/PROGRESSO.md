@@ -78,12 +78,12 @@ Histórico das rodadas em `.claude/skills/atualizar-acbr/HISTORICO.md`.
 
 - **r49082 → r49415 (2026-11-27), NT 2026/004 v1.01:** XSD `bpeTiposBasico` e `DFeTiposBasicos` copiados. Portados `emit/tpRegimeIBSCBS`, `IBSCBS/gTribSN`, `IBSCBSTot/gTribSN` e `vTotDFe` obrigatório com `IBSCBSTot`, saindo `0.00` na gratuidade (ACBR-10278). Ficaram fora: `gMultaJuros` e `Comp/IE`, que são do BP-e de passagem, e `ide/indFornecimento`, que está no XSD do TM mas o ACBr não gera.
 - **r49415 → r49538 (2026-12-03), NT 2026/005:** o CRT e o `tpRegimeIBSCBS` do emitente decidem os grupos (`regrasSN` em `src/comum/util.ts`, como o `fggPelasRegrasNT` padrão do ACBr). Simples (CRT 1) sem regime perde o `gIBSCBS`; `gIBSSN`/`gCBSSN` saem, mesmo zerados, só com CRT 1 ou 2 sem regime e CRT 3 com regime 2 ou 3, e o `gTribSN` informado fora disso é descartado. `pDevTrib` passou a 4 casas. O `gTribSN` do total segue as mesmas regras, com zeros. O `gTribSN` zerado não foi enviado à SEFAZ.
+- **r49538 → r49825 (2026-12-16):** O padrão do ACBr passou a `fggSomentegIBSCBS` (a NT 2026/005 foi prorrogada e o `gTribSN` reprovava): `gIBSCBS` sempre, `gTribSN` nunca. `regrasSN` segue o padrão novo; as regras da NT ficam em `emit.regrasNT2026005: true`. Muda a saída do Simples Nacional. O writer do ACBr passou a gerar `bpeTMProc`, como nós (o desvio da raiz acabou). Sem teste real: falta o cadastro `BPE_*` no `.env`. Ficaram fora: o evento 112140 (fornecimento não realizado) e a leitura do BP-e.
 
 ## Desvios em relação ao ACBr
 
 | Ponto | ACBr | Nós |
 |---|---|---|
-| Raiz do documento final | `BPeProc` no writer; `bpeTMProc` no webservice | `bpeTMProc`, como `procBPeTM_v1.00.xsd` |
 | `idEqpCont` e `nViagem` | Omite o atributo se zero | Sempre gera. O XSD exige |
 | `ide/modal` | Gera no TM | Igual. Não é desvio |
 | `infAdFisco` do item | Dentro de `ICMS` | Irmão de `ICMS` dentro de `imp`, como o XSD |

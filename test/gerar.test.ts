@@ -105,6 +105,7 @@ test('NT 2026/004: gMultaJuros, tpRegimeIBSCBS e gTribSN na ordem do XSD', async
   const cte = comIBSCBS();
   cte.ide.gMultaJuros = { chCTeRef: '35240118760500000000670010000000011434778690' };
   cte.emit.tpRegimeIBSCBS = '2';
+  cte.emit.regrasNT2026005 = true;
   cte.imp.IBSCBS!.gTribSN = { gIBSSN: { pIBSSN: 0.5, vIBSSN: 0.5 }, gCBSSN: { pCBSSN: 0, vCBSSN: 0 } };
   cte.imp.IBSCBS!.gEstornoCred = { vIBSEstCred: 0.1, vCBSEstCred: 0.9 };
   const xml = gerarCTeOS(cte);
@@ -115,8 +116,19 @@ test('NT 2026/004: gMultaJuros, tpRegimeIBSCBS e gTribSN na ordem do XSD', async
   assert.deepEqual(await validar(comAssinatura(xml), 'cte/cteOS_v4.00.xsd'), []);
 });
 
-test('NT 2026/005 (r49538): CRT e tpRegimeIBSCBS decidem gIBSCBS e gTribSN', async () => {
+test('padrão do ACBr r49825: gIBSCBS sempre, gTribSN nunca', async () => {
   const cte = comIBSCBS();
+  cte.imp.IBSCBS!.gTribSN = { gIBSSN: { pIBSSN: 0.5, vIBSSN: 0.5 } };
+  cte.emit.CRT = '1';
+  const xml = gerarCTeOS(cte);
+  assert.match(xml, /<gIBSCBS>/);
+  assert.doesNotMatch(xml, /gTribSN/);
+  assert.deepEqual(await validar(comAssinatura(xml), 'cte/cteOS_v4.00.xsd'), []);
+});
+
+test('NT 2026/005 (regrasNT2026005): CRT e tpRegimeIBSCBS decidem gIBSCBS e gTribSN', async () => {
+  const cte = comIBSCBS();
+  cte.emit.regrasNT2026005 = true;
   cte.imp.IBSCBS!.gTribSN = { gIBSSN: { pIBSSN: 0.5, vIBSSN: 0.5 } };
   // CRT 3 sem regime: o gTribSN informado é descartado.
   assert.doesNotMatch(gerarCTeOS(cte), /gTribSN/);

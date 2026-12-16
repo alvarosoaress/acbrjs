@@ -10,7 +10,7 @@ Também emite **NF-e** (modelo 55, layout 4.00), portada do ACBrNFe, na entrada 
 
 E emite o **BP-e TM** (Bilhete de Passagem Eletrônico de Transporte Metropolitano, modelo 63, layout 1.00), portado do ACBrBPe, na entrada `acbrjs/bpe`: autorização (`autorizarTM`), status, consulta, cancelamento e o **DABPe TM** em PDF (`gerarDABPeTM`, layout próprio). Fora: o BP-e de passagem, outros eventos, compra governamental e CSRT.
 
-E emite a **NFS-e do Padrão Nacional** (DPS 1.01), portada do provedor `PadraoNacional` do ACBrNFSeX, na entrada `acbrjs/nfse`: emissão (`emitir`), consultas (`consultar`, `consultarDPS`, `consultarEventos`), cancelamento, substituição (DPS com `subst`), distribuição por NSU na ADN e o **DANFSe** em PDF (`gerarDANFSe`). **Só o Padrão Nacional, para sempre**: nenhum outro provedor municipal, nem camada de provedor. Grupos fora do escopo em `planos/nfse/PROGRESSO.md` §Futuras implementações.
+E emite a **NFS-e do Padrão Nacional** (DPS 1.01 em produção, 1.02 na produção restrita), portada do provedor `PadraoNacional` do ACBrNFSeX, na entrada `acbrjs/nfse`: emissão (`emitir`), consultas (`consultar`, `consultarDPS`, `consultarEventos`), cancelamento, substituição (DPS com `subst`), distribuição por NSU na ADN e o **DANFSe** em PDF (`gerarDANFSe`). **Só o Padrão Nacional, para sempre**: nenhum outro provedor municipal, nem camada de provedor. Grupos fora do escopo em `planos/nfse/PROGRESSO.md` §Futuras implementações.
 
 **É a biblioteca fiscal; regra de cliente fica fora.** Cada cliente tem uma camada de regras que depende deste pacote e importa de `acbrjs`. Cada documento fiscal tem as suas camadas. Fica de fora no CT-e: DACTE de eventos (cancelamento), modais além do rodoviário (`rodoOS`) e o EPEC e a FS-DA (o XSD do OS não aceita).
 
@@ -64,12 +64,20 @@ A NFS-e lê do `.env` `NFSE_PFX`, `NFSE_PFX_SENHA` e `NFSE_IM` (alguns municípi
 
 ## Publicar nova versão
 
-O pacote é publicado como **`acbrjs`** no npm público. Pré-requisito, uma vez por máquina: `npm login`.
+O pacote é publicado como **`acbrjs`** no npm público. Pré-requisito, uma vez por máquina: `npm login` e `gh auth login` (GitHub CLI). Commits em português brasileiro. `/publicar` roda os passos abaixo com conferência e aceite.
 
 1. `npm test` e `npm run typecheck` verdes.
-2. `npm version patch` — `minor` para funcionalidade nova, `major` se quebrar a API pública. Cria commit e tag.
-3. `npm publish` — o `prepare` roda o build antes; só `dist/`, `schemas/`, `data/`, `LICENSE` e `README.md` vão no pacote.
-4. `git push --follow-tags`.
+2. `CHANGELOG.md`: uma seção `## [x.y.z] - AAAA-MM-DD` no topo, com `### Quebras` (o que fazer para migrar) antes de `### Novidades` e `### Correções`. Comportamento visto por quem usa, não refatoração. Commite antes do passo 3.
+3. `npm version patch` — `minor` para funcionalidade nova, `major` se quebrar a API pública. Cria commit e tag.
+4. `npm publish` — o `prepare` roda o build antes; só `dist/`, `schemas/`, `data/`, `CHANGELOG.md`, `LICENSE` e `README.md` vão no pacote.
+5. `git push --follow-tags`.
+6. Release no GitHub com a seção da versão (Git Bash):
+
+   ```bash
+   v=$(node -p "require('./package.json').version")
+   awk -v v="## [$v]" 'index($0, v) == 1 {on = 1; next} /^## \[/ {on = 0} on' CHANGELOG.md > /tmp/notas.md
+   gh release create "v$v" --title "v$v" --notes-file /tmp/notas.md
+   ```
 
 **Versão publicada é imutável.** Nem excluindo dá para republicar o mesmo número. Publicou errado: corrija e solte a próxima versão.
 
@@ -85,7 +93,7 @@ O pacote é publicado como **`acbrjs`** no npm público. Pré-requisito, uma vez
 | `src/index.ts` | Entrada `acbrjs`: o comum + o CT-e (compatibilidade). Documento novo entra só como subcaminho (`acbrjs/nfe`), porque os nomes dos serviços se repetem. Mapa em [`src/CLAUDE.md`](src/CLAUDE.md) |
 | `dist/` | Saída do `npm run build` (`tsconfig.build.json`). Ignorado; não edite |
 | `test/` | Testes `node:test`, o XML de referência do ACBr e `apoio.ts` (dados e certificado de teste). Ver [`test/CLAUDE.md`](test/CLAUDE.md) |
-| `schemas/<documento>/` | XSD oficiais, uma pasta por documento (`cte/`: 19 XSD 4.00; `nfe/`: 51; `bpe/`: 30 XSD 1.00; `nfse/`: 10 XSD 1.01 de produção, mais 10 em `nfse/homologacao/`). **Read-only**. Ver [`schemas/CLAUDE.md`](schemas/CLAUDE.md) |
+| `schemas/<documento>/` | XSD oficiais, uma pasta por documento (`cte/`: 19 XSD 4.00; `nfe/`: 51; `bpe/`: 30 XSD 1.00; `nfse/`: 10 XSD 1.01 de produção, mais 10 XSD 1.02 em `nfse/homologacao/`). **Read-only**. Ver [`schemas/CLAUDE.md`](schemas/CLAUDE.md) |
 | `data/ACBrCTeServicos.ini`, `data/ACBrNFeServicos.ini`, `data/ACBrBPeServicos.ini` | URLs dos webservices por UF e ambiente, copiados do ACBr sem alteração. Ver [`data/CLAUDE.md`](data/CLAUDE.md). A NFS-e não usa `.ini`: as URLs ficam em `src/nfse/servicos.ts` |
 | `data/logo-nfs-e-horizontal.png` | Logo da NFS-e do DANFSe, do ACBr |
 | `saida/` | `cteOSProc`, `nfeProc` e NFS-e gravados pelos testes de emissão real, e os PDF conferidos no olho. Ignorado pelo git |
@@ -188,8 +196,9 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 | cStat 837 (data da viagem) | Fretamento eventual (`tpFretamento: '1'`) exige `infFretamento.dhViagem` |
 | cStat 310 (IBS/CBS não informado) | A UF exige `imp.IBSCBS` + `vTotDFe`. MG exige em homologação desde pelo menos 2026-11 |
 | cStat 539 (duplicidade) | Mesma série e `nCT` já usados. Consulte a chave antes de trocar o número |
-| `gIBSCBS` sumiu do XML | Só sai com CST `000`, `200` ou `222` (regra do ACBr, mantida a pedido do usuário). Outro CST descarta o grupo sem erro. Emitente do Simples (CRT 1) sem `tpRegimeIBSCBS` também o perde (NT 2026/005) |
-| `gTribSN` sumiu, ou saiu zerado sem ser informado | Quem decide é o CRT e o `tpRegimeIBSCBS` do emitente (`regrasSN` em `src/comum/util.ts`, NT 2026/005), não o valor |
+| `gIBSCBS` sumiu do XML | Só sai com CST `000`, `200` ou `222` (regra do ACBr, mantida a pedido do usuário). Outro CST descarta o grupo sem erro. Com `emit.regrasNT2026005`, emitente do Simples (CRT 1) sem `tpRegimeIBSCBS` também o perde |
+| `gTribSN` não sai, ou saiu zerado sem ser informado | Por padrão nunca sai (`fggSomentegIBSCBS`, padrão do ACBr desde r49825: a NT 2026/005 foi prorrogada). Com `emit.regrasNT2026005`, quem decide é o CRT e o `tpRegimeIBSCBS` (`regrasSN` em `src/comum/util.ts`), não o valor |
+| NF-e: XSD reprova `gTransfCred` | `competApur` (`AAAA-MM`) é obrigatório desde a NT 2026.004 v1.02 |
 | `ICMSUFFim` zerado apareceu sem ser informado | Regra portada: prestação interestadual (`UFIni ≠ UFFim`) para não contribuinte (`indIEToma = '9'`) exige o grupo |
 | `vINSS` 0.00 apareceu sem ser informado | Tomador com CNPJ ou estrangeiro em `tpServ` 6 ou 8 exige `vINSS` (regra do ACBr) |
 | `Seção CTeOS_XX_H não encontrada no .ini` / `… não encontrado na seção` | UF sem serviço no `.ini` ou nome de serviço errado. Chaves do `.ini` ignoram maiúsculas |
@@ -281,7 +290,7 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 | **BP-e TM / bpeTMProc** | Bilhete de passagem do transporte metropolitano, modelo 63: resume as viagens de cada equipamento (`detBPeTM`, a catraca). Raiz `<BPeTM>`; o documento a guardar é o `bpeTMProc` |
 | **TAR** | Registro do emitente na agência reguladora estadual. Obrigatório no BP-e rodoviário |
 | **DABPe** | Documento auxiliar do BP-e em PDF, com QR Code de consulta |
-| **NFS-e Padrão Nacional** | Nota fiscal de serviço do emissor nacional (layout 1.01). Raiz `<NFSe>`, com a DPS dentro; é o documento a guardar |
+| **NFS-e Padrão Nacional** | Nota fiscal de serviço do emissor nacional (layout 1.01 em produção, 1.02 na restrita). Raiz `<NFSe>`, com a DPS dentro; é o documento a guardar |
 | **DPS** | Declaração de Prestação de Serviço: o que o emitente assina e manda. A Sefin a transforma em NFS-e. Id `DPS` + 42 dígitos |
 | **Sefin Nacional** | Serviço que recebe a DPS e gera a NFS-e; também consulta e registra eventos |
 | **ADN** | Ambiente de Dados Nacional da NFS-e: distribuição por NSU |

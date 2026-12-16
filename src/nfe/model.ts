@@ -61,8 +61,8 @@ export interface Ide {
   tpAmb: '1' | '2';
   /** 1 normal, 2 complementar, 3 ajuste, 4 devolução, 5 crédito, 6 débito. */
   finNFe: '1' | '2' | '3' | '4' | '5' | '6';
-  /** Só sai com `finNFe` 6. `06` pagamento antecipado, `07` perda em estoque… */
-  tpNFDebito?: '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08';
+  /** Só sai com `finNFe` 6. `06` pagamento antecipado, `07` perda em estoque, `09` retorno por recusa parcial… */
+  tpNFDebito?: '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09';
   /** Só sai com `finNFe` 5. `03` retorno por recusa, `04` redução de valores, `06` recusa parcial… */
   tpNFCredito?: '01' | '02' | '03' | '04' | '05' | '06';
   indFinal: '0' | '1';
@@ -77,8 +77,6 @@ export interface Ide {
   xJust?: string;
   NFref?: NFref[];
   gCompraGov?: GCompraGov;
-  /** Chaves das notas de pagamento antecipado. */
-  gPagAntecipado?: string[];
 }
 
 /** Compra governamental. Só sai com `pRedutor` maior que zero; aí cada `gIBSCBS` leva `gRed` e `gTribCompraGov`. */
@@ -122,7 +120,16 @@ export interface Emit {
   CRT: '1' | '2' | '3' | '4';
   /** Regime de apuração do IBS/CBS de quem está no Simples ou com opção pendente, 1 a 4 (NT 2026/005). */
   tpRegimeIBSCBS?: '1' | '2' | '3' | '4';
+  /**
+   * Não é tag. Liga as regras da NT 2026/005 (`fggPelasRegrasNT` do ACBr): o CRT e o tpRegimeIBSCBS decidem
+   * gIBSCBS e gTribSN. Sem ela, como o padrão do ACBr desde r49825: gIBSCBS sempre, gTribSN nunca.
+   */
+  regrasNT2026005?: boolean;
   ISUFEmit?: string;
+  /** CPF (até 11 caracteres) ou CNPJ adicional do emitente. */
+  gIdentificacaoAdicional?: string;
+  /** Contranota do produtor rural do PR, 1 a 5. */
+  cIndOpCN?: '1' | '2' | '3' | '4' | '5';
 }
 
 export interface Dest {
@@ -138,6 +145,10 @@ export interface Dest {
   ISUF?: string;
   IM?: string;
   email?: string;
+  /** Cadastro Imobiliário Brasileiro da obra, 12 caracteres. */
+  cCIBObra?: string;
+  /** CPF (até 11 caracteres) ou CNPJ adicional do destinatário. */
+  gIdentificacaoAdicional?: string;
 }
 
 /** Local de retirada ou de entrega. Sem `xLgr`, o grupo não sai. */
@@ -167,6 +178,8 @@ export interface Prod {
   /** Crédito presumido. No máximo 4. */
   gCred?: GCred[];
   EXTIPI?: string;
+  /** Declaração de Importação, `20` + 13 dígitos. */
+  nDPI?: string;
   CFOP: string;
   uCom: string;
   qCom: number;
@@ -187,12 +200,19 @@ export interface Prod {
   vOutro?: number;
   /** 1: o valor do item entra no total da nota. */
   indTot: '0' | '1';
-  indBemMovelUsado?: boolean;
+  /** 1 bem móvel usado de pessoa física, 2 venda de bem de capital usado, 3 revenda de bem de capital. */
+  indBemMovelUsado?: '1' | '2' | '3';
   /** Atividade do Simples Nacional: 01 a 04 ou 90. Só para optante ou com opção pendente. */
   cAtivSN?: '01' | '02' | '03' | '04' | '90';
   xPed?: string;
   nItemPed?: string;
   nFCI?: string;
+  /** Identificação do bem (RENAVAM, IMEI, número de série…). Sai com algum campo informado. */
+  identProd?: {
+    tpIdentProd?: '01' | '02' | '03' | '04' | '05' | '90' | '91' | '99';
+    cIdentProd?: string;
+    indAutomotor?: '0' | '1';
+  };
 }
 
 export interface GCred { cCredPresumido: string; pCredPresumido: number; vCredPresumido: number }
@@ -345,10 +365,12 @@ interface Ajustes { gDif?: GDif; gDevTrib?: GDevTrib; gRed?: GRed }
 /** Percentuais com 4 casas; valores com 2. */
 export interface GIBSCBS {
   vBC: number;
+  /** Redução da base de cálculo. Sai com algum valor maior que zero. */
+  gRedBC?: { vRedBCIBS?: number; vRedBCCBS?: number };
   gIBSUF: { pIBSUF: number; vIBSUF: number } & Ajustes;
   gIBSMun: { pIBSMun: number; vIBSMun: number } & Ajustes;
   vIBS: number;
-  gCBS: { pCBS: number; vCBS: number } & Ajustes;
+  gCBS: { pCBS: number; vCBS: number; indTransicao408?: boolean } & Ajustes;
   gTribRegular?: {
     CSTReg: string;
     cClassTribReg: string;
@@ -384,20 +406,22 @@ export interface IBSCBS {
   cClassTrib: string;
   indDoacao?: boolean;
   gIBSCBS?: GIBSCBS;
-  gTransfCred?: { vIBS: number; vCBS: number };
+  /** `competApur` em `AAAA-MM`. */
+  gTransfCred?: { competApur: string; vIBS: number; vCBS: number };
   /** `competApur` em `AAAA-MM`. */
   gAjusteCompet?: { competApur: string; vIBS: number; vCBS: number };
   /** Tributação do Simples Nacional. Cada subgrupo só sai com algum valor maior que zero. */
   gTribSN?: { gIBSSN?: { pIBSSN: number; vIBSSN: number }; gCBSSN?: { pCBSSN: number; vCBSSN: number } };
-  /** Sai com algum valor ou com `tpNFDebito` 07 (perda em estoque, zerado se ausente). */
-  gEstornoCred?: { vIBSEstCred?: number; vCBSEstCred?: number };
-  gCredPresOper?: { vBCCredPres: number; cCredPres: string; gIBSCredPres?: GCredPres; gCBSCredPres?: GCredPres };
+  /** Sai com algum valor ou com `tpNFDebito` 07 (perda em estoque, zerado se ausente). `dPerda` em `AAAA-MM-DD`. */
+  gEstornoCred?: { vIBSEstCred?: number; vCBSEstCred?: number; dPerda?: string };
+  /** Com `cCredPres` 01 a 04, `xDecPag` vazio sai com a declaração padrão do XSD. */
+  gCredPresOper?: { vBCCredPres: number; cCredPres: string; xDecPag?: string; gIBSCredPres?: GCredPres; gCBSCredPres?: GCredPres };
 }
 
 /**
  * Em nota de crédito, de débito ou de recebimento de compra governamental (`tpOperGov` 2),
- * ICMS, IPI, PIS, COFINS e ICMSUFDest não saem, salvo `tpNFCredito` 03, 04 e 06 e `tpNFDebito` 06 e 07.
- * Com `tpNFDebito` 06, o ICMS vai em `PrevistoPagtoAntecip`.
+ * ICMS, IPI, PIS, COFINS e ICMSUFDest não saem, salvo `tpNFCredito` 03, 04 e 06 e `tpNFDebito` 06, 07 e 09.
+ * Com `tpNFDebito` 06, só o ICMS `PrevistoPagtoAntecip` sai.
  */
 export interface Imposto {
   vTotTrib?: number;
@@ -428,6 +452,10 @@ export interface Det {
   obsItem?: ObsItem;
   /** Valor total do item com IBS/CBS. */
   vItem?: number;
+  /** Documentos referenciados pelo item, até 99. `indRefPerda`: 1 IBS/CBS, 2 ICMS, 3 os dois. */
+  DFeReferenciado?: { chaveAcesso: string; nItem?: number; indRefPerda?: '1' | '2' | '3' }[];
+  /** Chaves das notas de pagamento antecipado do item, até 99. Substitui o `ide/gPagAntecipado` (regra BC01-10). */
+  gPagAntecipado?: string[];
 }
 
 /** Totais do ICMS. O gerador não soma os itens: usa estes valores. Os campos sem `?` no XSD saem `0.00` quando ausentes. */

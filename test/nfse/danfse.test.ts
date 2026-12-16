@@ -99,3 +99,11 @@ test('DANFSe: campos ausentes e textos longos não quebram a página', async () 
   assert.equal(paginas(pdf), 1);
   saida('DANFSe-longo.pdf', pdf);
 });
+
+test('DANFSe 1.02: chave alfanumérica sem o prefixo NFS; linhas em branco da descrição colapsam', () => {
+  const chave = '14001592299999999999999000000000002522' + '09AB7' + '3'.repeat(7);
+  const xml = nfse101().replace(/Id="NFS\d+"/, `Id="NFS${chave}"`).replace(/<xDescServ>[^]*?<\/xDescServ>/, '<xDescServ>A\n\n\nB</xDescServ>');
+  const d = montarDados(xml, {});
+  assert.equal(d.chave, chave);
+  assert.match(d.servico.descricao, /^A\nB$/);
+});

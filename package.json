@@ -33,7 +33,8 @@
   "files": [
     "dist",
     "schemas",
-    "data"
+    "data",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22.18"

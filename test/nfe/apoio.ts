@@ -188,7 +188,7 @@ export const GIBSCBS_RT: GIBSCBS = {
 
 // CST15 (monofásico) e CSOSN101 (gCredPresIBSZFM) trazem grupos fora do escopo: ficam sem IBSCBS.
 const IBSCBS_RT: Partial<Record<Referencia, IBSCBS>> = {
-  'NFe-Simples-CSOSN201': { CST: '800', cClassTrib: '800001', gTransfCred: { vIBS: 100, vCBS: 100 } },
+  'NFe-Simples-CSOSN201': { CST: '800', cClassTrib: '800001', gTransfCred: { competApur: '2026-01', vIBS: 100, vCBS: 100 } },
 };
 
 const T = { vDif: 100, vDevTrib: 100 };
@@ -201,10 +201,10 @@ export function referenciaRT(nome: Referencia): NFe {
   Object.assign(nfe.ide, {
     cMunFGIBS: '3505203',
     gCompraGov: { tpEnteGov: '2', pRedutor: 5, tpOperGov: '1' },
-    gPagAntecipado: ['12345678901234567890123456789012345678901234', '12345678901234567890123456789012345678904567'],
   });
   const d = nfe.det[0]!;
   d.vItem = 100;
+  d.DFeReferenciado = [{ chaveAcesso: '35240199999999999999550010000000031234567890', nItem: 1 }];
   d.imposto.IS = { CSTIS: '000', cClassTribIS: '000001', vBCIS: 100, pIS: 5, uTrib: 'UNIDAD', qTrib: 10, vIS: 100 };
   if (nome !== 'NFe-Simples-CST15' && nome !== 'NFe-Simples-CSOSN101') {
     d.imposto.IBSCBS = IBSCBS_RT[nome] ?? { CST: '000', cClassTrib: '000001', gIBSCBS: structuredClone(GIBSCBS_RT) };

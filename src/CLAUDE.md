@@ -91,7 +91,7 @@ Plano, desvios do ACBr e BP-e emitidos em [`planos/bpetm/PROGRESSO.md`](../plano
 | `dabpe.ts` | `gerarDABPeTM(xml, { logo?, municipios?, nomeLinha?, cancelamento?, cert? })` (`cert` para o `sign` do offline) → PDF numa worker thread (`desenharDABPeTM` na thread atual), layout próprio numa tabela de uma coluna. URL de consulta e QR do `.ini` (`BPe_<UF>`). `montarDados` lê o XML |
 | `index.ts` | Entrada `acbrjs/bpe` |
 
-### `nfse/` (NFS-e Padrão Nacional, DPS 1.01)
+### `nfse/` (NFS-e Padrão Nacional, DPS 1.01; 1.02 na produção restrita)
 
 Plano, desvios do ACBr e NFS-e emitidas em [`planos/nfse/PROGRESSO.md`](../planos/nfse/PROGRESSO.md). REST + JSON pelo `comum/rest.ts`; sem `.ini`.
 

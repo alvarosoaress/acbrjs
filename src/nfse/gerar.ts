@@ -222,5 +222,5 @@ export function gerarDPS(dps: DPS): string {
     dps.IBSCBS && gerarIBSCBS(dps.IBSCBS, nt009, indDest),
   ], { Id: idDPS(dps) });
 
-  return `<DPS xmlns="${NS}" versao="1.01">${infDPS}</DPS>`;
+  return `<DPS xmlns="${NS}" versao="${nt009 ? '1.02' : '1.01'}">${infDPS}</DPS>`;
 }

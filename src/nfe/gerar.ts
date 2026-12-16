@@ -113,11 +113,18 @@ function gerarIde(ide: Ide, cNF: number, cDV: string): string {
       tag('tpEnteGov', ide.gCompraGov!.tpEnteGov, OB), tag('pRedutor', ide.gCompraGov!.pRedutor, OB4),
       tag('tpOperGov', ide.gCompraGov!.tpOperGov, OB), ...(ide.gCompraGov!.refDFeAnt ?? []).map((c) => tag('refDFeAnt', c, OB)),
     ]),
-    grupo('gPagAntecipado', (ide.gPagAntecipado ?? []).map((c) => tag('refNFe', c, OB))),
+    // ide/gPagAntecipado não sai mais (regra BC01-10): foi para o item.
   ]);
 }
 
 const redutor = (ide: Ide) => ide.gCompraGov?.pRedutor ?? 0;
+
+/** CPF ou CNPJ adicional, pelo tamanho. */
+function identificacaoAdicional(v: string | undefined): string {
+  const d = alfanum(v?.trim());
+  if (!d) return '';
+  return grupo('gIdentificacaoAdicional', [tag(d.length <= 11 ? 'CPFAdicional' : 'CNPJAdicional', d, OB)]);
+}
 
 function gerarEmit(emit: Emit): string {
   const e = emit.enderEmit;
@@ -138,6 +145,8 @@ function gerarEmit(emit: Emit): string {
     tag('CRT', emit.CRT, OB),
     tag('tpRegimeIBSCBS', emit.tpRegimeIBSCBS),
     tag('ISUFEmit', emit.ISUFEmit),
+    identificacaoAdicional(emit.gIdentificacaoAdicional),
+    grupo('gContranotaPR', [tag('cIndOpCN', emit.cIndOpCN)]),
   ]);
 }
 
@@ -157,6 +166,8 @@ function gerarDest(dest: Dest, tpAmb: Ide['tpAmb']): string {
     tag('ISUF', dest.ISUF),
     tag('IM', dest.IM),
     tag('email', dest.email),
+    tag('cCIBObra', dest.cCIBObra),
+    identificacaoAdicional(dest.gIdentificacaoAdicional),
   ]);
 }
 
@@ -190,6 +201,7 @@ function gerarProd(p: Prod): string {
       tag('cCredPresumido', g.cCredPresumido, OB), tag('pCredPresumido', g.pCredPresumido, OB4), tag('vCredPresumido', g.vCredPresumido, OB2),
     ])),
     tag('EXTIPI', p.EXTIPI),
+    tag('nDPI', p.nDPI),
     tag('CFOP', digitos(p.CFOP), OB),
     tag('uCom', p.uCom, OB),
     tag('qCom', p.qCom, OB4),
@@ -207,11 +219,15 @@ function gerarProd(p: Prod): string {
     tag('vDesc', p.vDesc, V2),
     tag('vOutro', p.vOutro, V2),
     tag('indTot', p.indTot, OB),
-    p.indBemMovelUsado && tag('indBemMovelUsado', '1'),
+    tag('indBemMovelUsado', p.indBemMovelUsado),
     tag('cAtivSN', p.cAtivSN),
     tag('xPed', p.xPed),
     tag('nItemPed', digitos(p.nItemPed)),
     tag('nFCI', p.nFCI),
+    !!p.identProd && grupo('identProd', [
+      tag('tpIdentProd', p.identProd.tpIdentProd), tag('cIdentProd', p.identProd.cIdentProd),
+      tag('indAutomotor', p.identProd.indAutomotor),
+    ]),
   ]);
 }
 
@@ -404,15 +420,16 @@ function gerarIS(i: IS | undefined): string {
   if (!i?.CSTIS || !algum(i.vBCIS)) return '';
   return grupo('IS', [
     tag('CSTIS', i.CSTIS, OB), tag('cClassTribIS', i.cClassTribIS, OB),
-    tag('vBCIS', i.vBCIS, OB2), tag('pIS', i.pIS, OB2), tag('adRemIS', i.adRemIS, V4),
+    tag('vBCIS', i.vBCIS, OB2), tag('pIS', i.pIS, OB4), tag('adRemIS', i.adRemIS, V4),
     ...(i.uTrib || algum(i.qTrib) ? [tag('uTrib', i.uTrib, OB), tag('qTrib', i.qTrib, V4)] : []),
     tag('vIS', i.vIS, OB2),
   ]);
 }
 
 /** gIBSUF, gIBSMun ou gCBS: `[nome, valor]` da alíquota e do tributo. Com compra governamental, `gRed` sai sempre. */
-const aliquota = (nome: string, [p, pv]: [string, number], [v, vv]: [string, number], a: Pick<GIBSCBS['gCBS'], 'gDif' | 'gDevTrib' | 'gRed'>, gov: boolean) => grupo(nome, [
+const aliquota = (nome: string, [p, pv]: [string, number], [v, vv]: [string, number], a: Pick<GIBSCBS['gCBS'], 'gDif' | 'gDevTrib' | 'gRed' | 'indTransicao408'>, gov: boolean) => grupo(nome, [
   tag(p, pv, OB4),
+  a.indTransicao408 && tag('indTransicao408', '1'),
   !!a.gDif && algum(a.gDif.pDif) && grupo('gDif', [tag('pDif', a.gDif.pDif, OB4), tag('vDif', a.gDif.vDif, OB2)]),
   !!a.gDevTrib && algum(a.gDevTrib.vDevTrib) && grupo('gDevTrib', [tag('pDevTrib', a.gDevTrib.pDevTrib, { casas: 4 }), tag('vDevTrib', a.gDevTrib.vDevTrib, OB2)]),
   (gov || algum(a.gRed?.pRedAliq, a.gRed?.pAliqEfet)) && grupo('gRed', [tag('pRedAliq', a.gRed?.pRedAliq, OB4), tag('pAliqEfet', a.gRed?.pAliqEfet, OB4)]),
@@ -425,6 +442,13 @@ const credPres = (nome: string, c: GCredPres | undefined) => !!c && algum(c.pCre
 ]);
 
 const CST_GIBSCBS = ['000', '200', '510', '515', '550', '830'];
+
+/** Texto sem acento do XSD (`xDecPag`), o padrão do ACBr. */
+const XDECPAG = 'Declaro, para fins de apropriacao do credito presumido solicitado, relativo a operacao registrada no ' +
+  'documento fiscal eletronico: I - ja ter efetuado o pagamento integral do valor da operacao ao fornecedor, nos termos ' +
+  'do art. 126, paragrafo 5o, II, da Lei Complementar no 214, de 16 de janeiro de 2025; II - estar ciente de que a ' +
+  'prestacao de declaracao falsa sujeita-me as penalidades administrativas e sancoes penais previstas na legislacao, ' +
+  'sem prejuizo do estorno do credito indevidamente apropriado com os acrescimos legais.';
 
 function gerarIBSCBS(i: IBSCBS | undefined, ide: Ide, rsn: RegrasSN): string {
   if (!i) return '';
@@ -440,6 +464,9 @@ function gerarIBSCBS(i: IBSCBS | undefined, ide: Ide, rsn: RegrasSN): string {
     i.indDoacao && tag('indDoacao', '1'),
     !!g && grupo('gIBSCBS', [
       tag('vBC', g.vBC, OB2),
+      !!g.gRedBC && algum(g.gRedBC.vRedBCIBS, g.gRedBC.vRedBCCBS) && grupo('gRedBC', [
+        tag('vRedBCIBS', g.gRedBC.vRedBCIBS, V2), tag('vRedBCCBS', g.gRedBC.vRedBCCBS, V2),
+      ]),
       aliquota('gIBSUF', ['pIBSUF', g.gIBSUF.pIBSUF], ['vIBSUF', g.gIBSUF.vIBSUF], g.gIBSUF, gov),
       aliquota('gIBSMun', ['pIBSMun', g.gIBSMun.pIBSMun], ['vIBSMun', g.gIBSMun.vIBSMun], g.gIBSMun, gov),
       tag('vIBS', g.vIBS, OB2),
@@ -456,7 +483,9 @@ function gerarIBSCBS(i: IBSCBS | undefined, ide: Ide, rsn: RegrasSN): string {
         tag('pAliqCBS', g.gTribCompraGov?.pAliqCBS, OB4), tag('vTribCBS', g.gTribCompraGov?.vTribCBS, OB2),
       ]),
     ]),
-    i.CST === '800' && !!i.gTransfCred && grupo('gTransfCred', [tag('vIBS', i.gTransfCred.vIBS, OB2), tag('vCBS', i.gTransfCred.vCBS, OB2)]),
+    i.CST === '800' && !!i.gTransfCred && grupo('gTransfCred', [
+      tag('competApur', i.gTransfCred.competApur, OB), tag('vIBS', i.gTransfCred.vIBS, OB2), tag('vCBS', i.gTransfCred.vCBS, OB2),
+    ]),
     i.CST === '811' && !!i.gAjusteCompet && grupo('gAjusteCompet', [
       tag('competApur', i.gAjusteCompet.competApur, OB), tag('vIBS', i.gAjusteCompet.vIBS, OB2), tag('vCBS', i.gAjusteCompet.vCBS, OB2),
     ]),
@@ -466,10 +495,11 @@ function gerarIBSCBS(i: IBSCBS | undefined, ide: Ide, rsn: RegrasSN): string {
       rsn.gCBSSN && grupo('gCBSSN', [tag('pCBSSN', sn?.gCBSSN?.pCBSSN ?? 0, OB4), tag('vCBSSN', sn?.gCBSSN?.vCBSSN ?? 0, OB2)]),
     ]),
     (algum(est?.vIBSEstCred, est?.vCBSEstCred) || ide.tpNFDebito === '07') && grupo('gEstornoCred', [
-      tag('vIBSEstCred', est?.vIBSEstCred ?? 0, OB2), tag('vCBSEstCred', est?.vCBSEstCred ?? 0, OB2),
+      tag('vIBSEstCred', est?.vIBSEstCred ?? 0, OB2), tag('vCBSEstCred', est?.vCBSEstCred ?? 0, OB2), tag('dPerda', est?.dPerda),
     ]),
     !!cp?.cCredPres && grupo('gCredPresOper', [
       tag('vBCCredPres', cp.vBCCredPres, OB2), tag('cCredPres', cp.cCredPres, OB),
+      ['01', '02', '03', '04'].includes(cp.cCredPres) && tag('xDecPag', cp.xDecPag || XDECPAG),
       credPres('gIBSCredPres', cp.gIBSCredPres), credPres('gCBSCredPres', cp.gCBSCredPres),
     ]),
   ]);
@@ -479,18 +509,20 @@ function gerarImposto(imp: Imposto, ide: Ide, semICMS: boolean, sn: RegrasSN): s
   // NT 2025.002 (rejeição 1001): nota de crédito, de débito ou recebimento de compra governamental só leva IBS/CBS,
   // salvo as exceções de tpNFCredito e tpNFDebito. Desde a NT 2026.008, o débito 06 também leva ICMS e IPI.
   const soIBSCBS = ['5', '6'].includes(ide.finNFe) || ide.gCompraGov?.tpOperGov === '2';
-  const excecao = ['03', '04', '06'].includes(ide.tpNFCredito ?? '') || ['06', '07'].includes(ide.tpNFDebito ?? '');
+  const excecao = ['03', '04', '06'].includes(ide.tpNFCredito ?? '') || ['06', '07', '09'].includes(ide.tpNFDebito ?? '');
   const antigos = !soIBSCBS || excecao;
+  // No débito 06, só o ICMS previsto (NT 2025.002 v1.51).
+  const icms = imp.ICMS && (ide.finNFe !== '6' || ide.tpNFDebito !== '06' || imp.ICMS.tipo === 'PrevistoPagtoAntecip');
   return grupo('imposto', [
     tag('vTotTrib', imp.vTotTrib, V2),
-    antigos && !semICMS && imp.ICMS && gerarICMS(imp.ICMS, ide.cUF),
+    antigos && !semICMS && icms && gerarICMS(imp.ICMS!, ide.cUF),
     antigos && imp.IPI && gerarIPI(imp.IPI),
     ...(antigos ? [
       imp.PIS && gerarPISCOFINS('PIS', imp.PIS),
       gerarPISCOFINSST('PIS', imp.PISST),
       imp.COFINS && gerarPISCOFINS('COFINS', imp.COFINS),
       gerarPISCOFINSST('COFINS', imp.COFINSST),
-      gerarICMSUFDest(imp.ICMSUFDest),
+      !semICMS && gerarICMSUFDest(imp.ICMSUFDest),
     ] : []),
     gerarIS(imp.IS),
     gerarIBSCBS(imp.IBSCBS, ide, sn),
@@ -511,6 +543,10 @@ function gerarDet(d: Det, nItem: number, ide: Ide, semICMS: boolean, sn: RegrasS
     tag('infAdProd', d.infAdProd),
     grupo('obsItem', [obs('obsCont', d.obsItem?.obsCont), obs('obsFisco', d.obsItem?.obsFisco)]),
     tag('vItem', d.vItem, V2),
+    ...(d.DFeReferenciado ?? []).map((r) => grupo('DFeReferenciado', [
+      tag('chaveAcesso', r.chaveAcesso, OB), tag('nItem', r.nItem), tag('indRefPerda', r.indRefPerda),
+    ])),
+    grupo('gPagAntecipado', (d.gPagAntecipado ?? []).map((c) => grupo('gRefNFe', [tag('refNFe', c, OB)]))),
   ], { nItem: String(nItem) });
 }
 
@@ -627,7 +663,13 @@ function gerarInfAdic(a: InfAdic | undefined): string {
   ]);
 }
 
-/** Gera o XML sem assinatura. A chave, o Id e o cDV são sempre recalculados; cNF ausente ou 0 é sorteado. */
+/**
+ * Emitente sem IE (nem `ISENTO`) é contribuinte só do IBS/CBS: ICMS e ICMSUFDest não saem (ACBR-10244),
+ * salvo na devolução e no crédito por retorno (`tpNFCredito` 03).
+ */
+const semICMS = ({ emit, ide }: NFe) => !digitos(emit.IE)?.trim() && emit.IE?.trim() !== 'ISENTO'
+  && ide.finNFe !== '4' && ide.tpNFCredito !== '03';
+
 /** Chave de acesso (44 dígitos) tirada do `Id` de `infNFe`. */
 export function chaveDoXML(xml: string): string {
   const m = xml.match(/Id="NFe(\d{44})"/);
@@ -635,6 +677,7 @@ export function chaveDoXML(xml: string): string {
   return m[1]!;
 }
 
+/** Gera o XML sem assinatura. A chave, o Id e o cDV são sempre recalculados; cNF ausente ou 0 é sorteado. */
 export function gerarNFe(nfe: NFe): string {
   const { ide, emit } = nfe;
   const cNF = ide.cNF || gerarCodigo(ide.nNF);
@@ -643,7 +686,7 @@ export function gerarNFe(nfe: NFe): string {
     serie: ide.serie, numero: ide.nNF, tpEmis: ide.tpEmis, codigo: cNF,
   });
 
-  const sn = regrasSN(emit.CRT, emit.tpRegimeIBSCBS);
+  const sn = regrasSN(emit.CRT, emit.tpRegimeIBSCBS, emit.regrasNT2026005);
   const infNFe = grupo('infNFe', [
     gerarIde(ide, cNF, chave.slice(-1)),
     gerarEmit(emit),
@@ -651,8 +694,7 @@ export function gerarNFe(nfe: NFe): string {
     gerarLocal('retirada', nfe.retirada),
     gerarLocal('entrega', nfe.entrega),
     ...(nfe.autXML ?? []).map((a) => grupo('autXML', [doc(a.CNPJCPF)])),
-    // Emitente sem IE é contribuinte só do IBS/CBS: o grupo ICMS não sai (ACBR-10244).
-    ...nfe.det.map((d, n) => gerarDet(d, n + 1, ide, !emit.IE?.trim(), sn)),
+    ...nfe.det.map((d, n) => gerarDet(d, n + 1, ide, semICMS(nfe), sn)),
     gerarTotal(nfe.total, nfe.det.some((d) => d.imposto.IBSCBS), sn),
     gerarTransp(nfe.transp),
     gerarCobr(nfe.cobr),

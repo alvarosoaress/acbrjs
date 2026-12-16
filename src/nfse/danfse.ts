@@ -92,7 +92,7 @@ export function montarDados(xml: string, opcoes: OpcoesDANFSe = {}) {
   const vIbs = ibs.valores ?? {};
   const tot = ibs.totCIBS ?? {};
   const tribIbs = ibsDps.valores?.trib ?? {};
-  const chave = soNumeros(inf.$?.Id);
+  const chave = texto(inf.$?.Id).replace(/^NFS/, '');
   const homologacao = texto(dps.tpAmb) !== '1';
 
   // Nomes que o próprio XML traz, antes do código cru.
@@ -178,7 +178,7 @@ export function montarDados(xml: string, opcoes: OpcoesDANFSe = {}) {
       nbs: nn(texto(dps.serv?.cServ?.cNBS)),
       local: cLocPrest ? `${municipio(cLocPrest).toUpperCase()} / ${ufDe(cLocPrest)} / BR` : nn(cPaisPrest),
       descricaoCodigo: reticencias(nn(texto(inf.xTribNac)), 167),
-      descricao: reticencias(nn(quebras(dps.serv?.cServ?.xDescServ)), 1297),
+      descricao: reticencias(nn(quebras(dps.serv?.cServ?.xDescServ).replace(/\n{2,}/g, '\n')), 1297),
     },
     municipal: texto(tribMun.tribISSQN) === '4' ? null : {
       tipo: TRIB_ISSQN[texto(tribMun.tribISSQN)] ?? '-',

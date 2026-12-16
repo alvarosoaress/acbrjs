@@ -39,7 +39,10 @@ export function verificar(nfe: NFe): string[] {
     if ('refNFeSig' in r) ch(`NFref[${i}]/refNFeSig`, r.refNFeSig);
     if ('refCTe' in r) ch(`NFref[${i}]/refCTe`, r.refCTe);
   });
-  ide.gPagAntecipado?.forEach((c, i) => ch(`gPagAntecipado[${i}]`, c));
+  nfe.det.forEach((d, n) => {
+    d.DFeReferenciado?.forEach((r, i) => ch(`det[${n}]/DFeReferenciado[${i}]/chaveAcesso`, r.chaveAcesso));
+    d.gPagAntecipado?.forEach((c, i) => ch(`det[${n}]/gPagAntecipado[${i}]`, c));
+  });
 
   // Só os itens com indTot 1 compõem o vProd do total.
   const soma = dec(nfe.det.reduce((s, d) => s + (d.prod.indTot === '1' ? d.prod.vProd : 0), 0));

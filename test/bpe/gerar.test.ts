@@ -79,6 +79,7 @@ test('NT 2026/004: tpRegimeIBSCBS e gTribSN no item e no total, na ordem do XSD'
   const b = referencia();
   // CRT 3 com regime 3: só o gCBSSN sai (NT 2026/005, r49538).
   b.emit.tpRegimeIBSCBS = '3';
+  b.emit.regrasNT2026005 = true;
   const ibscbs = b.detBPeTM[0]!.det[0]!.imp.IBSCBS!;
   ibscbs.gTribSN = { gIBSSN: { pIBSSN: 0, vIBSSN: 0 }, gCBSSN: { pCBSSN: 1.5, vCBSSN: 0.15 } };
   ibscbs.gEstornoCred = { vIBSEstCred: 0.01, vCBSEstCred: 0.01 };

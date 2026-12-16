@@ -74,7 +74,7 @@ export function lerRetorno(json: unknown, xmlAssinado: string, status = 201): Em
   }
   return {
     autorizado: !erros.length,
-    chave: texto(json, 'chaveAcesso') ?? xmlNFSe?.match(/<infNFSe[^>]*\sId="NFS(\d+)"/)?.[1],
+    chave: texto(json, 'chaveAcesso') ?? xmlNFSe?.match(/<infNFSe[^>]*\sId="NFS([0-9A-Z]+)"/)?.[1],
     // Da DPS enviada: no `idDps` do JSON a Sefin devolveu o Id da NFS-e (`NFS…`), visto em 2026-12-03.
     idDPS: xmlAssinado.match(/<infDPS[^>]*\sId="([^"]+)"/)![1]!,
     nNFSe: xmlNFSe && lerTag(xmlNFSe, 'nNFSe'),

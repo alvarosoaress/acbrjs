@@ -26,11 +26,12 @@ O mapa do que o acbrjs usa do ACBr são as tabelas de referência (fonte única;
 | CT-e OS | `PLANO.md` §Referências no ACBr | `src/cte/`, `schemas/cte/`, `data/ACBrCTeServicos.ini` |
 | NF-e | `planos/nfe/00-visao-geral.md` §Onde olhar no ACBr | `src/nfe/`, `schemas/nfe/`, `data/ACBrNFeServicos.ini` |
 | BP-e TM | `planos/bpetm/00-visao-geral.md` §Referências no ACBr | `src/bpe/`, `schemas/bpe/`, `data/ACBrBPeServicos.ini` |
+| NFS-e (só `PadraoNacional`) | `planos/nfse/00-visao-geral.md` §Referências no ACBr | `src/nfse/`, `schemas/nfse/` (+ `homologacao/`) |
 | Comum | arquivos `ACBrDFe*.pas`, `ACBrXml*.pas`, `ACBrDFe.RTC.*` e `ACBrComum`/`ACBrDiversos` citados nas três tabelas | `src/comum/`, gerador IBS/CBS de cada documento |
 
-1. Liste os arquivos alterados: `svn diff --summarize -r <base>:<nova>` em `Fontes/ACBrDFe`, `Fontes/ACBrComum`, `Fontes/ACBrDiversos`, `Exemplos/ACBrDFe/Schemas/{CTe,NFe,BPe}` e `Testes/Recursos`.
+1. Liste os arquivos alterados: `svn diff --summarize -r <base>:<nova>` em `Fontes/ACBrDFe`, `Fontes/ACBrComum`, `Fontes/ACBrDiversos`, `Exemplos/ACBrDFe/Schemas/{CTe,NFe,BPe}`, `Exemplos/ACBrDFe/Schemas/NFSe/PadraoNacional` e `Testes/Recursos`.
 2. Cruze a lista com as tabelas. Um arquivo fora delas só entra se alterar comportamento que o acbrjs já porta (ex.: nova unit chamada pelo writer).
-3. Dispare um subagent por documento (CT-e, NF-e, BP-e, comum), em paralelo. Cada um lê o `svn diff -r <base>:<nova>` dos seus arquivos e devolve cada mudança de comportamento com `arquivo:linha`, o que mudou e o equivalente no acbrjs (`src/...`).
+3. Dispare um subagent por documento (CT-e, NF-e, BP-e, NFS-e, comum), em paralelo. Cada um lê o `svn diff -r <base>:<nova>` dos seus arquivos e devolve cada mudança de comportamento com `arquivo:linha`, o que mudou e o equivalente no acbrjs (`src/...`).
 
 Pronto quando: todo arquivo alterado da lista do passo 1 tem um destino: **portar**, **copiar**, ou **fora do escopo** com o motivo.
 
@@ -63,5 +64,5 @@ Pronto quando: os três comandos passam, e o teste real rodou ou o usuário o di
 1. Acrescente uma linha em [`HISTORICO.md`](HISTORICO.md) com a data, a revisão base, a nova e um resumo.
 2. No `PROGRESSO.md` de cada documento tocado, anote o que foi portado e o que ficou fora, citando a revisão.
 3. Linhas citadas nas tabelas de referência mudaram de lugar no ACBr? Atualize os números nas tabelas dos arquivos que você portou.
-4. Deixe tudo sem commit. Sugira `npm version minor` (comportamento novo) ou `patch` (só `.ini`/XSD) e o fluxo de "Publicar nova versão" do `CLAUDE.md`.
-5. Gere a mensagem de commit e mostre-a num bloco de código, sem commitar. Use o formato do `git log` (`feat: …` em inglês, título curto) e cite as revisões. O corpo, de até 6 linhas, traz uma mudança portada por linha.
+4. Deixe tudo sem commit. Sugira `npm version minor` (comportamento novo) ou `patch` (só `.ini`/XSD) e o `/publicar`, que também escreve a seção do `CHANGELOG.md`.
+5. Gere a mensagem de commit e mostre-a num bloco de código, sem commitar. Use o formato do `git log` (`feat: …` em português brasileiro, título curto) e cite as revisões. O corpo, de até 6 linhas, traz uma mudança portada por linha.

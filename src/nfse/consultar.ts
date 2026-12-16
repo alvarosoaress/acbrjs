@@ -91,7 +91,7 @@ export async function consultarEventos(
   const eventos = [campo(json, 'eventos') ?? []].flat().map((e) => {
     const xmlEvento = descompactar(texto(e, 'arquivoXml'));
     if (!xmlEvento) throw new ErroDFe('sefaz', `Evento sem arquivoXml: ${JSON.stringify(e).slice(0, 500)}`);
-    const id = xmlEvento.match(/<infEvento[^>]*\sId="EVT\d{50}(\d{6})/)?.[1];
+    const id = xmlEvento.match(/<infEvento[^>]*\sId="EVT[0-9A-Z]{50}(\d{6})/)?.[1];
     return { tipo: id ?? texto(e, 'tipoEvento') ?? tipo, nSeq: Number(lerTag(xmlEvento, 'nSeqEvento') ?? nSeq), xmlEvento };
   });
   return { eventos, erros: mensagens(json, 'erros', 'erro') };

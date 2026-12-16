@@ -157,10 +157,12 @@ export interface RegrasSN {
 }
 
 /**
- * NT 2026/005, como o ACBr (`fggPelasRegrasNT`): o CRT e o tpRegimeIBSCBS do emitente decidem se
- * gIBSCBS sai e se gIBSSN/gCBSSN saem, mesmo zerados. Fora dessas combinações, gTribSN não sai.
+ * Padrão do ACBr desde r49825 (`fggSomentegIBSCBS`): gIBSCBS sempre, gTribSN nunca, porque a NT 2026/005 foi prorrogada.
+ * Com `nt` (`fggPelasRegrasNT`), o CRT e o tpRegimeIBSCBS do emitente decidem se gIBSCBS sai e se gIBSSN/gCBSSN saem,
+ * mesmo zerados. Fora dessas combinações, gTribSN não sai.
  */
-export function regrasSN(CRT: string, tpRegimeIBSCBS = ''): RegrasSN {
+export function regrasSN(CRT: string, tpRegimeIBSCBS = '', nt = false): RegrasSN {
+  if (!nt) return { gIBSCBS: true, gIBSSN: false, gCBSSN: false };
   const sn = !tpRegimeIBSCBS && CRT === '1';
   return {
     gIBSCBS: !sn,

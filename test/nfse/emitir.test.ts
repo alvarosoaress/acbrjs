@@ -106,7 +106,8 @@ test('emite NFS-e na produção restrita', { skip: process.env.NFSE_EMITIR !== '
   const cMun = process.env.NFSE_CMUN!;
   const d = minima('2');
   const agora = new Date();
-  Object.assign(d, { serie: 888, nDPS: Math.floor(agora.getTime() / 1000), dhEmi: agora, dCompet: agora.toISOString().slice(0, 10), cLocEmi: cMun });
+  // Relógio local adiantado em relação à Sefin dá E0008 (dhEmi depois do dhProc).
+  Object.assign(d, { serie: 888, nDPS: Math.floor(agora.getTime() / 1000), dhEmi: new Date(agora.getTime() - 60_000), dCompet: agora.toISOString().slice(0, 10), cLocEmi: cMun });
   d.prest = { ...d.prest, CNPJ: cn.split(':')[1]!, IM: process.env.NFSE_IM };
   d.serv.locPrest = { cLocPrestacao: cMun };
 

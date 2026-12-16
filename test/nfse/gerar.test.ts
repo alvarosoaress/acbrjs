@@ -132,3 +132,8 @@ test('obrigatório vazio lança Campo obrigatório vazio', () => {
   e.toma = { xNome: 'SEM DOCUMENTO' };
   assert.throws(() => gerarDPS(e), /Campo obrigatório vazio: cNaoNIF/);
 });
+
+test('versao da DPS: 1.02 na produção restrita (NT 009), 1.01 na produção', () => {
+  assert.match(gerarDPS(minima('2')), /^<DPS [^>]*versao="1.02">/);
+  assert.match(gerarDPS(minima('1')), /^<DPS [^>]*versao="1.01">/);
+});

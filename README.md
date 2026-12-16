@@ -11,7 +11,7 @@ Emissão de documentos fiscais em Node.js, sem ACBr:
 | CT-e OS (modelo 67, 4.00) | `acbrjs` ou `acbrjs/cte` | autorização, status, consulta, cancelamento, carta de correção, DACTE OS em PDF |
 | NF-e (modelo 55, 4.00) | `acbrjs/nfe` | autorização, status, consulta, cancelamento, carta de correção, inutilização, manifestação do destinatário, importação por NSU, DANFE retrato em PDF (leiaute da reforma tributária), PDF de evento |
 | BP-e TM (modelo 63, 1.00) | `acbrjs/bpe` | autorização, status, consulta, cancelamento, DABPe TM em PDF |
-| NFS-e Padrão Nacional (DPS 1.01) | `acbrjs/nfse` | emissão, consultas (NFS-e, DPS, eventos), cancelamento, substituição, distribuição por NSU, DANFSe em PDF |
+| NFS-e Padrão Nacional (DPS 1.01; 1.02 na produção restrita) | `acbrjs/nfse` | emissão, consultas (NFS-e, DPS, eventos), cancelamento, substituição, distribuição por NSU, DANFSe em PDF |
 
 Fica de fora:
 

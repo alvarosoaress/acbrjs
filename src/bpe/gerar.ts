@@ -190,7 +190,7 @@ export function gerarBPeTM(bpe: BPeTM): string {
     serie: ide.serie, numero: ide.nBP, tpEmis: ide.tpEmis, codigo: cBP,
   });
   const temIBSCBS = bpe.detBPeTM.some((e) => e.det.some((d) => d.imp.IBSCBS));
-  const sn = regrasSN(emit.CRT, emit.tpRegimeIBSCBS);
+  const sn = regrasSN(emit.CRT, emit.tpRegimeIBSCBS, emit.regrasNT2026005);
 
   const infBPe = grupo('infBPe', [
     gerarIde(ide, cBP, chave.slice(-1)),
