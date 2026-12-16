@@ -33,7 +33,7 @@ Cada parte cabe em uma sessão e termina com `npm test` e `npm run typecheck` ve
 | Distribuição DF-e por NSU e por chave; consulta de cadastro | Eventos do fisco (310610, 310611, 510630): o contribuinte não envia |
 | DACTE retrato A4 (todos os modais, várias páginas), DACTE A5, PDF de evento | DACTE da inutilização (o serviço não existe mais) |
 | Separar o CT-e OS em `acbrjs/cteos`; raiz só com o comum | |
-| API HTTP: autorizar e DACTE do 57 (`src/servidor.ts`) | Rotas HTTP de eventos, Simplificado, distribuição e cadastro |
+| API HTTP do 57 em `/cte/*`: status, autorizar, consultar, cancelar, DACTE (`src/servidor.ts`) | Rotas HTTP de eventos, Simplificado, distribuição e cadastro |
 
 Grupo fora do escopo não entra no modelo nem no gerador. Não crie campo "para depois".
 
@@ -94,10 +94,9 @@ Mesmo padrão da NF-e: cada subcaminho usa os nomes curtos. O Simplificado leva 
 
 Decisão do usuário: o servidor ganha o modelo 57. Detalhe (decisão do Claude):
 
-- As rotas atuais (`/status`, `/autorizar`, `/consultar`, `/cancelar`, `/dacte`) continuam como estão, servindo o OS. Na parte 01, o import passa a vir de `src/cte/os/index.ts`.
-- `/status`, `/consultar` e `/cancelar` trabalham pela UF ou pela chave e já servem aos dois modelos. Nenhuma rota nova para eles.
-- Rotas novas do 57: `POST /cte/autorizar` (parte 06, corpo `{ cte, … }` como o `/autorizar`) e `POST /cte/dacte` (parte 13, XML puro ou JSON, como o `/dacte`; `leiaute=a5` entra na parte 15).
-- A trava de produção (`CTE_PRODUCAO`) vale para as rotas novas.
+- As rotas atuais (`/status`, `/autorizar`, `/consultar`, `/cancelar`, `/dacte`) continuam como estão e são do OS. Na parte 01, o import passa a vir de `src/cte/os/index.ts`, e a trava de produção delas passa a ser `CTEOS_PRODUCAO`.
+- O 57 ganha rotas próprias sob `/cte/`, mesmo onde a função da família serviria aos dois, para não misturar a trava de produção: `POST /cte/status`, `/cte/autorizar`, `/cte/consultar`, `/cte/cancelar` (parte 06, corpos iguais aos do OS) e `POST /cte/dacte` (parte 13, XML puro ou JSON; `leiaute=a5` entra na parte 15).
+- As rotas `/cte/*` usam a trava `CTE_PRODUCAO`. `/cte/consultar` e `/cte/cancelar` recusam chave que não seja de modelo 57 (posições 21-22), e as do OS recusam a que não seja 67, com `ErroDFe('validacao')`.
 - Eventos, Simplificado, distribuição e cadastro não ganham rota neste plano.
 
 ### Geração
@@ -170,12 +169,12 @@ Roteamento do ACBr (`ACBrCTeWebServices.pas:3097-3123`): UF da chave para a maio
 
 | # | Arquivo | Entrega | Depende de |
 |---|---|---|---|
-| 01 | `01-separacao-os.md` | OS em `src/cte/os/` e `acbrjs/cteos`; módulos da família extraídos; raiz só com o comum; testes do OS em `test/cteos/` com as variáveis `CTEOS_*`; `servidor.ts`, `README`, `.env.example`, `CLAUDE.md` | — |
+| 01 | `01-separacao-os.md` | OS em `src/cte/os/` e `acbrjs/cteos`; módulos da família extraídos; raiz só com o comum; testes do OS em `test/cteos/`; variáveis de ambiente sem compartilhamento (`CTEOS_*`, `NFE_PFX`, sem recuo para `CTE_PFX`); `servidor.ts`, `README`, `.env.example`, `CLAUDE.md` | — |
 | 02 | `02-base.md` | XSD do 57 (`cte`, `procCTe`, `retCTe`, 6 modais), tipos do modelo 57, esqueleto da entrada `acbrjs/cte` | 01 |
 | 03 | `03-gerador-cabecalho.md` | ide (`toma3`/`toma4`), compl (fluxo, Entrega), emit, rem/exped/receb/dest, vPrest, imp, `infCteComp`, autXML, infRespTec | 02 |
 | 04 | `04-gerador-carga.md` | `infCTeNorm`: infCarga, infDoc, docAnt, modal rodoviário, veicNovos, cobr, infCteSub, infGlobalizado, infServVinc; **igualdade com `XMLCompleto_CTe_400.xml`** | 03 |
 | 05 | `05-gerador-modais.md` | aéreo, aquaviário, ferroviário, dutoviário, multimodal; `validarCTe` com o XSD de cada modal; igualdade com os `XMLModal*` | 04 |
-| 06 | `06-autorizar.md` | assinatura, QR Code, `autorizar`, `cteProc`, `verificar`, rota `POST /cte/autorizar`; status e emissão reais em homologação | 04 |
+| 06 | `06-autorizar.md` | assinatura, QR Code, `autorizar`, `cteProc`, `verificar`, rotas `/cte/status`, `/cte/autorizar`, `/cte/consultar`, `/cte/cancelar` com `CTE_PRODUCAO`; status e emissão reais em homologação | 04 |
 | 07 | `07-contingencia.md` | offline (2), SVC (7, 8), EPEC (4 + evento 110113), chave de contingência do 57 | 06 |
 | 08 | `08-eventos-entrega.md` | comprovante e insucesso de entrega, com os cancelamentos | 02 |
 | 09 | `09-eventos-emitente.md` | multimodal, GTV, vinculação de pagamento | 08 |
@@ -216,18 +215,20 @@ O objeto dos testes do 57 sai do XML de referência (como `referencia()` do OS) 
 ## Testes reais
 
 - Só homologação (`tpAmb 2`), série **888**, emitente = titular do certificado (`titular` em `test/apoio.ts`), em MG.
-Prefixos (decisão do usuário): **`CTE_` é do modelo 57; `CTEOS_` é do OS.**
-
-| Variável | Dono | Observação |
-|---|---|---|
-| `CTE_EMITIR`, `CTE_CANCELAR`, `CTE_CHAVE`, `CTE_NPROT`, `CTE_CONTINGENCIA`… | modelo 57 | Novas a partir da parte 06; cada parte acrescenta as suas (ex.: `CTE_EVENTOS_ENTREGA`) |
-| `CTEOS_EMITIR`, `CTEOS_CANCELAR`, `CTEOS_CHAVE`, `CTEOS_NPROT`, `CTEOS_CONTINGENCIA` | OS | Renomeadas na parte 01, a partir das `CTE_*` de hoje |
-| `CTE_PFX`, `CTE_PFX_SENHA` | compartilhadas | Certificado de testes; a NF-e e o BP-e também leem. Não mudam |
-| `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN` | compartilhadas | Cadastro do emitente, o mesmo nos dois modelos. Não mudam |
-| `CTE_PRODUCAO` | servidor | Trava de produção do `servidor.ts`, não é de teste. Não muda |
-
-A parte 01 renomeia as do OS em `test/cteos/`, `.env.example`, `test/CLAUDE.md`, `CLAUDE.md` e `src/CLAUDE.md`. Os comandos antigos em `PROGRESSO.md` são histórico e ficam como estão. O `.env` do usuário não é versionado: avise-o para renomear as variáveis dele.
 - Nenhum loop, nenhuma CI. Chaves guardadas para consulta vão em `saida/reservadas.txt`.
+
+Prefixos (decisão do usuário): **`CTE_` é do modelo 57; `CTEOS_` é do OS.** **Nenhuma variável é compartilhada** entre documentos (decisão do usuário). Cada documento lê só o próprio prefixo, inclusive o certificado; sem a variável, o teste real é pulado, sem recuo para a de outro documento.
+
+| Documento | Variáveis | Mudança |
+|---|---|---|
+| CT-e 57 | `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN`, `CTE_EMITIR`, `CTE_CANCELAR`, `CTE_CHAVE`, `CTE_NPROT`, `CTE_CONTINGENCIA`… | Passam a ser do 57. Cada parte acrescenta as suas (ex.: `CTE_EVENTOS_ENTREGA`) |
+| CT-e OS | `CTEOS_PFX`, `CTEOS_PFX_SENHA`, `CTEOS_UF`, `CTEOS_IE`, `CTEOS_CMUN`, `CTEOS_XMUN`, `CTEOS_EMITIR`, `CTEOS_CANCELAR`, `CTEOS_CHAVE`, `CTEOS_NPROT`, `CTEOS_CONTINGENCIA` | Renomeadas na parte 01, a partir das `CTE_*` de hoje. `cteReal` deixa de recuar para `NFE_IE`/`NFE_CMUN`/`NFE_XMUN` |
+| NF-e | `NFE_PFX`, `NFE_PFX_SENHA` (novas) + as `NFE_*` de hoje | Parte 01: os testes da NF-e deixam de ler `CTE_PFX` |
+| BP-e TM | `BPETM_PFX`, `BPETM_PFX_SENHA` + `BPE_*` | Parte 01: tira o recuo para `CTE_PFX` |
+| NFS-e | `NFSE_PFX`, `NFSE_PFX_SENHA` + `NFSE_*` | Nenhuma: já é assim |
+| Servidor | `CTE_PRODUCAO` libera produção nas rotas do 57; `CTEOS_PRODUCAO` nas do OS | Parte 01 renomeia a do OS; parte 06 cria a do 57 |
+
+A parte 01 faz as trocas nos testes (`test/cteos/`, `test/nfe/`, `test/bpe/`), em `.env.example`, `README.md`, `test/CLAUDE.md`, `CLAUDE.md`, `src/CLAUDE.md` e nos planos ainda em uso. Os comandos antigos em `PROGRESSO.md` e nos planos concluídos são histórico e ficam como estão. O `.env` do usuário não é versionado: no fim da parte 01, liste para ele cada variável a renomear ou criar.
 
 ## Referências no ACBr
 
