@@ -18,7 +18,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 10 | Eventos do tomador | pronta (crédito presumido: 513 externo, envio simulado) | 2026-12-17 |
 | 11 | Simplificado | pronta | 2026-12-17 |
 | 12 | Distribuição e cadastro | pronta | 2026-12-17 |
-| 13 | DACTE retrato | pronta (aguarda aprovação no olho dos PDFs) | 2026-12-17 |
+| 13 | DACTE retrato | pronta (PDFs aprovados no olho pelo usuário em 2026-12-17) | 2026-12-17 |
 | 14 | DACTE dos modais | — | |
 | 15 | DACTE A5 e PDF de evento | — | |
 | 16 | Acabamento | — | |
