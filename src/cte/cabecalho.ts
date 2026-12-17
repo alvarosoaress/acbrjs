@@ -4,7 +4,7 @@ import type { ICMS, ICMSUFFim, Pgto } from './tipos.ts';
 import { contingencia, grupo, tag } from '../comum/xml.ts';
 import { dataHoraUF, regrasSN, ufDoCodigo } from '../comum/util.ts';
 import {
-  alfanum, digitos, doc, endereco, gerarAutXML, gerarIBSCBS, gerarICMS, gerarVPrest, ie, OB, OB2, OB4, V2,
+  alfanum, digitos, doc, endereco, gerarIBSCBS, gerarICMS, gerarVPrest, ie, OB, OB2, OB4, V2,
 } from './grupos.ts';
 
 export const XNOME_HOMOLOGACAO = 'CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL';

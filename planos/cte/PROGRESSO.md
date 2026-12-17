@@ -9,7 +9,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 01 | Separação do CT-e OS | pronta | 2026-12-16 |
 | 02 | Base | pronta | 2026-12-16 |
 | 03 | Gerador: cabeçalho | pronta | 2026-12-16 |
-| 04 | Gerador: carga | — | |
+| 04 | Gerador: carga | pronta | 2026-12-16 |
 | 05 | Gerador: modais | — | |
 | 06 | Autorizar | — | |
 | 07 | Contingência | — | |
@@ -52,6 +52,13 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `test/cte/gerarCabecalho.test.ts`: 16 testes (cabeçalho igual ao ACBr, 7 `imp`, complementar igual e no XSD, toma3/toma4, estrangeiro, homologação, zero, IBS/CBS, ICMSUFFim, contingência, compl, emit, indGlobalizado).
 - Contagem: antes 279 (253 passam, 26 pulados); depois 295 (269 passam, 26 pulados, 0 falhas). `typecheck` limpo.
 
+### Parte 04: gerador da carga (2026-12-16)
+
+- `src/cte/carga.ts`: `gerarInfCTeNorm`, `gerarInfCarga`, `gerarInfDoc`, `gerarInfUnidCarga`, `gerarInfUnidTransp`, `gerarDocAnt`, `gerarVeicNovos`, `gerarCobr`, `gerarInfCteSub`. `src/cte/modais.ts`: `gerarRodo`, `gerarInfModal` (os outros 5 modais lançam "entra na parte 05"). `src/cte/xsd.ts`: `validarCTe`, `validarInfModal`. `gerarCTe` chama `gerarInfCTeNorm` nos `tpCTe` 0 e 3. Removido o import sem uso de `gerarAutXML` em `cabecalho.ts`.
+- `gerarCTe(referencia())` é igual, por string, a `REF`; passa no `validarCTe`. `test/cte/apoio.ts` ganhou `infModalDe`.
+- `test/cte/gerarCarga.test.ts`: 13 testes (contrato, XSD, XMLGrupo*, choice, 70 infNFe, docAnt, tpServ 3/4, infCarga, tpCTe 3, sem infCTeNorm, modal, rodo, rodo à parte).
+- Contagem: antes 295 (269 passam, 26 pulados); depois 308 (282 passam, 26 pulados, 0 falhas). `typecheck` limpo.
+
 ## Desvios
 
 | Ponto | Desvio | Parte |
@@ -66,6 +73,13 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | `ICMSUFFim` informado e zerado | Sai (como o OS); o ACBr o omite | 03 |
 | Tomador | O gerador escolhe `toma3`/`toma4` pelo `toma` (0 a 3 ou 4); o ACBr, por `Toma4.xNome` vazio | 03 |
 | Exterior | `cPais` ≠ 1058: `cMun` 9999999, `xMun` EXTERIOR, `UF` EX e CNPJ de 14 zeros, mesmo com CPF; sem CNPJ nem CPF também leva 14 zeros (como o ACBr) | 03 |
+| `infDoc` | O ACBr gera as listas `infNF`, `infNFe`, `infOutros` e `infDCe` em sequência; o XSD é *choice*. Mais de uma lista lança `ErroDFe` | 04 |
+| `infUnidCarga`/`infUnidTransp` | O ACBr gera os dois no mesmo documento; o XSD é *choice*. Os dois juntos lançam `ErroDFe` | 04 |
+| `docAnt/emiDocAnt` `IE`+`UF` | O ACBr sempre gera `UF` e omite a `IE` vazia; o XSD pede os dois ou nenhum. Um sem o outro lança `ErroDFe` | 04 |
+| `idDocAnt` | O ACBr gera `idDocAntPap` e `idDocAntEle` juntos; o XSD aceita um dos dois. Os dois juntos lançam `ErroDFe`; mais de 2 `idDocAnt` também | 04 |
+| `infCarga/vCarga` | O ACBr o exige; o XSD o aceita ausente. Informado, sai mesmo com 0 (`0.00`) | 04 |
+| `infGlobalizado` | Sai se `xObs` informado (o XSD ainda aceita, mesmo com a NT 2026.004) | 04 |
+| `infModal` × `ide.modal` | A chave do objeto (`rodo`…) tem de bater com `ide.modal`, senão `ErroDFe`; o ACBr não confere | 04 |
 
 ## Pendências
 

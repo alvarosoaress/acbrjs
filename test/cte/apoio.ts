@@ -136,3 +136,6 @@ export const referencia = (): CTe => ({
   autXML: [{ CNPJ: '99999999999999' }, { CNPJ: '88888888888888' }],
   infRespTec: { CNPJ: '12345678900001', xContato: 'xContatoRespTec', email: 'emailRespTec@mail.com', fone: '45455454' },
 });
+
+/** O trecho `<infModal …>…</infModal>` do XML. */
+export const infModalDe = (xml: string): string => xml.match(/<infModal[^>]*>.*<\/infModal>/)![0];

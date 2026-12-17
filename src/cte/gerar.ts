@@ -4,6 +4,7 @@ import { grupo } from '../comum/xml.ts';
 import { gerarChave, gerarCodigo } from '../comum/util.ts';
 import { ErroDFe } from '../comum/erros.ts';
 import { gerarAutXML, gerarInfRespTec } from './grupos.ts';
+import { gerarInfCTeNorm } from './carga.ts';
 import { gerarCabecalho, gerarInfCteComp } from './cabecalho.ts';
 
 const NS = 'http://www.portalfiscal.inf.br/cte';
@@ -23,8 +24,8 @@ export function gerarCTe(cte: CTe): string {
     if (n < 1 || n > 10) throw new ErroDFe('validacao', 'infCteComp deve ter de 1 a 10 chaves quando tpCTe é 1');
     corpo = gerarInfCteComp(cte.infCteComp!.map((c) => c.chCTe));
   } else {
-    // A parte 04 troca esta linha pelo infCTeNorm.
-    throw new ErroDFe('validacao', 'infCTeNorm entra na parte 04');
+    if (!cte.infCTeNorm) throw new ErroDFe('validacao', 'infCTeNorm é obrigatório quando tpCTe é 0 ou 3');
+    corpo = gerarInfCTeNorm(cte.infCTeNorm, cte);
   }
   const infCte = grupo('infCte', [
     gerarCabecalho(cte, cCT, chave.slice(-1)),
