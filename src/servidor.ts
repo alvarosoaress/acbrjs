@@ -85,8 +85,8 @@ export const servidor = createServer(async (req, res) => {
       throw new ErroDFe('validacao', 'Informe certificado (PFX em base64) e senha');
     }
     // Qualquer tpAmb diferente de '2' é tratado como produção, inclusive ausente ou número.
-    // Com o XML assinado em `cte`, o tpAmb sai dele.
-    const tpAmb = String(dados.tpAmb ?? (typeof dados.cte === 'string' ? lerTag(dados.cte, 'tpAmb') : dados.cte?.ide?.tpAmb));
+    // Com o XML assinado em `cte`, vale só o tpAmb dele: é o que `autorizar` envia, seja qual for o `tpAmb` do corpo.
+    const tpAmb = String(typeof dados.cte === 'string' ? lerTag(dados.cte, 'tpAmb') : dados.tpAmb ?? dados.cte?.ide?.tpAmb);
     const trava = modelo57 ? 'CTE_PRODUCAO' : 'CTEOS_PRODUCAO';
     if (tpAmb !== '2' && process.env[trava] !== '1') {
       throw new ErroDFe('validacao', `Produção bloqueada (tpAmb ${tpAmb}): defina ${trava}=1 no servidor`);

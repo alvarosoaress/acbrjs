@@ -19,7 +19,7 @@ test('acbrjs/cteos: os mesmos nomes que acbrjs/cte exportava', () => {
 });
 
 test('acbrjs/cte: só a família, sem o OS', () => {
-  for (const nome of ['statusServico', 'consultar', 'cancelar', 'cartaCorrecao']) {
+  for (const nome of ['statusServico', 'consultar', 'cancelar', 'cartaCorrecao', 'autorizar', 'gerarAssinado', 'lerRetorno', 'verificar', 'gerarCTe', 'validarCTe']) {
     assert.equal(typeof (cte as Record<string, unknown>)[nome], 'function', nome);
   }
   assert.ok(!('gerarCTeOS' in cte));

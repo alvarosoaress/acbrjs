@@ -10,6 +10,11 @@ Mudanças do pacote `acbrjs` por versão. Quebras de compatibilidade vêm primei
 - Servidor HTTP: a trava de produção das rotas do OS passa de `CTE_PRODUCAO` para `CTEOS_PRODUCAO`. Renomeie a variável no ambiente do servidor.
 - Servidor HTTP: `/consultar` e `/cancelar` recusam com 422 a chave que não seja de CT-e OS (modelo 67).
 
+### Novidades
+
+- Servidor HTTP: `/autorizar` (OS) e `/cte/autorizar` aceitam o XML já assinado em `cte`. A trava de produção usa só o `tpAmb` desse XML, ignorando o `tpAmb` do corpo; antes, o XML em string era sempre bloqueado.
+- Servidor HTTP: rotas `/cte/status`, `/cte/autorizar`, `/cte/consultar` e `/cte/cancelar` para o CT-e modelo 57, com a trava `CTE_PRODUCAO`.
+
 ## [2.0.0] - 2026-12-16
 
 Sincroniza com o ACBr r49825 (antes r49538).

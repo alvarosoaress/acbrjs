@@ -121,6 +121,22 @@ test('verificar aponta CNPJ, município e chave', async () => {
   assert.deepEqual(r.avisos, verificar(ok));
 });
 
+test('verificar pula UF EX e confere o toma4', () => {
+  const cte = referencia();
+  const toma = cte.ide.toma;
+  assert.equal(toma.toma, '4');
+  if (toma.toma !== '4') return;
+  toma.CNPJ = '11222333000182';
+  toma.enderToma.cMun = '1234567';
+  const doToma = () => verificar(cte).filter((a) => a.startsWith('toma4') || a.includes('cMunFim'));
+  assert.deepEqual(doToma(), ['toma4/enderToma/cMun inválido: 1234567', 'toma4/CNPJ inválido: 11222333000182']);
+  // Estrangeiro (UF EX): nem CNPJ nem município são conferidos.
+  toma.enderToma.UF = 'EX';
+  cte.ide.UFFim = 'EX';
+  cte.ide.cMunFim = '9999999';
+  assert.deepEqual(doToma(), []);
+});
+
 test('verificar: indGlobalizado 1 avisa que a NT 2026.004 o eliminou', () => {
   const cte = referencia();
   cte.ide.indGlobalizado = '1';

@@ -43,6 +43,18 @@ test('/cte/* usa a trava CTE_PRODUCAO', async (t) => {
   assert.equal(pedidos.length, 0);
 });
 
+test('/autorizar e /cte/autorizar: com XML em cte, vale o tpAmb do XML, não o do corpo', async (t) => {
+  const { post, certificado } = await iniciar(t);
+  const pedidos = simularSefaz('<x/>');
+  const prod = REF.replace('<tpAmb>2</tpAmb>', '<tpAmb>1</tpAmb>');
+  for (const rota of ['/cte/autorizar', '/autorizar']) {
+    const r = await post(rota, { certificado, senha: '1234', tpAmb: '2', cte: prod });
+    assert.equal(r.status, 422, rota);
+    assert.match(r.json.erro, /Produção bloqueada/, rota);
+  }
+  assert.equal(pedidos.length, 0);
+});
+
 test('/cte/consultar e /cte/cancelar recusam chave de modelo 67', async (t) => {
   const { post, certificado } = await iniciar(t);
   const pedidos = simularSefaz('<x/>');

@@ -49,6 +49,12 @@ test('servidor HTTP: rota, JSON, certificado e erros sem rede', async (t) => {
   t.after(() => delete process.env.CTEOS_PRODUCAO);
   assert.match((await post('/consultar', producao)).json.erro, /Chave inválida/);
 
+  // `cte` em XML: a trava lê o tpAmb do XML (produção, com CTEOS_PRODUCAO ligada, passa; homologação não é bloqueada).
+  delete process.env.CTEOS_PRODUCAO;
+  const xmlProd = REF.replace('<tpAmb>2</tpAmb>', '<tpAmb>1</tpAmb>');
+  assert.match((await post('/autorizar', { certificado, senha: '1234', tpAmb: '2', cte: xmlProd })).json.erro, /Produção bloqueada \(tpAmb 1\)/);
+  process.env.CTEOS_PRODUCAO = '1';
+
   const xJust = await post('/cancelar', { certificado, senha: '1234', chave: '3'.repeat(44), nProt: '1', xJust: 'curta', tpAmb: '2' });
   assert.equal(xJust.status, 422);
 });
