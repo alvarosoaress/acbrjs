@@ -8,7 +8,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 |---|---|---|---|
 | 01 | Separação do CT-e OS | pronta | 2026-12-16 |
 | 02 | Base | pronta | 2026-12-16 |
-| 03 | Gerador: cabeçalho | — | |
+| 03 | Gerador: cabeçalho | pronta | 2026-12-16 |
 | 04 | Gerador: carga | — | |
 | 05 | Gerador: modais | — | |
 | 06 | Autorizar | — | |
@@ -46,6 +46,12 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `test/cte/apoio.ts`: `ref`, `REF`, `comAssinatura`, `referencia`, `validar`. Recorte de `REF`: o XML completo sem a declaração `<?xml?>`, sem `<infCTeSupl>…</infCTeSupl>` e sem `<Signature…</Signature>` (feito em memória; o arquivo não é editado).
 - `test/cte/base.test.ts`: 3 testes (XSD do XML completo, modais, chave de `referencia()`). Aéreo do ACBr dá 1 erro, `nOCA` "01".
 
+### Parte 03: gerador do cabeçalho (2026-12-16)
+
+- `src/cte/cabecalho.ts`: `gerarCabecalho` e as funções da parte (`gerarIde`, `gerarIdeReforma`, `gerarToma`, `gerarEnderecoPais`, `gerarCompl`, `gerarFluxo`, `gerarEmitCTe`, `gerarParticipante`, `gerarICMSCTe`, `gerarICMSUFFim`, `gerarImp`, `gerarPgtoVinc`, `gerarInfCteComp`) e `XNOME_HOMOLOGACAO`. `src/cte/gerar.ts`: `gerarCTe`; só o complementar (`tpCTe` 1) gera; 0 e 3 lançam "infCTeNorm entra na parte 04".
+- `test/cte/gerarCabecalho.test.ts`: 16 testes (cabeçalho igual ao ACBr, 7 `imp`, complementar igual e no XSD, toma3/toma4, estrangeiro, homologação, zero, IBS/CBS, ICMSUFFim, contingência, compl, emit, indGlobalizado).
+- Contagem: antes 279 (253 passam, 26 pulados); depois 295 (269 passam, 26 pulados, 0 falhas). `typecheck` limpo.
+
 ## Desvios
 
 | Ponto | Desvio | Parte |
@@ -53,6 +59,13 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | `Compl` do 57 | O 00 lista `Compl` entre os tipos comuns de `tipos.ts`. Na parte 01 ele ficou em `src/cte/os/model.ts` (só `ObsCampo` subiu). Na 02, `ComplCTe` é um tipo próprio em `src/cte/model.ts` (com `fluxo`, `Entrega`, `origCalc`, `destCalc`), sem estender o do OS, porque `src/cte/` não importa de `src/cte/os/` | 01 e 02 |
 | `RetornoEvento` em `acbrjs/cte` | O 00 não prevê exportar esse tipo na entrada; a parte 01 o exporta (`export type { RetornoEvento }`), por ser o retorno de `cancelar`/`cartaCorrecao` | 01 |
 | `Ide.procEmi` | O XSD do 57 aceita `0`, `3` e `4` (o do OS só `0` e `3`); o modelo segue o XSD | 02 |
+| `emit` do 57 | O ACBr só gera CNPJ e exige IE; fazemos CNPJ ou CPF e IE opcional (XSD). `gerarEmitCTe` é própria; o `gerarEmit` da família é do OS | 03 |
+| `CEP` do endereço | Opcional (XSD); o ACBr o exige | 03 |
+| `dhCont`/`xJust` | Só com `tpEmis` 2 (`contingencia()`); com outro, `ErroDFe`. O ACBr não confere | 03 |
+| `indGlobalizado` | Sai só com `'1'`; o alerta da NT 2026.004 fica no `verificar` (parte 06), não no gerador | 03 |
+| `ICMSUFFim` informado e zerado | Sai (como o OS); o ACBr o omite | 03 |
+| Tomador | O gerador escolhe `toma3`/`toma4` pelo `toma` (0 a 3 ou 4); o ACBr, por `Toma4.xNome` vazio | 03 |
+| Exterior | `cPais` ≠ 1058: `cMun` 9999999, `xMun` EXTERIOR, `UF` EX e CNPJ de 14 zeros, mesmo com CPF; sem CNPJ nem CPF também leva 14 zeros (como o ACBr) | 03 |
 
 ## Pendências
 
