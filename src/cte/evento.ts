@@ -1,7 +1,7 @@
 // Base de todos os eventos da família CT-e (57 e 67): eventoCTe, envio e leitura do retEventoCTe.
 import { assinar } from '../comum/assinar.ts';
 import type { Certificado } from '../comum/certificado.ts';
-import { autorizadorDaChave, urlServico } from '../comum/servicos.ts';
+import { autorizadorDaChave, urlServico, type Autorizador } from '../comum/servicos.ts';
 import { chamar } from '../comum/soap.ts';
 import { dataHoraUF, limparTexto, ufDoCodigo } from '../comum/util.ts';
 import { lerTag } from '../comum/xml.ts';
@@ -22,24 +22,33 @@ export interface RetornoEvento {
   xmlRetorno: string;
 }
 
-/** eventoCTe sem assinatura. CNPJ e cOrgao vêm da chave; `det` é o conteúdo de `detEvento`. */
-export function gerarEvento(chave: string, tpAmb: '1' | '2', tpEvento: string, nSeq: number, det: string, dhEvento = new Date()): string {
+/**
+ * eventoCTe sem assinatura. CNPJ e cOrgao vêm da chave; `det` é o conteúdo de `detEvento`.
+ * `autor` (eventos do tomador): CNPJ (14 `[0-9A-Z]`) ou CPF (11 dígitos) de quem emite o evento, no lugar do da chave.
+ */
+export function gerarEvento(chave: string, tpAmb: '1' | '2', tpEvento: string, nSeq: number, det: string, dhEvento = new Date(), autor?: string): string {
   if (!/^\d{44}$/.test(chave)) throw new ErroDFe('validacao', `Chave inválida: ${chave}`);
+  let quem = `<CNPJ>${chave.slice(6, 20)}</CNPJ>`;
+  if (autor !== undefined) {
+    if (/^[0-9A-Z]{14}$/.test(autor)) quem = `<CNPJ>${autor}</CNPJ>`;
+    else if (/^\d{11}$/.test(autor)) quem = `<CPF>${autor}</CPF>`;
+    else throw new ErroDFe('validacao', 'autor deve ter 11 (CPF) ou 14 (CNPJ) caracteres');
+  }
   const cUF = chave.slice(0, 2);
   return (
     `<eventoCTe xmlns="${NS}" versao="4.00">` +
     `<infEvento Id="ID${tpEvento}${chave}${String(nSeq).padStart(3, '0')}">` +
-    `<cOrgao>${cUF}</cOrgao><tpAmb>${tpAmb}</tpAmb><CNPJ>${chave.slice(6, 20)}</CNPJ><chCTe>${chave}</chCTe>` +
+    `<cOrgao>${cUF}</cOrgao><tpAmb>${tpAmb}</tpAmb>${quem}<chCTe>${chave}</chCTe>` +
     `<dhEvento>${dataHoraUF(dhEvento, ufDoCodigo(Number(cUF)))}</dhEvento>` +
     `<tpEvento>${tpEvento}</tpEvento><nSeqEvento>${nSeq}</nSeqEvento>` +
     `<detEvento versaoEvento="4.00">${det}</detEvento></infEvento></eventoCTe>`
   );
 }
 
-/** Assina o evento, envia à UF da chave (ou ao SVC, com `svc`) e lê o retorno. O EPEC vai a `RecepcaoEventoAN` da seção da UF. */
-export async function enviarEvento(xml: string, chave: string, tpAmb: '1' | '2', cert: Certificado, timeoutMs?: number, svc = false, servico: 'RecepcaoEvento' | 'RecepcaoEventoAN' = 'RecepcaoEvento'): Promise<RetornoEvento> {
+/** Assina o evento, envia à UF da chave (ou ao SVC, com `svc`) e lê o retorno. O EPEC vai a `RecepcaoEventoAN` da seção da UF. `destino` vale no lugar da UF da chave e do SVC. */
+export async function enviarEvento(xml: string, chave: string, tpAmb: '1' | '2', cert: Certificado, timeoutMs?: number, svc = false, servico: 'RecepcaoEvento' | 'RecepcaoEventoAN' = 'RecepcaoEvento', destino?: Autorizador): Promise<RetornoEvento> {
   const xmlEvento = assinar(xml, 'infEvento', cert);
-  const uf = autorizadorDaChave(chave, svc);
+  const uf = destino ?? autorizadorDaChave(chave, svc);
   const xmlRetorno = await chamar({
     doc: 'cte',
     url: urlServico('CTe', uf, tpAmb, servico),

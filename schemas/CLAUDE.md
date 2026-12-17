@@ -24,6 +24,7 @@ XSD oficiais, **uma pasta por documento**. `cte/`: CT-e versão 4.00, copiados d
 | `evCCeCTe_v4.00.xsd` | Conteúdo da carta de correção (`detEvento` do 110110) |
 | `evCECTe_v4.00.xsd`, `evCancCECTe_v4.00.xsd`, `evIECTe_v4.00.xsd`, `evCancIECTe_v4.00.xsd` | Conteúdo dos eventos de entrega do 57: comprovante (110180), insucesso (110190) e os cancelamentos (110181, 110191) |
 | `evRegMultimodal_v4.00.xsd`, `evGTV_v4.00.xsd`, `evVincPgto_v4.00.xsd`, `evCancVincPgto_v4.00.xsd` | Conteúdo dos eventos do emitente do 57: multimodal (110160), GTV (110170), vinculação de pagamento (110300) e o cancelamento dela (110301) |
+| `evPrestDesacordo_v4.00.xsd`, `evCancPrestDesacordo_v4.00.xsd`, `evApropriaCredPres_v4.00.xsd`, `evEstornoApropCredPres_v4.00.xsd` | Conteúdo dos eventos do tomador do 57: prestação em desacordo (610110) e o cancelamento (610111), crédito presumido (211110) e o estorno (211111) |
 
 BP-e (`bpe/`), os usados pelo BP-e TM:
 

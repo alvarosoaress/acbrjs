@@ -187,5 +187,21 @@ export function cteReal(cert: { certPEM: string }, deslocamento = 0): CTe {
   };
 }
 
+/**
+ * `cteReal` em que o titular do certificado também é o tomador (remetente, `toma: '0'`): ele emite o CT-e e os eventos do tomador.
+ * IE `CTE_IE`, endereço igual ao do emitente.
+ */
+export function cteRealTomador(cert: { certPEM: string }, deslocamento = 0): CTe {
+  const cte = cteReal(cert, deslocamento);
+  const { cnpj } = titular(cert);
+  cte.rem = {
+    CNPJ: cnpj, IE: process.env.CTE_IE!, xNome: 'CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL',
+    ender: { ...cte.emit.enderEmit },
+  };
+  cte.ide.toma = { toma: '0' };
+  cte.ide.indIEToma = '1';
+  return cte;
+}
+
 /** O trecho `<infModal …>…</infModal>` do XML. */
 export const infModalDe = (xml: string): string => xml.match(/<infModal[^>]*>.*<\/infModal>/)![0];

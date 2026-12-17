@@ -21,4 +21,10 @@ export {
   gerarEventoRegistroMultimodal, gerarEventoGTV, gerarEventoVinculacaoPagamento, gerarEventoCancelamentoVinculacao,
   type PedidoRegistroMultimodal, type PedidoGTV, type PedidoVinculacaoPagamento, type PedidoCancelamentoVinculacao, type InfGTV, type ParteGTV,
 } from './eventosEmitente.ts';
+export {
+  prestacaoEmDesacordo, cancelarPrestacaoEmDesacordo, apropriarCreditoPresumido, estornarApropriacaoCreditoPresumido,
+  gerarEventoDesacordo, gerarEventoCancelamentoDesacordo, gerarEventoApropriacaoCredito, gerarEventoEstornoApropriacao,
+  type PedidoEventoTomador, type PedidoDesacordo, type PedidoCancelamentoDesacordo, type PedidoApropriacaoCredito,
+  type PedidoEstornoApropriacao, type GrupoCredito,
+} from './eventosTomador.ts';
 export type * from './model.ts';

@@ -15,7 +15,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 07 | Contingência | pronta | 2026-12-17 |
 | 08 | Eventos de entrega | pronta (real pendente) | 2026-12-17 |
 | 09 | Eventos do emitente | pronta (real pendente) | 2026-12-17 |
-| 10 | Eventos do tomador | — | |
+| 10 | Eventos do tomador | pronta (real pendente) | 2026-12-17 |
 | 11 | Simplificado | — | |
 | 12 | Distribuição e cadastro | — | |
 | 13 | DACTE retrato | — | |
@@ -129,9 +129,14 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | `hashTentativaEntrega`/`dhHashTentativaEntrega` | Saem em par; um sem o outro lança `ErroDFe` (o ACBr não confere) | 08 |
 | `RNTRC` da GTV e `nDoc` do multimodal | Valem o XSD: `RNTRC` 8 dígitos ou `ISENTO` (o ACBr aceita 6 a 8); `nDoc` 1 a 44 dígitos (o ACBr diz 43) | 09 |
 | Eventos 110160, 110170, 110300 e 110301 só no 57 | O XSD não distingue o modelo e o ACBr não confere; o MOC do OS não está no repositório | 09 |
+| Eventos 610110, 610111, 211110 e 211111 só no 57 | O XSD não distingue o modelo e o ACBr não confere; o MOC do OS não está no repositório | 10 |
+| Autor do evento do tomador | `gerarEvento(…, autor)` põe o CNPJ/CPF do tomador em `infEvento`; o ACBr usa `InfEvento.CNPJ` e a demo põe o do emitente | 10 |
+| `cCredPres` | Vale o XSD (2 dígitos); o ACBr só `01` a `13` | 10 |
+| `destino` em `enviarEvento` | 211110 e 211111 vão ao `SVRS` (`RecepcaoEvento` de `CTe_SVRS_*`), como no ACBr; 610110 e 610111 à UF da chave | 10 |
 
 ## Pendências
 
+- Parte 10: o teste real dos eventos do tomador (`CTE_EVENTOS_TOMADOR=1`) emite um CT-e e espera a aprovação do usuário. Pendente também: confirmar 610110/610111 no MOC do CT-e OS.
 - Parte 09: o teste real dos eventos do emitente (`CTE_EVENTOS_EMITENTE=1`) espera a aprovação do usuário.
 - Confirmar no MOC do CT-e OS os eventos 110170 (GTV, talvez no transporte de valores, `tpServ` 7) e 110300 (vinculação de pagamento).
 - Parte 08: o teste real dos eventos de entrega (`CTE_EVENTOS_ENTREGA=1`) espera a aprovação do usuário.
