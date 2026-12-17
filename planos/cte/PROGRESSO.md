@@ -17,7 +17,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 09 | Eventos do emitente | pronta (real pendente) | 2026-12-17 |
 | 10 | Eventos do tomador | pronta (real pendente) | 2026-12-17 |
 | 11 | Simplificado | pronta (real pendente) | 2026-12-17 |
-| 12 | Distribuição e cadastro | — | |
+| 12 | Distribuição e cadastro | pronta (real pendente) | 2026-12-17 |
 | 13 | DACTE retrato | — | |
 | 14 | DACTE dos modais | — | |
 | 15 | DACTE A5 e PDF de evento | — | |
@@ -91,6 +91,12 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `test/cte/eventosEmitente.test.ts`: 5 offline e 1 real (`CTE_EVENTOS_EMITENTE=1`).
 - **Teste real pendente:** espera aprovação do usuário (uma execução, homologação, série 888; `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_CHAVE`, `CTE_NPROT`). Esperado: multimodal (CT-e que não é modal 06) e GTV recusados, o que vira pendência, não falha. Fechada com envio simulado.
 
+### Parte 10: eventos do tomador (2026-12-17)
+
+- Quatro XSD em `schemas/cte` (eventos do tomador, cópia do ACBr). `src/cte/evento.ts` ganhou o autor do evento (CNPJ ou CPF do tomador no lugar do emitente) e o destino. `src/cte/eventosTomador.ts`: `prestacaoEmDesacordo` (610110), `cancelarPrestacaoEmDesacordo`, `apropriarCreditoPresumido` e `estornarApropriacaoCreditoPresumido`, cada uma com `gerarEvento…`, e os tipos de pedido. Exportados em `acbrjs/cte`; nada em `acbrjs/cteos`.
+- `test/cte/eventosTomador.test.ts`: 6 offline e 1 real (`CTE_EVENTOS_TOMADOR=1`). Contagem: antes 356, depois 363.
+- **Teste real pendente:** emite um CT-e (série 888, homologação) e espera a aprovação do usuário. Fechada com envio simulado.
+
 ### Parte 11: CT-e Simplificado (2026-12-17)
 
 - `schemas/cte/cteSimp_v4.00.xsd`, `procCTeSimp_v4.00.xsd` e `retCTeSimp_v4.00.xsd` (cópia do ACBr sem alteração). `src/cte/simp/model.ts` (`CTeSimp`, `IdeSimp`, `ComplSimp`, `EmitSimp`, `TomaSimp`, `DetSimp`, `InfNFeSimp`, `InfDocAntSimp`, `ImpSimp`, `TotalSimp`, `IBSCBSTot`), `gerar.ts` (`gerarCTeSimp`), `xsd.ts` (`validarCTeSimp`: `cteSimp_v4.00.xsd` + XSD do modal) e `autorizar.ts` (`autorizarSimp`, `gerarAssinadoSimp`, `lerRetornoSimp`, `verificarSimp`). Reaproveita os geradores do 57 (`gerarCompl`, `gerarEmitCTe`, `gerarIdeReforma`, `gerarICMSCTe`, `gerarICMSUFFim`, `gerarPgtoVinc`, `gerarInfCarga`, `gerarCobr`, `gerarInfCteSub`, `gerarInfModal`); `docParticipante` de `cabecalho.ts` passou a ser exportado. Exportados em `acbrjs/cte`; nada em `acbrjs/cteos`.
@@ -98,6 +104,13 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `test/cte/simp.test.ts` (13) e `test/cte/simpAutorizar.test.ts` (7 offline + 1 real, `CTE_SIMP_EMITIR=1`).
 - Contagem: antes 363 (329 passam, 34 pulados); depois 384 (349 passam, 35 pulados, 0 falhas). `typecheck` limpo.
 - **Teste real pendente:** espera a aprovação do usuário (uma execução, homologação, série 888): `CTE_SIMP_EMITIR=1 node --env-file=.env --test --test-name-pattern=real test/cte/simpAutorizar.test.ts`, com `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN` e, opcional, `CTE_SIMP_NFE` (sem ela, a NF-e do `det` é fictícia e a SEFAZ pode rejeitar). Fechada com envio simulado.
+
+### Parte 12: distribuição DF-e e consulta de cadastro (2026-12-17)
+
+- `src/comum/distribuicao.ts` (`PedidoDistDFeInt`, `gerarDistDFeInt`, `DocZip`, `CabecalhoDist`, `lerRetDistDFeInt`), sem nome de documento. `src/nfe/distribuicao.ts` passou a usá-lo, com a mesma API e o mesmo XML (`test/nfe/distribuicao.test.ts` verde sem edição).
+- `src/cte/distribuicao.ts` (`distribuicaoDFe`, `gerarDistribuicaoCTe`, `lerDistribuicaoCTe`, tipos `PedidoDistribuicaoCTe`, `DistribuicaoCTe`, `DocumentoCTe`, `ResumoCTe`) e `src/cte/cadastro.ts` (`consultarCadastro`, `gerarConsCad`, `lerCadastro`, `PedidoCadastro`, `Cadastro`, `InfCad`). Exportados em `acbrjs/cte` e em `acbrjs/cteos`.
+- `test/cte/distribuicao.test.ts` (3 offline e 1 real, `CTE_DISTRIBUICAO=1`) e `test/cte/cadastro.test.ts` (4 offline e 1 real, `CTE_CADASTRO=1`). Contagem: antes 384 (349 passam, 35 pulados); depois 394 (357 passam, 37 pulados, 0 falhas). `typecheck` limpo.
+- **Testes reais pendentes** (homologação, uma execução cada; a distribuição repetida em menos de 1 h dá 656): `CTE_DISTRIBUICAO=1 node --env-file=.env --test --test-name-pattern=real test/cte/distribuicao.test.ts` e `CTE_CADASTRO=1 node --env-file=.env --test --test-name-pattern=real test/cte/cadastro.test.ts`, com `CTE_PFX`, `CTE_PFX_SENHA` e `CTE_UF`. Fechadas com envio simulado. Na homologação, a rejeição de `versao` do cadastro é a que importa registrar.
 
 ## Desvios
 
@@ -151,9 +164,13 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | `det` do Simplificado | `infNFe` e `infDocAnt` juntos, ou `infUnidCarga` e `infUnidTransp` juntos na mesma NF-e, lançam `ErroDFe` (*choice* do XSD); o ACBr gera tudo | 11 |
 | `infCteSub` do Simplificado | Obrigatório com `tpCTe` 6; com 5, `ErroDFe` (o ACBr ignora) | 11 |
 | EPEC no Simplificado | O evento 110113 não existe para o Simplificado (`gerarEPEC` recusa `tpCTe` ≠ 0): o `tpEmis` 4 só gera o XML, com `sign` no QR Code | 11 |
+| `versao` da distribuição e do cadastro | `distDFeInt` `1.00` e `ConsCad` `2.00`, as do XSD; o ACBr manda a versão do layout do CT-e (`4.00`) | 12 |
+| `ultNSU`, `nsu` e `chave` | Só um deles por pedido (`ErroDFe` com dois); o ACBr aceita os três e escolhe (NSU, depois chave, depois `ultNSU`) | 12 |
+| XSD da distribuição e do cadastro | Não copiados: os do ACBr têm o namespace da NF-e, a distribuição não tem `consChCTe` e exige `cUFAutor`, e o `retConsCad` inclui um arquivo ausente. Os testes conferem o texto | 12 |
 
 ## Pendências
 
+- Parte 12: os testes reais da distribuição (`CTE_DISTRIBUICAO=1`) e do cadastro (`CTE_CADASTRO=1`) esperam a aprovação do usuário; 656 na distribuição é falha externa.
 - Parte 11: a emissão real do CT-e Simplificado (`CTE_SIMP_EMITIR=1`) espera a aprovação do usuário.
 - Parte 10: o teste real dos eventos do tomador (`CTE_EVENTOS_TOMADOR=1`) emite um CT-e e espera a aprovação do usuário. Pendente também: confirmar 610110/610111 no MOC do CT-e OS.
 - Parte 09: o teste real dos eventos do emitente (`CTE_EVENTOS_EMITENTE=1`) espera a aprovação do usuário.

@@ -11,3 +11,8 @@ export { statusServico, type Status } from '../status.ts';
 export { verificar } from './avisos.ts';
 export { validarCTeOS } from './xsd.ts';
 export { gerarDACTE, type OpcoesDACTE } from './dacte.ts';
+export {
+  distribuicaoDFe, gerarDistribuicaoCTe, lerDistribuicaoCTe,
+  type PedidoDistribuicaoCTe, type DistribuicaoCTe, type DocumentoCTe, type ResumoCTe, type ResumoEventoCTe,
+} from '../distribuicao.ts';
+export { consultarCadastro, gerarConsCad, lerCadastro, type PedidoCadastro, type Cadastro, type InfCad } from '../cadastro.ts';

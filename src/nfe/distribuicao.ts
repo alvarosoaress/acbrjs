@@ -1,6 +1,5 @@
-import { gunzipSync } from 'node:zlib';
 import type { Certificado } from '../comum/certificado.ts';
-import { ErroDFe } from '../comum/erros.ts';
+import { gerarDistDFeInt, lerRetDistDFeInt } from '../comum/distribuicao.ts';
 import { urlServico } from '../comum/servicos.ts';
 import { chamar } from '../comum/soap.ts';
 import { codigoDaUF, type UF } from '../comum/util.ts';
@@ -72,28 +71,12 @@ export interface Distribuicao {
   xml: string;
 }
 
-const nsu15 = (v: string | number) => {
-  const s = String(v).trim();
-  if (!/^\d{1,15}$/.test(s)) throw new ErroDFe('validacao', `NSU inválido: ${v}`);
-  return s.padStart(15, '0');
-};
-
 /** `distDFeInt` do pedido. */
 export function gerarDistribuicao(p: PedidoDistribuicao): string {
-  const informados = [p.ultNSU, p.nsu, p.chave].filter((v) => v !== undefined).length;
-  if (informados > 1) throw new ErroDFe('validacao', 'Informe só um entre ultNSU, nsu e chave');
-  let consulta: string;
-  if (p.chave !== undefined) {
-    if (!/^\d{44}$/.test(p.chave)) throw new ErroDFe('validacao', `Chave inválida: ${p.chave}`);
-    consulta = `<consChNFe><chNFe>${p.chave}</chNFe></consChNFe>`;
-  } else if (p.nsu !== undefined) consulta = `<consNSU><NSU>${nsu15(p.nsu)}</NSU></consNSU>`;
-  else consulta = `<distNSU><ultNSU>${nsu15(p.ultNSU ?? 0)}</ultNSU></distNSU>`;
-  const cnpj = p.cnpj.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
-  if (!cnpj) throw new ErroDFe('validacao', 'Campo obrigatório vazio: CNPJ');
-  return (
-    `<distDFeInt xmlns="${NS}" versao="1.01"><tpAmb>${p.tpAmb}</tpAmb><cUFAutor>${codigoDaUF(p.ufAutor)}</cUFAutor>` +
-    `<CNPJ>${cnpj}</CNPJ>${consulta}</distDFeInt>`
-  );
+  return gerarDistDFeInt({
+    ns: NS, versao: '1.01', tpAmb: p.tpAmb, cUFAutor: codigoDaUF(p.ufAutor), doc: 'CNPJ', documento: p.cnpj,
+    ultNSU: p.ultNSU, nsu: p.nsu, chave: p.chave, tagConsChave: 'consChNFe', tagChave: 'chNFe',
+  });
 }
 
 /** Consulta o Ambiente Nacional. Uma chamada só: ver as regras de uso em `PedidoDistribuicao`. */
@@ -113,18 +96,8 @@ export async function distribuicaoDFe(p: PedidoDistribuicao, cert: Certificado, 
 
 /** Lê o `retDistDFeInt` e abre cada `docZip` (base64 + gzip). */
 export function lerDistribuicao(xml: string): Distribuicao {
-  const documentos = [...xml.matchAll(/<docZip\b([^>]*)>([^<]*)<\/docZip>/g)].map(([, attrs, b64]) => {
-    const attr = (nome: string) => attrs!.match(new RegExp(`\\b${nome}="([^"]*)"`))?.[1] ?? '';
-    return lerDocumento(attr('NSU'), attr('schema'), gunzipSync(Buffer.from(b64!, 'base64')).toString('utf8'));
-  });
-  return {
-    cStat: Number(lerTag(xml, 'cStat')),
-    xMotivo: lerTag(xml, 'xMotivo') ?? '',
-    ultNSU: lerTag(xml, 'ultNSU') ?? '',
-    maxNSU: lerTag(xml, 'maxNSU') ?? '',
-    documentos,
-    xml,
-  };
+  const { cStat, xMotivo, ultNSU, maxNSU, docZip } = lerRetDistDFeInt(xml);
+  return { cStat, xMotivo, ultNSU, maxNSU, documentos: docZip.map((d) => lerDocumento(d.nsu, d.schema, d.xml)), xml };
 }
 
 function lerDocumento(nsu: string, schema: string, xml: string): DocumentoDFe {

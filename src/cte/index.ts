@@ -30,5 +30,10 @@ export {
 export { gerarCTeSimp } from './simp/gerar.ts';
 export { validarCTeSimp } from './simp/xsd.ts';
 export { autorizarSimp, gerarAssinadoSimp, lerRetornoSimp, verificarSimp } from './simp/autorizar.ts';
+export {
+  distribuicaoDFe, gerarDistribuicaoCTe, lerDistribuicaoCTe,
+  type PedidoDistribuicaoCTe, type DistribuicaoCTe, type DocumentoCTe, type ResumoCTe, type ResumoEventoCTe,
+} from './distribuicao.ts';
+export { consultarCadastro, gerarConsCad, lerCadastro, type PedidoCadastro, type Cadastro, type InfCad } from './cadastro.ts';
 export type * from './model.ts';
 export type * from './simp/model.ts';
