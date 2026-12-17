@@ -141,7 +141,11 @@ test('real: emite CT-e com o titular como tomador, desacordo, cancelamento, cré
     return r;
   };
   const autor = titular(cert).cnpj;
-  const p = { chave, tpAmb: '2' as const, autor };
+  // A SEFAZ recusa (637) evento com dhEvento antes do dhRecbto do CT-e: espera 2 s depois do protocolo (relógios diferentes).
+  const recbto = new Date(aut.xmlProc!.match(/<protCTe[\s\S]*?<dhRecbto>([^<]+)<\/dhRecbto>/)![1]!).getTime();
+  const alvo = Math.max(Date.now(), recbto + 2000);
+  await new Promise((r) => setTimeout(r, alvo - Date.now()));
+  const p = { chave, tpAmb: '2' as const, autor, dhEvento: new Date(alvo) };
   const d = passo('desacordo', await prestacaoEmDesacordo({ ...p, xObs: 'Teste de desacordo em homologacao' }, cert));
   if (d.nProt) passo('cancelamento-desacordo', await cancelarPrestacaoEmDesacordo({ ...p, nProtEvPrestDes: d.nProt }, cert));
   const c = passo('credito', await apropriarCreditoPresumido({

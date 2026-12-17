@@ -345,5 +345,6 @@ export function cteSimpReal(cert: { certPEM: string }, deslocamento = 0): CTeSim
       },
       vTotDFe: 100,
     },
+    infRespTec: { CNPJ: '11222333000181', xContato: 'Responsavel Tecnico', email: 'resp@exemplo.com', fone: '1133334444' },
   };
 }

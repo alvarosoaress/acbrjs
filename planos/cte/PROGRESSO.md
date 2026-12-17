@@ -13,11 +13,11 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 05 | Gerador: modais | pronta | 2026-12-16 |
 | 06 | Autorizar | pronta | 2026-12-16 |
 | 07 | Contingência | pronta | 2026-12-17 |
-| 08 | Eventos de entrega | pronta (real pendente) | 2026-12-17 |
-| 09 | Eventos do emitente | pronta (real pendente) | 2026-12-17 |
-| 10 | Eventos do tomador | pronta (real pendente) | 2026-12-17 |
-| 11 | Simplificado | pronta (real pendente) | 2026-12-17 |
-| 12 | Distribuição e cadastro | pronta (real pendente) | 2026-12-17 |
+| 08 | Eventos de entrega | pronta | 2026-12-17 |
+| 09 | Eventos do emitente | pronta (real pendente: multimodal 679 e vinculação 1003) | 2026-12-17 |
+| 10 | Eventos do tomador | pronta (real pendente: desacordo refeito; crédito 513 externo) | 2026-12-17 |
+| 11 | Simplificado | pronta (real pendente: 867 corrigido) | 2026-12-17 |
+| 12 | Distribuição e cadastro | pronta | 2026-12-17 |
 | 13 | DACTE retrato | — | |
 | 14 | DACTE dos modais | — | |
 | 15 | DACTE A5 e PDF de evento | — | |
@@ -84,18 +84,21 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `schemas/cte/evCECTe`, `evCancCECTe`, `evIECTe` e `evCancIECTe` (_v4.00.xsd, cópia do ACBr). `src/cte/evento.ts`: `PedidoEvento`, `textoEvento`, `protocolo`. `src/cte/entrega.ts`: `comprovanteEntrega`, `cancelarComprovanteEntrega`, `insucessoEntrega`, `cancelarInsucessoEntrega` (cada uma com `gerarEvento…`), `hashEntrega` e os quatro tipos de pedido. Exportados em `acbrjs/cte`; nada em `acbrjs/cteos`.
 - `test/cte/entrega.test.ts`: 6 offline e 1 real (`CTE_EVENTOS_ENTREGA=1`).
 - **Teste real pendente:** espera aprovação do usuário (uma execução, homologação, série 888; `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_CHAVE`, `CTE_NPROT`). Fechada com envio simulado.
+- **Teste real (2026-12-17, MG homologação, série 888):** comprovante, cancelamento do comprovante, insucesso e cancelamento do insucesso: todos 135.
 
 ### Parte 09: eventos do emitente (2026-12-17)
 
 - `schemas/cte/evRegMultimodal`, `evGTV`, `evVincPgto` e `evCancVincPgto` (_v4.00.xsd, cópia do ACBr). `src/cte/eventosEmitente.ts`: `registroMultimodal` (110160), `informacoesGTV` (110170), `vincularPagamento` (110300), `cancelarVinculacaoPagamento` (110301), cada uma com `gerarEvento…`, e os tipos `PedidoRegistroMultimodal`, `InfGTV`, `ParteGTV`, `PedidoGTV`, `PedidoVinculacaoPagamento`, `PedidoCancelamentoVinculacao`. Exportados em `acbrjs/cte`; nada em `acbrjs/cteos`.
 - `test/cte/eventosEmitente.test.ts`: 5 offline e 1 real (`CTE_EVENTOS_EMITENTE=1`).
 - **Teste real pendente:** espera aprovação do usuário (uma execução, homologação, série 888; `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_CHAVE`, `CTE_NPROT`). Esperado: multimodal (CT-e que não é modal 06) e GTV recusados, o que vira pendência, não falha. Fechada com envio simulado.
+- **Teste real (2026-12-17):** GTV 135. Multimodal 679 "O modal do CT-e deve ser Multimodal" (esperado: o CT-e de teste é rodoviário). Vinculação de pagamento 1003 "Meio de pagamento invalido [nPag: 1]" (o CT-e de teste não tem grupo de pagamento correspondente). Pendências.
 
 ### Parte 10: eventos do tomador (2026-12-17)
 
 - Quatro XSD em `schemas/cte` (eventos do tomador, cópia do ACBr). `src/cte/evento.ts` ganhou o autor do evento (CNPJ ou CPF do tomador no lugar do emitente) e o destino. `src/cte/eventosTomador.ts`: `prestacaoEmDesacordo` (610110), `cancelarPrestacaoEmDesacordo`, `apropriarCreditoPresumido` e `estornarApropriacaoCreditoPresumido`, cada uma com `gerarEvento…`, e os tipos de pedido. Exportados em `acbrjs/cte`; nada em `acbrjs/cteos`.
 - `test/cte/eventosTomador.test.ts`: 6 offline e 1 real (`CTE_EVENTOS_TOMADOR=1`). Contagem: antes 356, depois 363.
 - **Teste real pendente:** emite um CT-e (série 888, homologação) e espera a aprovação do usuário. Fechada com envio simulado.
+- **Teste real (2026-12-17):** CT-e com o titular como tomador autorizado (100). Desacordo 637 (dhEvento antes do dhRecbto): era dado de teste, corrigido (o teste espera 2 s depois do protocolo); novo teste real pendente. Crédito presumido 513 "UF nao atendida pela SVC-RS": no `.ini`, as URLs de evento do SVRS e do SVC-RS são o mesmo host, que trata a chave de MG como SVC; o roteamento segue o ACBr (`CTe_SVRS`). Pendência externa, fechada com envio simulado.
 
 ### Parte 11: CT-e Simplificado (2026-12-17)
 
@@ -104,12 +107,14 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `test/cte/simp.test.ts` (13) e `test/cte/simpAutorizar.test.ts` (7 offline + 1 real, `CTE_SIMP_EMITIR=1`).
 - Contagem: antes 363 (329 passam, 34 pulados); depois 384 (349 passam, 35 pulados, 0 falhas). `typecheck` limpo.
 - **Teste real pendente:** espera a aprovação do usuário (uma execução, homologação, série 888): `CTE_SIMP_EMITIR=1 node --env-file=.env --test --test-name-pattern=real test/cte/simpAutorizar.test.ts`, com `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN` e, opcional, `CTE_SIMP_NFE` (sem ela, a NF-e do `det` é fictícia e a SEFAZ pode rejeitar). Fechada com envio simulado.
+- **Teste real (2026-12-17):** 867 "Obrigatoria as informacoes do responsavel tecnico": `cteSimpReal` não tinha `infRespTec`; corrigido (dado fictício, igual ao de `referenciaSimp`). Novo teste real pendente.
 
 ### Parte 12: distribuição DF-e e consulta de cadastro (2026-12-17)
 
 - `src/comum/distribuicao.ts` (`PedidoDistDFeInt`, `gerarDistDFeInt`, `DocZip`, `CabecalhoDist`, `lerRetDistDFeInt`), sem nome de documento. `src/nfe/distribuicao.ts` passou a usá-lo, com a mesma API e o mesmo XML (`test/nfe/distribuicao.test.ts` verde sem edição).
 - `src/cte/distribuicao.ts` (`distribuicaoDFe`, `gerarDistribuicaoCTe`, `lerDistribuicaoCTe`, tipos `PedidoDistribuicaoCTe`, `DistribuicaoCTe`, `DocumentoCTe`, `ResumoCTe`) e `src/cte/cadastro.ts` (`consultarCadastro`, `gerarConsCad`, `lerCadastro`, `PedidoCadastro`, `Cadastro`, `InfCad`). Exportados em `acbrjs/cte` e em `acbrjs/cteos`.
 - `test/cte/distribuicao.test.ts` (3 offline e 1 real, `CTE_DISTRIBUICAO=1`) e `test/cte/cadastro.test.ts` (4 offline e 1 real, `CTE_CADASTRO=1`). Contagem: antes 384 (349 passam, 35 pulados); depois 394 (357 passam, 37 pulados, 0 falhas). `typecheck` limpo.
+- **Testes reais (2026-12-17):** distribuição 137 (nenhum documento); cadastro 111. Ambos OK.
 - **Testes reais pendentes** (homologação, uma execução cada; a distribuição repetida em menos de 1 h dá 656): `CTE_DISTRIBUICAO=1 node --env-file=.env --test --test-name-pattern=real test/cte/distribuicao.test.ts` e `CTE_CADASTRO=1 node --env-file=.env --test --test-name-pattern=real test/cte/cadastro.test.ts`, com `CTE_PFX`, `CTE_PFX_SENHA` e `CTE_UF`. Fechadas com envio simulado. Na homologação, a rejeição de `versao` do cadastro é a que importa registrar.
 
 ## Desvios
