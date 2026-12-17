@@ -1,6 +1,8 @@
 // Dados do CT-e modelo 57 compartilhados pelos testes de test/cte/.
 import { readFileSync } from 'node:fs';
+import { codigoDaUF, type UF } from '../../src/comum/util.ts';
 import type { CTe, EnderecoPais } from '../../src/cte/model.ts';
+import { titular } from '../apoio.ts';
 export { validar } from '../apoio.ts';
 
 const dir = new URL('./', import.meta.url);
@@ -136,6 +138,54 @@ export const referencia = (): CTe => ({
   autXML: [{ CNPJ: '99999999999999' }, { CNPJ: '88888888888888' }],
   infRespTec: { CNPJ: '12345678900001', xContato: 'xContatoRespTec', email: 'emailRespTec@mail.com', fone: '45455454' },
 });
+
+/**
+ * CT-e modelo 57 real de homologação, série 888, `nCT` do relógio (+ `deslocamento`). Emitente: o titular do certificado.
+ * Cadastro: CTE_UF (padrão MG), CTE_IE, CTE_CMUN, CTE_XMUN, sem recuo para as variáveis de outro documento.
+ */
+export function cteReal(cert: { certPEM: string }, deslocamento = 0): CTe {
+  const e = process.env;
+  const uf = (e.CTE_UF ?? 'MG') as UF;
+  const mun = { cMun: e.CTE_CMUN!, xMun: e.CTE_XMUN!, UF: uf };
+  const nome = 'CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL';
+  const parte = { CPF: '11144477735', xNome: nome, ender: { xLgr: 'RUA TESTE', nro: '2', xBairro: 'CENTRO', ...mun } };
+  return {
+    ide: {
+      cUF: codigoDaUF(uf), CFOP: '5353', natOp: 'PRESTACAO DE SERVICO DE TRANSPORTE',
+      serie: 888, nCT: ((Math.floor(Date.now() / 1000) + deslocamento) % 999_999_999) + 1, dhEmi: new Date(),
+      tpImp: '1', tpEmis: '1', tpAmb: '2', tpCTe: '0', procEmi: '0', verProc: 'acbrjs 0.1',
+      cMunEnv: mun.cMun, xMunEnv: mun.xMun, UFEnv: uf, modal: '01', tpServ: '0',
+      cMunIni: mun.cMun, xMunIni: mun.xMun, UFIni: uf, cMunFim: mun.cMun, xMunFim: mun.xMun, UFFim: uf,
+      retira: '1', indIEToma: '9', toma: { toma: '0' },
+    },
+    emit: {
+      CNPJ: titular(cert).cnpj, IE: e.CTE_IE!, xNome: nome,
+      enderEmit: { xLgr: 'RUA TESTE', nro: '1', xBairro: 'CENTRO', ...mun },
+      CRT: '3',
+    },
+    rem: parte,
+    dest: { ...parte, ender: { ...parte.ender, nro: '3' } },
+    vPrest: { vTPrest: 100, vRec: 100, Comp: [{ xNome: 'FRETE', vComp: 100 }] },
+    imp: {
+      ICMS: { tipo: 'ICMS45', CST: '40' },
+      // MG exige IBS/CBS em homologação (rejeição 310). Alíquotas de teste de 2026: CBS 0,9% e IBS UF 0,1%.
+      IBSCBS: {
+        CST: '000', cClassTrib: '000001',
+        gIBSCBS: {
+          vBC: 100, gIBSUF: { pIBSUF: 0.1, vIBSUF: 0.1 }, gIBSMun: { pIBSMun: 0, vIBSMun: 0 }, vIBS: 0.1,
+          gCBS: { pCBS: 0.9, vCBS: 0.9 },
+        },
+      },
+      vTotDFe: 100,
+    },
+    infCTeNorm: {
+      infCarga: { vCarga: 100, proPred: 'CARGA DE TESTE', infQ: [{ cUnid: '01', tpMed: 'PESO BRUTO', qCarga: 10 }] },
+      // Documento "outros", para a SEFAZ não procurar a NF-e.
+      infDoc: { infOutros: [{ tpDoc: '99', descOutros: 'DOCUMENTO DE TESTE' }] },
+      infModal: { rodo: { RNTRC: 'ISENTO' } },
+    },
+  };
+}
 
 /** O trecho `<infModal …>…</infModal>` do XML. */
 export const infModalDe = (xml: string): string => xml.match(/<infModal[^>]*>.*<\/infModal>/)![0];

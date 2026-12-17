@@ -11,7 +11,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 03 | Gerador: cabeçalho | pronta | 2026-12-16 |
 | 04 | Gerador: carga | pronta | 2026-12-16 |
 | 05 | Gerador: modais | pronta | 2026-12-16 |
-| 06 | Autorizar | — | |
+| 06 | Autorizar | pronta, testes reais pendentes | 2026-12-16 |
 | 07 | Contingência | — | |
 | 08 | Eventos de entrega | — | |
 | 09 | Eventos do emitente | — | |
@@ -65,6 +65,14 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `test/cte/gerarModais.test.ts`: 8 testes (5 `infModal` iguais aos `XMLModal*` do ACBr, XSD de cada modal, natCarga/dPrevAereo, infDoc do aquav, trafMut, vTar, seg sem CNPJ, modal x `ide.modal`). O modelo da 02 manda: `balsa` é `{ xBalsa }[]`, `qTotProd` é `number` e `infDoc` do aquav é união (`infNF` ou `infNFe`).
 - Contagem: antes 308 (282 passam, 26 pulados); depois 316 (290 passam, 26 pulados, 0 falhas). `typecheck` limpo.
 
+### Parte 06: autorizar (2026-12-16)
+
+- `src/cte/autorizar.ts` (`autorizar`, `gerarAssinado`, `lerRetorno`, `ConfigEnvio`, `Autorizacao`, declarados de novo: `src/cte/` não importa do OS) e `src/cte/avisos.ts` (`verificar`). Seção `CTe_*`, `CTeRecepcaoSinc`, `CTeRecepcaoSincV4`/`cteRecepcao`; `tpEmis` 7/8 vai ao SVC. `autorizar(string)` recusa, antes de enviar, o que não começa por `<CTe ` ou cuja chave não é de modelo 57; o texto vai como veio. `acbrjs/cte` exporta os cinco nomes e os dois tipos.
+- `src/servidor.ts`: `/cte/status`, `/cte/autorizar`, `/cte/consultar`, `/cte/cancelar` num mapa à parte, com `CTE_PRODUCAO`; consulta e cancelamento recusam chave de modelo ≠ 57. O tpAmb de `cte` em string sai do XML (vale também para o OS).
+- `test/cte/apoio.ts`: `cteReal`. `test/cte/autorizar.test.ts` (9 offline + 2 reais) e `test/cte/servidor.test.ts` (4).
+- Contagem: antes 316 (290 passam, 26 pulados); depois 331 (303 passam, 28 pulados, 0 falhas). `typecheck` limpo.
+- **Pendente (aprovação do usuário):** status real e emissão real em homologação (série 888), escritos e não executados. Comandos na seção de testes reais do relatório da parte; variáveis `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN`, `CTE_EMITIR`. Rejeição de credenciamento do CNPJ para o modelo 57 ainda desconhecida.
+
 ## Desvios
 
 | Ponto | Desvio | Parte |
@@ -92,6 +100,8 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | `aquav/detCont/infDoc` | O ACBr gera `infNF` e `infNFe` juntos; o XSD é *choice*. Os dois juntos lançam `ErroDFe` (um `detCont` por lista) | 05 |
 | `ferrov/trafMut` | `vFrete` é obrigatório no XSD. O ACBr ignora `trafMut` com `tpTraf` ≠ 1; aqui lança `ErroDFe` (e `tpTraf` 1 sem `trafMut` também) | 05 |
 | `multimodal/seg` | `nApol` e `nAver` são obrigatórios no XSD; sem `CNPJ` de `infSeg` sai `<CNPJ/>` (o XSD o exige, `TCnpjOpc` aceita vazio) | 05 |
+| `verificar` do 57 | Confere CNPJ/CPF de emit, toma4, rem, exped, receb, dest, `autXML`, `infRespTec`; `cMun` (pula `UF: 'EX'`); chaves de `infNFe`, `infDCe`, `docAnt/idDocAntEle`, `infCteSub`, `infCteComp`, `gPagAntecipado`. `indGlobalizado` `1` avisa a NT 2026.004. Não confere IE | 06 |
+| Servidor, `tpAmb` de `cte` em string | O tpAmb sai do XML (`lerTag`), nas rotas do 57 e do OS; antes, string virava produção bloqueada | 06 |
 | `infModal` | Mais de uma chave de modal no objeto lança `ErroDFe` (corrige o `Object.keys(m)[0]` da parte 04) | 05 |
 
 ## Pendências

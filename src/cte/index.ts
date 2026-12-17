@@ -1,5 +1,7 @@
 // Família CT-e: entrada `acbrjs/cte`: tipos do modelo 57 e serviços da família. O CT-e OS está em `acbrjs/cteos`.
 export { adicionarQRCode, chaveDoXML } from './qrcode.ts';
+export { autorizar, gerarAssinado, lerRetorno, type Autorizacao, type ConfigEnvio } from './autorizar.ts';
+export { verificar } from './avisos.ts';
 export { consultar, type Consulta } from './consultar.ts';
 export { cancelar, type Cancelamento, type PedidoCancelamento } from './cancelar.ts';
 export { cartaCorrecao, gerarEventoCCe, type Correcao, type PedidoCCe } from './cce.ts';

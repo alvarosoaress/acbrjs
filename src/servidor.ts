@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import { autorizar, cancelar, consultar, gerarDACTE, statusServico, type PedidoCancelamento } from './cte/os/index.ts';
-import { ErroDFe, lerCertificado, type Certificado, type TipoErro } from './index.ts';
+import * as cte57 from './cte/index.ts';
+import { ErroDFe, lerCertificado, lerTag, type Certificado, type TipoErro } from './index.ts';
 
 const LIMITE_BYTES = 1024 * 1024;
 const HTTP: Record<TipoErro, number> = { certificado: 400, validacao: 422, tempo: 504, conexao: 502, sefaz: 502 };
@@ -15,6 +16,21 @@ function chaveOS(chave: unknown): string {
   }
   return chave as string;
 }
+
+/** As rotas `/cte/*` (modelo 57) recusam chave de outro modelo, como as do OS recusam a que não é 67. */
+function chave57(chave: unknown): string {
+  if (typeof chave === 'string' && /^\d{44}$/.test(chave) && chave.slice(20, 22) !== '57') {
+    throw new ErroDFe('validacao', `A rota /cte/… só aceita chave de modelo 57; esta é de modelo ${chave.slice(20, 22)}`);
+  }
+  return chave as string;
+}
+
+const rotas57: Record<string, (d: Dados, cert: Certificado) => Promise<unknown>> = {
+  '/cte/status': (d, cert) => cte57.statusServico(d.uf, d.tpAmb, cert),
+  '/cte/autorizar': (d, cert) => cte57.autorizar(d.cte, { cert, validarXSD: d.validarXSD, timeoutMs: d.timeoutMs }),
+  '/cte/consultar': (d, cert) => cte57.consultar(chave57(d.chave), d.tpAmb, cert),
+  '/cte/cancelar': (d, cert) => cte57.cancelar({ ...d, chave: chave57(d.chave) } as cte57.PedidoCancelamento, cert, d.timeoutMs),
+};
 
 const rotas: Record<string, (d: Dados, cert: Certificado) => Promise<unknown>> = {
   '/status': (d, cert) => statusServico(d.uf, d.tpAmb, cert),
@@ -49,7 +65,8 @@ export const servidor = createServer(async (req, res) => {
 
   const url = new URL(req.url ?? '/', 'http://local');
   const dacte = req.method === 'POST' && url.pathname === '/dacte';
-  const rota = req.method === 'POST' ? rotas[url.pathname] : undefined;
+  const rota = req.method === 'POST' ? rotas[url.pathname] ?? rotas57[url.pathname] : undefined;
+  const modelo57 = url.pathname in rotas57;
   if (!rota && !dacte) return responder(404, { erro: `Rota não encontrada: ${req.method} ${req.url}` });
   try {
     const { certificado, senha, ...dados } = await lerCorpo(req);
@@ -68,9 +85,11 @@ export const servidor = createServer(async (req, res) => {
       throw new ErroDFe('validacao', 'Informe certificado (PFX em base64) e senha');
     }
     // Qualquer tpAmb diferente de '2' é tratado como produção, inclusive ausente ou número.
-    const tpAmb = String(dados.tpAmb ?? dados.cte?.ide?.tpAmb);
-    if (tpAmb !== '2' && process.env.CTEOS_PRODUCAO !== '1') {
-      throw new ErroDFe('validacao', `Produção bloqueada (tpAmb ${tpAmb}): defina CTEOS_PRODUCAO=1 no servidor`);
+    // Com o XML assinado em `cte`, o tpAmb sai dele.
+    const tpAmb = String(dados.tpAmb ?? (typeof dados.cte === 'string' ? lerTag(dados.cte, 'tpAmb') : dados.cte?.ide?.tpAmb));
+    const trava = modelo57 ? 'CTE_PRODUCAO' : 'CTEOS_PRODUCAO';
+    if (tpAmb !== '2' && process.env[trava] !== '1') {
+      throw new ErroDFe('validacao', `Produção bloqueada (tpAmb ${tpAmb}): defina ${trava}=1 no servidor`);
     }
     responder(200, await rota!(dados, lerCertificado(Buffer.from(certificado, 'base64'), senha)));
   } catch (e) {
