@@ -1,4 +1,4 @@
-// infModal do CT-e modelo 57: o XML do modal dentro de `<infModal versaoModal="4.00">`. 
+// infModal do CT-e modelo 57: o XML do modal dentro de `<infModal versaoModal="4.00">`.
 import type { InfModal, Ide, Rodo, Aereo, Aquav, Ferrov, Duto, Multimodal } from './model.ts';
 import { grupo, tag } from '../comum/xml.ts';
 import { ErroDFe } from '../comum/erros.ts';

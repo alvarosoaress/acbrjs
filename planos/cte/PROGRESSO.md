@@ -72,7 +72,6 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | `Compl` do 57 | O 00 lista `Compl` entre os tipos comuns de `tipos.ts`. Na parte 01 ele ficou em `src/cte/os/model.ts` (só `ObsCampo` subiu). Na 02, `ComplCTe` é um tipo próprio em `src/cte/model.ts` (com `fluxo`, `Entrega`, `origCalc`, `destCalc`), sem estender o do OS, porque `src/cte/` não importa de `src/cte/os/` | 01 e 02 |
 | `RetornoEvento` em `acbrjs/cte` | O 00 não prevê exportar esse tipo na entrada; a parte 01 o exporta (`export type { RetornoEvento }`), por ser o retorno de `cancelar`/`cartaCorrecao` | 01 |
 | `Ide.procEmi` | O XSD do 57 aceita `0`, `3` e `4` (o do OS só `0` e `3`); o modelo segue o XSD | 02 |
-
 | `emit` do 57 | O ACBr só gera CNPJ e exige IE; fazemos CNPJ ou CPF e IE opcional (XSD). `gerarEmitCTe` é própria; o `gerarEmit` da família é do OS | 03 |
 | `CEP` do endereço | Opcional (XSD); o ACBr o exige | 03 |
 | `dhCont`/`xJust` | Só com `tpEmis` 2 (`contingencia()`); com outro, `ErroDFe`. O ACBr não confere | 03 |
