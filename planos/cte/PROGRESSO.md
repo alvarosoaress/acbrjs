@@ -14,7 +14,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 06 | Autorizar | pronta | 2026-12-16 |
 | 07 | Contingência | pronta | 2026-12-17 |
 | 08 | Eventos de entrega | pronta (real pendente) | 2026-12-17 |
-| 09 | Eventos do emitente | — | |
+| 09 | Eventos do emitente | pronta (real pendente) | 2026-12-17 |
 | 10 | Eventos do tomador | — | |
 | 11 | Simplificado | — | |
 | 12 | Distribuição e cadastro | — | |
@@ -85,6 +85,12 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `test/cte/entrega.test.ts`: 6 offline e 1 real (`CTE_EVENTOS_ENTREGA=1`).
 - **Teste real pendente:** espera aprovação do usuário (uma execução, homologação, série 888; `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_CHAVE`, `CTE_NPROT`). Fechada com envio simulado.
 
+### Parte 09: eventos do emitente (2026-12-17)
+
+- `schemas/cte/evRegMultimodal`, `evGTV`, `evVincPgto` e `evCancVincPgto` (_v4.00.xsd, cópia do ACBr). `src/cte/eventosEmitente.ts`: `registroMultimodal` (110160), `informacoesGTV` (110170), `vincularPagamento` (110300), `cancelarVinculacaoPagamento` (110301), cada uma com `gerarEvento…`, e os tipos `PedidoRegistroMultimodal`, `InfGTV`, `ParteGTV`, `PedidoGTV`, `PedidoVinculacaoPagamento`, `PedidoCancelamentoVinculacao`. Exportados em `acbrjs/cte`; nada em `acbrjs/cteos`.
+- `test/cte/eventosEmitente.test.ts`: 5 offline e 1 real (`CTE_EVENTOS_EMITENTE=1`).
+- **Teste real pendente:** espera aprovação do usuário (uma execução, homologação, série 888; `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_CHAVE`, `CTE_NPROT`). Esperado: multimodal (CT-e que não é modal 06) e GTV recusados, o que vira pendência, não falha. Fechada com envio simulado.
+
 ## Desvios
 
 | Ponto | Desvio | Parte |
@@ -121,8 +127,12 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | Entrega: fuso das datas | `ufEntrega` (padrão: UF da chave) escolhe o fuso de `dhEntrega`, `dhHashEntrega` etc.; o ACBr usa a UF do `detEvento`, que a demo não preenche | 08 |
 | `xJustMotivo` do insucesso | Limite do XSD (15 a 256), não o 25 a 250 do ACBr; só sai com `tpMotivo` 4 | 08 |
 | `hashTentativaEntrega`/`dhHashTentativaEntrega` | Saem em par; um sem o outro lança `ErroDFe` (o ACBr não confere) | 08 |
+| `RNTRC` da GTV e `nDoc` do multimodal | Valem o XSD: `RNTRC` 8 dígitos ou `ISENTO` (o ACBr aceita 6 a 8); `nDoc` 1 a 44 dígitos (o ACBr diz 43) | 09 |
+| Eventos 110160, 110170, 110300 e 110301 só no 57 | O XSD não distingue o modelo e o ACBr não confere; o MOC do OS não está no repositório | 09 |
 
 ## Pendências
 
+- Parte 09: o teste real dos eventos do emitente (`CTE_EVENTOS_EMITENTE=1`) espera a aprovação do usuário.
+- Confirmar no MOC do CT-e OS os eventos 110170 (GTV, talvez no transporte de valores, `tpServ` 7) e 110300 (vinculação de pagamento).
 - Parte 08: o teste real dos eventos de entrega (`CTE_EVENTOS_ENTREGA=1`) espera a aprovação do usuário.
 - Parte 07: os 3 testes reais de contingência (offline, SVC-SP, EPEC) esperam a aprovação do usuário; ver a seção da parte 07.

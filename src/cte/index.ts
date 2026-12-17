@@ -16,4 +16,9 @@ export {
   gerarEventoComprovanteEntrega, gerarEventoCancelamentoComprovante, gerarEventoInsucessoEntrega, gerarEventoCancelamentoInsucesso,
   type PedidoComprovanteEntrega, type PedidoCancelamentoComprovante, type PedidoInsucessoEntrega, type PedidoCancelamentoInsucesso,
 } from './entrega.ts';
+export {
+  registroMultimodal, informacoesGTV, vincularPagamento, cancelarVinculacaoPagamento,
+  gerarEventoRegistroMultimodal, gerarEventoGTV, gerarEventoVinculacaoPagamento, gerarEventoCancelamentoVinculacao,
+  type PedidoRegistroMultimodal, type PedidoGTV, type PedidoVinculacaoPagamento, type PedidoCancelamentoVinculacao, type InfGTV, type ParteGTV,
+} from './eventosEmitente.ts';
 export type * from './model.ts';
