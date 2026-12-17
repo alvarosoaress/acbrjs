@@ -161,9 +161,9 @@ Base: `gerarEvento`/`enviarEvento` de `src/cte/evento.ts`. Hoje o `CNPJ` do even
 | 110170 | Informações da GTV | `evGTV` | emitente | 09 |
 | 110300 / 110301 | Vinculação de pagamento / cancelamento | `evVincPgto` / `evCancVincPgto` | emitente | 09 |
 | 610110 / 610111 | Prestação em desacordo / cancelamento | `evPrestDesacordo` / `evCancPrestDesacordo` | **tomador** | 10 |
-| 211110 / 211111 | Apropriação de crédito presumido / estorno | `evApropriaCredPres` / `evEstornoApropCredPres` | **tomador/adquirente** (conferir no MOC) | 10 |
+| 211110 / 211111 | Apropriação de crédito presumido / estorno | `evApropriaCredPres` / `evEstornoApropCredPres` | **tomador/adquirente** (como o ACBr; MOC não conferido) | 10 |
 
-Roteamento do ACBr (`ACBrCTeWebServices.pas:3097-3123`): UF da chave para a maioria; `RecepcaoEventoAN` para os da lista; crédito presumido para `CTe_SVRS`. Cada parte confere o roteamento do seu evento e se o MOC o aceita para o modelo 67 (se sim, `acbrjs/cteos` também o exporta).
+Roteamento do ACBr (`ACBrCTeWebServices.pas:3097-3123`): os eventos da lista em `:3111-3117` (inclui os de entrega, multimodal, GTV, vinculação e desacordo) vão à UF da chave; o que não está nela (EPEC) vai a `RecepcaoEventoAN`; crédito presumido vai a `CTe_SVRS` (parâmetro `destino` de `enviarEvento`, parte 10). O XSD não distingue modelo: os eventos novos ficam só em `acbrjs/cte`; distribuição e cadastro também são reexportados em `acbrjs/cteos`.
 
 ## Partes
 
@@ -181,7 +181,7 @@ Roteamento do ACBr (`ACBrCTeWebServices.pas:3097-3123`): UF da chave para a maio
 | 10 | `10-eventos-tomador.md` | prestação em desacordo, crédito presumido, com os cancelamentos/estornos | 08 |
 | 11 | `11-simplificado.md` | `<CTeSimp>`: gerador, XSD, `autorizarSimp`, `cteSimpProc` | 05, 06 |
 | 12 | `12-distribuicao-cadastro.md` | distribuição DF-e (NSU, chave) e consulta de cadastro | 01 |
-| 13 | `13-dacte-retrato.md` | DACTE A4 do 57 com modal rodoviário, documentos originários em várias páginas, contingência e EPEC; `dacteBase.ts`; rota `POST /cte/dacte` | 01 |
+| 13 | `13-dacte-retrato.md` | DACTE A4 do 57 com modal rodoviário (só fracionado: o XSD 4.00 não tem lotação), documentos originários em várias páginas, contingência e EPEC; `dacteBase.ts`; rota `POST /cte/dacte` | 01 |
 | 14 | `14-dacte-modais.md` | DACTE dos outros modais, perigosos, veículos novos, complementar, substituto, Simplificado | 13 aprovada, 11 |
 | 15 | `15-dacte-a5-evento.md` | DACTE A5 (também em `/cte/dacte`); PDF de evento (57 e 67) | 14 aprovada, 10 |
 | 16 | `16-acabamento.md` | documentação, `CHANGELOG` (3.0.0 com `### Quebras`), skill `/atualizar-acbr`, build | todas |
@@ -236,14 +236,14 @@ Base: `<acbr>\Fontes\ACBrDFe\ACBrCTe\`. Linhas levantadas em 2026-12-16; se o AC
 
 | O quê | Onde |
 |---|---|
-| Writer (raiz, ramo do 57 em `Gerar_InfCte`) | `Base\ACBrCTe.XmlWriter.pas:447-560`, raiz `:4598-4660` |
+| Writer (raiz, ramo do 57 em `Gerar_InfCte`) | `Base\ACBrCTe.XmlWriter.pas:520-560` (`Gerar_InfCte` inteiro em `:447-560`), raiz `:4598-4660` |
 | ide, toma3/toma4, compl, fluxo, Entrega | `:562-789`, `:1064-1124`, `:800-974`, `:1197-1337` |
 | emit, rem/exped/receb/dest | `:976-1020`, `:2726-2906` |
 | vPrest, imp, ICMS, ICMSUFFim | `:1388-1435`, `:1437-1654`, `:1656-1691` |
 | infCTeNorm, infCarga, infDoc, docAnt | `:1729-1837`, `:3084-3135`, `:1933-2295`, `:2297-2448` |
 | veicNovos, infGlobalizado/infServVinc, cobr, infCteSub, infCteComp | `:2511`, `:2545-2590`, `:4266-4332`, `:4334-4384`, `:2673-2700` |
 | Modais | infModal `:3273`; rodo `:3311-3595`; aéreo `:3687-3770`; aquav `:3772-3990`; ferrov `:3992-4193`; duto `:4195-4225`; multimodal `:4227-4264` |
-| Simplificado | ramo `:498-519`; `Gerar_InfModalSimp :3295`; ide `:677-690, 725`; compl `:884`; toma `:1347`; det `:2176` |
+| Simplificado | ramo `:498-519`; `Gerar_InfModalSimp :3295`; ide `:677-690, 725`; compl `:884`; toma `:1347`; det `:3137-3215` (`chNFe` em `:2176`) |
 | autXML, infRespTec, gIBSCBS/gTribSN | `:4485-4531`, `:4552-4589` |
 | IBS/CBS do CT-e | `..\ACBrDFe.RTC.XmlWriter.pas:329, 378, 413-430, 588` |
 | Modelo e conversões | `Base\ACBrCTe.Classes.pas`, `Base\ACBrCTe.Conversao.pas` (tpCTe `:125-129`, eventos `:499-511`, `versaoModal :895`) |
@@ -280,7 +280,7 @@ Base: `<acbr>\Fontes\ACBrDFe\ACBrCTe\`. Linhas levantadas em 2026-12-16; se o AC
 ## Riscos
 
 - **Credenciamento:** não se sabe se o CNPJ do certificado de testes emite modelo 57 em MG homologação. A parte 06 revela; se vier rejeição de credenciamento, pare e pergunte.
-- **Consulta de cadastro:** o `.ini` só tem `CTeConsultaCadastro_3.00`, com URL em 11 seções. Confira se `urlServico` segue o `Usar=` quando a chave existe vazia.
+- **Consulta de cadastro:** o `.ini` só tem `CTeConsultaCadastro_3.00`. Conferido em 2026-12-16: `urlServico` segue o `Usar=` quando a chave existe vazia, e as 27 UFs resolvem nos dois ambientes.
 - **EPEC:** o XSD marca o `tpEmis` 4 como "em desativação". Porta-se igual; a SEFAZ pode recusar.
 - **Eventos do tomador:** o teste real precisa de um CT-e em que o titular do certificado seja o tomador (autorizado; ver Critério de pronto). A SEFAZ pode recusar evento do tomador quando o tomador é o próprio emitente; nesse caso vale a regra da falha externa.
 - **Separação:** as camadas de cliente que importam o OS de `acbrjs` quebram na 3.0.0. O `CHANGELOG` precisa do passo a passo em `### Quebras`.
@@ -291,6 +291,18 @@ Base: `<acbr>\Fontes\ACBrDFe\ACBrCTe\`. Linhas levantadas em 2026-12-16; se o AC
 - Consultar a distribuição ou o cadastro em produção.
 - Editar à mão os XSD ou o `.ini` copiados.
 - Publicar no npm antes da parte 16.
+
+## Foco de revisão
+
+Entradas que o desenho implica mas que nenhum contrato do ACBr exercita. Cada uma tem um teste na parte dona:
+
+| Entrada | Comportamento esperado | Parte |
+|---|---|---|
+| Chave de outro modelo (67 em `acbrjs/cte` ou na rota `/cte/*`, 57 nas do OS) | `ErroDFe('validacao')` antes de qualquer envio | 01 (rotas do OS), 06 (rotas do 57) |
+| XML assinado reenviado depois de `tempo`/`conexao` (`autorizar(string)`) | Mesma chave e mesmo `cCT`; nada é regerado | 06 |
+| Tomador estrangeiro em `toma4` (`UF: 'EX'`, `cPais` ≠ 1058, sem CNPJ) | `CNPJ` 00000000000000, como o ACBr, e o XML passa no XSD | 03 |
+| Valor zero em campo obrigatório (`vTPrest`, `vRec` 0 num complementar) | Sai `0.00`; não some | 03 |
+| Muitos documentos originários (mais de 10 `infNFe`, mais de 58 linhas) | XML na ordem do XSD; DACTE com páginas de continuação | 04, 13 |
 
 ## Deixado para quem executa
 
