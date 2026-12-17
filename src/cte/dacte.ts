@@ -1,5 +1,5 @@
 /**
- * DACTE do CT-e modelo 57 (A4 retrato) a partir do XML (`cteProc` ou `CTe` sem protocolo).
+ * DACTE do CT-e modelo 57 (A4 retrato) a partir do XML (`cteProc`, `cteSimpProc`, `CTe` ou `CTeSimp` sem protocolo).
  *
  * Porte do TfrmDACTeRLRetrato do ACBr. Aqui o XML vira um modelo já formatado; o desenho fica em
  * dacteLayout.ts e as bandas comuns com o OS em dacteBase.ts.
@@ -32,13 +32,14 @@ export interface OpcoesDACTE {
 
 function lerXml(xml: string) {
   const raiz = lerRaiz(xml, 'XML do CT-e inválido');
-  if (raiz.CTeSimp || raiz.cteSimpProc) throw new ErroDFe('validacao', 'O DACTE do CT-e Simplificado entra na parte 14 do plano');
-  const proc = raiz.cteProc ?? null;
-  const cte = proc?.CTe ?? raiz.CTe;
+  const proc = raiz.cteProc ?? raiz.cteSimpProc ?? null;
+  const cte = proc?.CTe ?? proc?.CTeSimp ?? raiz.CTe ?? raiz.CTeSimp;
   const inf = cte?.infCte;
   if (!inf || texto(inf.ide?.mod) !== '57') throw new ErroDFe('validacao', 'O XML não é de um CT-e modelo 57');
   const tpCTe = texto(inf.ide?.tpCTe);
-  if (!['0', '1', '3'].includes(tpCTe)) throw new ErroDFe('validacao', `DACTE só do CT-e normal, complementar ou substituto; o XML tem tpCTe ${tpCTe}`);
+  if (!['0', '1', '3', '5', '6'].includes(tpCTe)) {
+    throw new ErroDFe('validacao', `DACTE só do CT-e normal, complementar, substituto ou Simplificado; o XML tem tpCTe ${tpCTe}`);
+  }
   return { inf, supl: cte.infCTeSupl ?? {}, prot: proc?.protCTe?.infProt ?? {} };
 }
 
@@ -77,16 +78,18 @@ function participante(inf: No, grupo: 'rem' | 'exped' | 'receb' | 'dest') {
   };
 }
 
-/** O `toma4`, senão a parte que o `toma3` aponta (rem, exped, receb, dest). */
+/** O `toma` do Simplificado; senão o `toma4`, ou a parte que o `toma3` aponta (rem, exped, receb, dest). */
 function tomador(inf: No) {
   const toma4 = inf.ide?.toma4;
-  const [p, e] = texto(toma4?.xNome)
-    ? [toma4, toma4.enderToma ?? {}]
-    : (() => {
-      const grupo = (['rem', 'exped', 'receb', 'dest'] as const)[inteiro(inf.ide?.toma3?.toma)] ?? 'rem';
-      const parte = inf[grupo] ?? {};
-      return [parte, parte[ENDERECOS[grupo]!] ?? {}];
-    })();
+  const [p, e] = inf.toma
+    ? [inf.toma, inf.toma.enderToma ?? {}]
+    : texto(toma4?.xNome)
+      ? [toma4, toma4.enderToma ?? {}]
+      : (() => {
+        const grupo = (['rem', 'exped', 'receb', 'dest'] as const)[inteiro(inf.ide?.toma3?.toma)] ?? 'rem';
+        const parte = inf[grupo] ?? {};
+        return [parte, parte[ENDERECOS[grupo]!] ?? {}];
+      })();
   return {
     nome: texto(p.xNome),
     endereco: `${texto(e.xLgr)}, ${texto(e.nro)} - ${texto(e.xCpl)} - ${texto(e.xBairro)}`,
@@ -119,7 +122,7 @@ function carga(infCarga: No) {
 interface Documento { tipo: string; documento: string; numero: string }
 
 // Itens do ACBr: a lista dos documentos originários, na ordem em que ele os varre.
-function documentosOriginarios(inf: No) {
+function documentosOriginarios(inf: No, simplificado: boolean) {
   const norm = inf.infCTeNorm ?? {};
   const infDoc = norm.infDoc ?? {};
   const remetente = cnpjCpf(inf.rem?.CNPJ ?? inf.rem?.CPF);
@@ -130,7 +133,9 @@ function documentosOriginarios(inf: No) {
 
   for (const nf of comoArray(infDoc.infNF)) fixo({ tipo: 'NF', documento: remetente, numero: `${texto(nf.serie)}-${texto(nf.nDoc)}` });
   for (const d of comoArray(infDoc.infDCe)) comChave('DC-E', d.chave);
-  for (const d of comoArray(infDoc.infNFe)) comChave('NF-E', d.chave);
+  // No Simplificado as NF-e vêm dos `det`; o resto do infCTeNorm não existe.
+  if (simplificado) for (const det of comoArray(inf.det)) for (const d of comoArray(det.infNFe)) comChave('NF-E', d.chNFe);
+  else for (const d of comoArray(infDoc.infNFe)) comChave('NF-E', d.chave);
   for (const o of comoArray(infDoc.infOutros)) {
     const nDoc = texto(o.nDoc);
     const desc = texto(o.descOutros).trim();
@@ -159,7 +164,10 @@ function documentosOriginarios(inf: No) {
 
   // Título das colunas: a última regra que casa vence, como no ACBr.
   let titulos = { cnpj: 'CNPJ/CPF EMITENTE', serie: 'SÉRIE/NRO. DOCUMENTO' };
-  if (comoArray(infDoc.infNFe).length || comoArray(norm.docAnt?.emiDocAnt).length || comoArray(infDoc.infDCe).length) {
+  const det0 = comoArray(inf.det)[0];
+  if (simplificado) {
+    if (det0?.infNFe || det0?.infDocAnt) titulos = { cnpj: 'CHAVE DA NF-e', serie: '' };
+  } else if (comoArray(infDoc.infNFe).length || comoArray(norm.docAnt?.emiDocAnt).length || comoArray(infDoc.infDCe).length) {
     titulos = { cnpj: 'CHAVE DO DF-e', serie: '' };
   }
   if (comoArray(infDoc.infOutros).length) titulos = { cnpj: 'CNPJ/CPF EMITENTE', serie: '' };
@@ -188,6 +196,78 @@ function documentosOriginarios(inf: No) {
   return { titulos, paginas };
 }
 
+/* ------------------ modais, perigosos, veículos, tipos ------------------ */
+
+const NAVEGACAO: Record<string, string> = { 0: 'INTERIOR', 1: 'CABOTAGEM' };
+const DIRECAO: Record<string, string> = { N: 'NORTE', L: 'LESTE', S: 'SUL', O: 'OESTE' };
+const UNIDADE_PERIGOSO: Record<string, string> = { 1: 'KG', 2: 'KG G', 3: 'LITROS', 4: 'TI', 5: 'UNIDADES' };
+const TITULO_SUBSTITUIDO = `${'NÚMERO'.padEnd(24)}CHAVE  CT-E  SUBSTITUÍDO`;
+// FloatToStr do Delphi com vírgula (veículos novos): sem milhar e sem casas fixas.
+const floatToStr = (v: No) => String(numero(v)).replace('.', ',');
+
+// rlb_12_ModAereo. IdT e xLAgEmi (conta corrente, loja do agente) não existem no 4.00: em branco.
+function modalAereo(inf: No) {
+  const aereo = inf.infCTeNorm?.infModal?.aereo ?? {};
+  const tarifa = aereo.tarifa ?? {};
+  return {
+    awb: texto(aereo.nOCA),
+    minuta: String(inteiro(aereo.nMinu)).padStart(10, '0'),
+    classe: texto(tarifa.CL),
+    codigo: texto(tarifa.cTar),
+    valorTarifa: valor(tarifa.vTar),
+    contaCorrente: '',
+    lojaAgente: '',
+    retira: texto(inf.ide?.retira) === '0' ? 'SIM' : 'NÃO',
+    dadosRetira: texto(inf.ide?.xDetRetira),
+    caracServico: texto(inf.compl?.xCaracSer),
+    caracTransporte: texto(inf.compl?.xCaracAd),
+  };
+}
+
+// rlb_13_ModAquaviario. prtEmb e prtDest não existem no 4.00: em branco.
+function modalAquaviario(inf: No) {
+  const aquav = inf.infCTeNorm?.infModal?.aquav ?? {};
+  return {
+    baseAfrmm: valor(aquav.vPrest),
+    valorAfrmm: valor(aquav.vAFRMM),
+    portoEmbarque: '',
+    portoDestino: '',
+    navio: texto(aquav.xNavio),
+    tipoNavegacao: NAVEGACAO[texto(aquav.tpNav)] ?? '',
+    direcao: DIRECAO[texto(aquav.direc)] ?? '',
+    balsas: comoArray(aquav.balsa).map((b) => texto(b.xBalsa)).join('/'),
+  };
+}
+
+/** Os perigosos do 4.00 só existem em `aereo/peri`: nome, classe e grupo não estão no XSD. */
+const perigosos = (inf: No) => comoArray(inf.infCTeNorm?.infModal?.aereo?.peri).map((p) => ({
+  onu: texto(p.nONU),
+  nome: '',
+  classe: '',
+  grupo: '',
+  quantidade: `${texto(p.infTotAP?.qTotProd)} ${UNIDADE_PERIGOSO[texto(p.infTotAP?.uniAP)] ?? ''}`.trim(),
+}));
+
+const veiculosNovos = (inf: No) => comoArray(inf.infCTeNorm?.veicNovos).map((v) => ({
+  chassi: texto(v.chassi),
+  cor: `${texto(v.cCor)} - ${texto(v.xCor)}`,
+  modelo: texto(v.cMod),
+  valorUnitario: floatToStr(v.vUnit),
+  frete: floatToStr(v.vFrete),
+}));
+
+/** rlb_05_Complemento: índices pares à esquerda, como vieram (sem máscara). */
+function complementados(inf: No) {
+  const chaves = comoArray(inf.infCteComp).map((c) => texto(c.chCTe));
+  return { coluna1: chaves.filter((_, i) => i % 2 === 0), coluna2: chaves.filter((_, i) => i % 2 === 1) };
+}
+
+/** rlb_Cte_Anulado_Substituido. `refCteAnu` não existe no 4.00: sem a linha da anulação. */
+function substituido(inf: No) {
+  const chave = soNumeros(inf.infCTeNorm?.infCteSub?.chCte);
+  return { titulo: TITULO_SUBSTITUIDO, linha: chave.slice(25, 34).padEnd(17) + formatarChave(chave) };
+}
+
 /** Chave de contingência no lugar do protocolo: offline (2, e 5 do ACBr) e EPEC (4) ainda sem autorização. */
 function chaveDeContingencia(xml: string, tpEmis: string, prot: No): string | null {
   if (!['2', '4', '5'].includes(tpEmis) || AUTORIZADO.includes(inteiro(prot.cStat))) return null;
@@ -212,16 +292,21 @@ export function montarDados(xml: string, opcoes: OpcoesDACTE = {}) {
   if (['2', '4', '5'].includes(tpEmis) && !AUTORIZADO.includes(inteiro(prot.cStat))) avisos.push(CONTINGENCIA);
   if (tpEmis === '4' && opcoes.epecEnviado) avisos.push(EPEC_RECEBIDA);
   const globalizado = texto(ide.indGlobalizado) === '1';
-  const comCarga = tpCTe === 0 || tpCTe === 3;
+  const modal = texto(ide.modal);
+  const simplificado = tpCTe === 5 || tpCTe === 6;
+  const comCarga = [0, 3, 5, 6].includes(tpCTe);
+  const componentes = simplificado ? comoArray(inf.det).flatMap((d) => comoArray(d.Comp)).slice(0, 12) : comoArray(vPrest.Comp);
+  const total = simplificado ? { vTPrest: inf.total?.vTPrest, vRec: inf.total?.vTRec } : vPrest;
 
   return {
-    // Canhoto só no normal e no complemento; o do aéreo é outra banda (parte 14).
-    recibo: (tpCTe === 0 || tpCTe === 1) && texto(ide.modal) !== '02'
+    // Canhoto no normal, no complemento e no Simplificado; o do aéreo é o reciboAereo.
+    recibo: [0, 1, 5].includes(tpCTe) && modal !== '02'
       ? { declaracao: DECLARACAO_RECIBO, modelo: 'CT-E', numero: formatarNumero(ide.nCT), serie: String(inteiro(ide.serie)) }
       : null,
+    reciboAereo: modal === '02' && (tpCTe === 0 || tpCTe === 1),
     emitente: { nome: texto(emit.xNome), linhas: linhasEmitente(emit), logo: normalizarLogo(opcoes.logo) },
     ide: {
-      modal: MODAIS[texto(ide.modal)] ?? '',
+      modal: MODAIS[modal] ?? '',
       modelo: texto(ide.mod),
       serie: String(inteiro(ide.serie)),
       numero: formatarNumero(ide.nCT),
@@ -248,20 +333,42 @@ export function montarDados(xml: string, opcoes: OpcoesDACTE = {}) {
     expedidor: participante(inf, 'exped'),
     recebedor: participante(inf, 'receb'),
     tomador: tomador(inf),
-    carga: comCarga ? carga(inf.infCTeNorm?.infCarga) : null,
+    carga: comCarga ? carga(simplificado ? inf.infCarga : inf.infCTeNorm?.infCarga) : null,
     valores: {
-      componentes: comoArray(vPrest.Comp).map((c) => ({ nome: texto(c.xNome), valor: valor(c.vComp) })),
-      totalServico: valor(vPrest.vTPrest),
-      totalReceber: valor(vPrest.vRec),
+      componentes: componentes.map((c) => ({ nome: texto(c.xNome), valor: valor(c.vComp) })),
+      totalServico: valor(total.vTPrest),
+      totalReceber: valor(total.vRec),
       ...icms(inf.imp?.ICMS),
     },
-    documentos: comCarga ? documentosOriginarios(inf) : null,
+    documentos: comCarga ? documentosOriginarios(inf, simplificado) : null,
     observacao: observacao(inf.compl?.xObs, avisos, texto(ide.tpAmb), prot, Boolean(opcoes.cancelado)),
-    // rlb_10 só no CT-e normal do rodoviário; no 4.00 não há lotação (veículos, motorista, vale-pedágio, lacres).
-    modal: tpCTe === 0 && texto(ide.modal) === '01'
+    // rlb_10 só no normal e no Simplificado do rodoviário; no 4.00 não há lotação (veículos, motorista, vale-pedágio, lacres).
+    modal: (tpCTe === 0 || tpCTe === 5) && modal === '01'
       ? {
-        rntrc: texto(inf.infCTeNorm?.infModal?.rodo?.RNTRC),
+        rntrc: texto((simplificado ? inf.infModal : inf.infCTeNorm?.infModal)?.rodo?.RNTRC),
         previsaoEntrega: dataHora(inf.compl?.Entrega?.comData?.dProg, false),
+      }
+      : null,
+    modalAereo: tpCTe === 0 && modal === '02' ? modalAereo(inf) : null,
+    modalAquaviario: tpCTe === 0 && modal === '03' ? modalAquaviario(inf) : null,
+    // Ferroviário, dutoviário e multimodal: o ACBr não imprime banda de modal.
+    fluxo: modal === '02'
+      ? {
+        origem: texto(inf.compl?.fluxo?.xOrig),
+        passagens: comoArray(inf.compl?.fluxo?.pass).map((p) => texto(p.xPass)),
+        destino: texto(inf.compl?.fluxo?.xDest),
+      }
+      : null,
+    perigosos: perigosos(inf),
+    veiculosNovos: veiculosNovos(inf),
+    complementados: tpCTe === 1 ? complementados(inf) : null,
+    substituido: tpCTe === 3 ? substituido(inf) : null,
+    // rlb_03_DadosDACTe_OS no lugar do rlb_03: só a UF de início e de fim.
+    simplificado: simplificado
+      ? {
+        origem: texto(ide.UFIni),
+        destino: texto(ide.UFFim),
+        percurso: comoArray(ide.infPercurso).map((p) => texto(p.UFPer)).join(' - '),
       }
       : null,
     usoExclusivo: usoExclusivo(inf),
@@ -269,7 +376,7 @@ export function montarDados(xml: string, opcoes: OpcoesDACTE = {}) {
   };
 }
 
-/** PDF do DACTE do CT-e modelo 57 (A4 retrato) a partir do `cteProc` ou do `CTe` assinado. Roda numa worker thread. */
+/** PDF do DACTE do CT-e modelo 57 (A4 retrato) a partir do `cteProc`/`cteSimpProc` ou do `CTe`/`CTeSimp` assinado. Roda numa worker thread. */
 export function gerarDACTE(xml: string, opcoes: OpcoesDACTE = {}): Promise<Buffer> {
   return naThread(import.meta.url, 'desenharDACTE', [xml, opcoes]);
 }

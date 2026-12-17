@@ -20,6 +20,15 @@ export interface TomadorXML {
 
 /** Tomador como o ACBr o acha (`ACBrCTe.pas:637-709`): o `toma4`, senão a parte que o `toma3` aponta. */
 export function tomadorDoXML(xml: string): TomadorXML {
+  // Simplificado: o grupo `toma` fica na raiz, com o código e o endereço dentro.
+  const simp = xml.match(/<toma>\s*<toma>[\s\S]*?<\/enderToma>/)?.[0];
+  if (simp) {
+    const e = grupoDe(simp, 'enderToma');
+    return {
+      toma: lerTag(simp, 'toma') ?? '', UF: lerTag(e, 'UF') ?? '', cMun: lerTag(e, 'cMun') ?? '',
+      CNPJ: lerTag(simp, 'CNPJ'), CPF: lerTag(simp, 'CPF'), IE: lerTag(simp, 'IE'),
+    };
+  }
   const ide = grupoDe(xml, 'ide');
   const toma4 = grupoDe(ide, 'toma4');
   const toma = toma4 ? '4' : lerTag(grupoDe(ide, 'toma3'), 'toma');
@@ -49,7 +58,8 @@ export function chaveContingenciaCTe(xml: string): string {
     uf: exterior ? '99' : t.cMun.slice(0, 2),
     tpEmis: '2',
     cnpjCpf: exterior ? '' : t.CNPJ ?? t.CPF ?? '',
-    valor: Number(lerTag(grupoDe(xml, 'vPrest'), 'vTPrest') ?? 0),
+    // No Simplificado o total da prestação fica em `total`.
+    valor: Number(lerTag(grupoDe(xml, 'vPrest'), 'vTPrest') ?? lerTag(grupoDe(xml, 'total'), 'vTPrest') ?? 0),
     icms: icms !== 0,
     st: st !== 0,
     dia: Number((lerTag(ide, 'dhEmi') ?? '').slice(8, 10)),

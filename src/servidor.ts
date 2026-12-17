@@ -72,7 +72,7 @@ export const servidor = createServer(async (req, res) => {
     const { certificado, senha, ...dados } = await lerCorpo(req);
     // Imprimir não fala com a SEFAZ: sem certificado e sem trava de produção.
     if (dacte) {
-      if (typeof dados.xml !== 'string') throw new ErroDFe('validacao', `Informe xml (o ${modelo57 ? 'cteProc' : 'cteOSProc'})`);
+      if (typeof dados.xml !== 'string') throw new ErroDFe('validacao', `Informe xml (o ${modelo57 ? 'cteProc ou cteSimpProc' : 'cteOSProc'})`);
       // Com XML puro no corpo, as opções vêm na query (?cancelado=1&sistema=...). XML de outro modelo volta 422.
       const pdf = await (modelo57 ? cte57.gerarDACTE : gerarDACTE)(dados.xml, {
         logo: dados.logo,

@@ -48,7 +48,9 @@ export interface DadosComplemento { coluna1: string[]; coluna2: string[] }
 export interface TituloDACTE { sigla: string; descricao: string }
 
 export const MODAIS: Record<string, string> = { '01': 'RODOVIÁRIO', '02': 'AÉREO', '03': 'AQUAVIÁRIO', '04': 'FERROVIÁRIO', '05': 'DUTOVIÁRIO', '06': 'MULTIMODAL' };
-export const TIPOS_CTE: Record<number, string> = { 0: 'NORMAL', 1: 'COMPLEMENTO', 2: 'ANULAÇÃO', 3: 'SUBSTITUTO' };
+export const TIPOS_CTE: Record<number, string> = {
+  0: 'NORMAL', 1: 'COMPLEMENTO', 2: 'ANULAÇÃO', 3: 'SUBSTITUTO', 5: 'CTe Simplificado', 6: 'CTe Simplificado Substituto',
+};
 export const AUTORIZADO = [100, 101, 110];
 export const DECLARACAO_RECIBO = 'DECLARO QUE RECEBI OS VOLUMES DESTE CONHECIMENTO EM PERFEITO ESTADO PELO QUE DOU POR CUMPRIDO O PRESENTE CONTRATO DE TRANSPORTE';
 const DESCRICAO_PROTOCOLO: Record<number, string> = {

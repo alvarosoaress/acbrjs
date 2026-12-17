@@ -127,6 +127,17 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `test/cte/dacte.test.ts` (10), contrato do OS em `test/cteos/dacte.test.ts` (1) e `/cte/dacte` em `test/cte/servidor.test.ts` (1). Contagem: antes 394 (357 passam, 37 pulados); depois 406 (369 passam, 37 pulados, 0 falhas). `typecheck` e `build` limpos.
 - PDFs para aprovação em `saida/`: `dacte57-normal.pdf`, `dacte57-comp.pdf`, `dacte57-docs-2paginas.pdf` (30 registros), `dacte57-docs-4paginas.pdf` (200 registros: a 1ª e 4 continuações, 5 folhas), `dacte57-contingencia.pdf`, `dacte57-epec.pdf` e `dacte57-homologacao.pdf` (um `cteProc` autorizado em homologação).
 
+### Parte 14: DACTE dos modais, complementar, substituto e Simplificado (2026-12-17)
+
+- `src/cte/dacte.ts`: `montarDados` aceita `tpCTe` 0, 1, 3, 5 e 6 e as raízes `CTeSimp`/`cteSimpProc`. `DadosDACTE57` ganhou `reciboAereo`, `modalAereo`, `modalAquaviario`, `fluxo`, `perigosos`, `veiculosNovos`, `complementados`, `substituido` e `simplificado` (`null` ou lista vazia quando não se aplicam). `TIPOS_CTE` (`dacteBase.ts`) ganhou o 5 e o 6 com o texto do ACBr (`CTe Simplificado`, `CTe Simplificado Substituto`); o OS não usa esses códigos.
+- `src/cte/dacteLayout.ts`: `rlb_01_Recibo_Aereo` (116 px, com a divisão tracejada embaixo), `rlb_03_DadosDACTe_OS` no Simplificado (UF de início e fim, percurso, tomador do `toma`), `rlb_05_Complemento` (`bandaComplemento` da base), perigosos, `rlb_Cte_Anulado_Substituido` (81 px), `rlb_Fluxo_Carga`, veículos novos, `rlb_12_ModAereo` (97 px) e `rlb_13_ModAquaviario` (92 px), na ordem do `Top` do `.dfm`. Ferroviário, dutoviário e multimodal: nenhuma banda de modal, como o ACBr.
+- FOLHA n/total: o `pageBreakBefore` do documento só anota em que página cada cabeçalho caiu; o rodapé desenha a folha só nelas. Antes, se a 1ª página transbordasse, a folha da página do transbordo saía por cima do conteúdo (pendência da revisão da parte 13). A 1ª página transborda com o aéreo completo (recibo aéreo, perigosos, fluxo e banda do modal) e com o `REF` (6 linhas de volumes, veículos novos) mais 10 registros de documentos: o ACBr tem as mesmas alturas de banda.
+- `src/cte/contingencia.ts`: `tomadorDoXML` lê o `toma` do Simplificado e `chaveContingenciaCTe` usa o `total/vTPrest` dele; antes, o DACTE do Simplificado offline lançava "Tomador não encontrado".
+- `src/servidor.ts`: só a mensagem de `/cte/dacte` (`cteProc ou cteSimpProc`); a rota já servia.
+- `test/cte/dacteApoio.ts` (`comModal`, `comTipo`, `comFluxo`, `CHAVE_SUBSTITUIDA`) e 13 testes novos em `test/cte/dacte.test.ts`. Do teste da parte 13: o Simplificado saiu da lista de recusas; `comNFe` tira os `veicNovos` do `REF`, senão a nova banda faz a 1ª página transbordar e a contagem de páginas muda.
+- Contagem: antes 406 (369 passam, 37 pulados); depois 419 (382 passam, 37 pulados, 0 falhas). `typecheck` e `build` limpos.
+- PDFs para aprovação em `saida/`: `dacte57-aereo.pdf` (com fluxo e perigosos; 2 folhas, a 2ª é transbordo sem cabeçalho), `dacte57-aquaviario.pdf`, `dacte57-ferroviario.pdf`, `dacte57-dutoviario.pdf`, `dacte57-multimodal.pdf`, `dacte57-veiculos.pdf`, `dacte57-complementar.pdf`, `dacte57-substituto.pdf`, `dacte-simplificado.pdf` (o `cteSimpProc` autorizado em homologação) e `dacte-simplificado-substituto.pdf`. **Aprovação pendente**, inclusive se ferroviário, dutoviário e multimodal sem banda estão bons.
+
 ## Desvios
 
 | Ponto | Desvio | Parte |
@@ -189,8 +200,16 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | DACTE do complementar | Sem a banda de documentos originários (o plano pede); o ACBr imprime o quadro vazio. A lista dos complementados (`rlb_05`) é da parte 14 | 13 |
 | Percurso no DACTE do 57 | Não imprime o percurso (`infPercurso`): o ACBr só o mostra no OS e no Simplificado. O fluxo da carga (`rlb_Fluxo_Carga`) é só do aéreo: parte 14 | 13 |
 | Aéreo no DACTE do 57 | Sem recibo até a parte 14 (o ACBr usa outra banda, `rlb_01_Recibo_Aereo`) | 13 |
+| Perigosos no DACTE | Lidos de `aereo/peri`, o único lugar no 4.00: ONU e quantidade (`qTotProd` + unidade de `uniAP`); nome, classe e grupo de embalagem em branco (não estão no XSD). O ACBr lê `infCTeNorm.peri`, vazio no 4.00, e não imprime a banda | 14 |
+| Campos do 4.00 em branco no DACTE | Aéreo: conta corrente (`IdT`) e loja do agente (`xLAgEmi`); aquaviário: portos de embarque e destino (`prtEmb`, `prtDest`). O ACBr lê campos que o XSD 4.00 não tem | 14 |
+| Passagens do fluxo | Numa linha, separadas por " - "; o memo do ACBr tem altura de uma linha e só mostraria a primeira | 14 |
+| Recibo aéreo | A divisão tracejada sai depois do recibo aéreo; no ACBr ela fica presa ao recibo comum (oculto no aéreo) e sairia antes | 14 |
+| Substituto Simplificado (`tpCTe` 6) | Sem a banda do substituído, como o ACBr (que a liga só no `tpCTe` 2 e 3) | 14 |
+| Paginação do Simplificado | A da parte 13 (10 registros na 1ª página): 30 NF-e dão 2 páginas, 130 também. O plano dizia "30 NF-e dão 1 página", o que contradiz a mesma paginação | 14 |
 
 ## Pendências
+
+- Parte 14: os PDFs de `saida/` esperam a aprovação do usuário no olho, inclusive a decisão sobre ferroviário, dutoviário e multimodal sem banda de modal. A parte 15 não começa antes.
 
 - Parte 12: os testes reais da distribuição (`CTE_DISTRIBUICAO=1`) e do cadastro (`CTE_CADASTRO=1`) esperam a aprovação do usuário; 656 na distribuição é falha externa.
 - Parte 11: a emissão real do CT-e Simplificado (`CTE_SIMP_EMITIR=1`) espera a aprovação do usuário.
