@@ -12,7 +12,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 04 | Gerador: carga | pronta | 2026-12-16 |
 | 05 | Gerador: modais | pronta | 2026-12-16 |
 | 06 | Autorizar | pronta | 2026-12-16 |
-| 07 | Contingência | — | |
+| 07 | Contingência | pronta | 2026-12-17 |
 | 08 | Eventos de entrega | — | |
 | 09 | Eventos do emitente | — | |
 | 10 | Eventos do tomador | — | |
@@ -77,7 +77,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 
 - `schemas/cte/evEPECCTe_v4.00.xsd` (cópia do ACBr). `src/cte/qrcode.ts`: `sign` com `tpEmis` 2 e 4. `src/cte/evento.ts`: `enviarEvento` ganhou o 7º parâmetro `servico` (`RecepcaoEvento` ou `RecepcaoEventoAN`). `src/cte/epec.ts`: `gerarEPEC`, `enviarEPEC`, `OpcoesEPEC`. `src/cte/contingencia.ts`: `chaveContingenciaCTe` (e `tomadorDoXML`, `grupoDe`, de uso interno). `dhCont`/`xJust` só no `tpEmis` 2 já vinha da parte 03. Exportados em `acbrjs/cte`. O DACTE do 57 ainda não existe: a parte 13 usa `chaveContingenciaCTe`.
 - `test/cte/contingencia.test.ts`: 7 offline e 3 reais (`CTE_CONTINGENCIA=1`).
-- **Pendência:** os 3 testes reais (offline transmitido à UF, SVC-SP, EPEC) não foram rodados: esperam a aprovação do usuário, uma execução, homologação, série 888. Fecha-se com o envio simulado até lá. Comando: `CTE_CONTINGENCIA=1 node --env-file=.env --test --test-name-pattern=real test/cte/contingencia.test.ts` (variáveis: `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN`). Resultado a registrar: `cStat`/`xMotivo` de cada um (offline em MG pode voltar vazio, como no OS; SVC pode dar 114; EPEC está em desativação).
+- **Testes reais (2026-12-17, MG homologação, série 888, uma execução):** offline transmitido depois à UF: 100 (o OS em MG nunca foi autorizado offline; o 57 foi). SVC-SP: status 114 (desabilitado), mas a autorização voltou 100. EPEC: evento 135 e o CT-e transmitido depois, 100.
 
 ## Desvios
 
