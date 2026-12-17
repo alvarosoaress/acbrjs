@@ -11,7 +11,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 03 | Gerador: cabeçalho | pronta | 2026-12-16 |
 | 04 | Gerador: carga | pronta | 2026-12-16 |
 | 05 | Gerador: modais | pronta | 2026-12-16 |
-| 06 | Autorizar | pronta, testes reais pendentes | 2026-12-16 |
+| 06 | Autorizar | pronta | 2026-12-16 |
 | 07 | Contingência | — | |
 | 08 | Eventos de entrega | — | |
 | 09 | Eventos do emitente | — | |
@@ -71,7 +71,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `src/servidor.ts`: `/cte/status`, `/cte/autorizar`, `/cte/consultar`, `/cte/cancelar` num mapa à parte, com `CTE_PRODUCAO`; consulta e cancelamento recusam chave de modelo ≠ 57. Com `cte` em string, a trava usa só o `tpAmb` do XML (vale também para o OS; o `tpAmb` do corpo é ignorado). `acbrjs/cte` exporta também `gerarCTe` e `validarCTe`.
 - `test/cte/apoio.ts`: `cteReal`. `test/cte/autorizar.test.ts` (9 offline + 2 reais) e `test/cte/servidor.test.ts` (4).
 - Contagem: antes 316 (290 passam, 26 pulados); depois 333 (305 passam, 28 pulados, 0 falhas). `typecheck` limpo.
-- **Pendente (aprovação do usuário):** status real e emissão real em homologação (série 888), escritos e não executados. Comandos na seção de testes reais do relatório da parte; variáveis `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN`, `CTE_EMITIR`. Rejeição de credenciamento do CNPJ para o modelo 57 ainda desconhecida.
+- **Testes reais (2026-12-17, MG homologação, série 888):** status 107; emissão autorizada (cStat 100, "Autorizado o uso do CT-e"), uma execução. O CNPJ do certificado de testes está credenciado no modelo 57. O `procCTe` ficou em `saida/`.
 
 ## Desvios
 
