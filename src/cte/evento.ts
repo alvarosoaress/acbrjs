@@ -3,7 +3,7 @@ import { assinar } from '../comum/assinar.ts';
 import type { Certificado } from '../comum/certificado.ts';
 import { autorizadorDaChave, urlServico } from '../comum/servicos.ts';
 import { chamar } from '../comum/soap.ts';
-import { dataHoraUF, ufDoCodigo } from '../comum/util.ts';
+import { dataHoraUF, limparTexto, ufDoCodigo } from '../comum/util.ts';
 import { lerTag } from '../comum/xml.ts';
 import { ErroDFe } from '../comum/erros.ts';
 
@@ -66,4 +66,27 @@ export function lerRetornoEvento(xmlRetorno: string, xmlEvento: string): Retorno
     xmlEvento,
     xmlRetorno,
   };
+}
+
+/** Base dos pedidos de evento das partes 08 a 10. `nSeqEvento` padrão 1. */
+export interface PedidoEvento {
+  chave: string;
+  tpAmb: '1' | '2';
+  nSeqEvento?: number;
+  dhEvento?: Date;
+  /** Envia ao SVC do tpEmis da chave, enquanto ele estiver ativo. */
+  svc?: boolean;
+}
+
+/** Texto do evento limpo (`limparTexto`), de `min` a `max` caracteres. */
+export function textoEvento(nome: string, v: string, min: number, max: number): string {
+  const t = limparTexto(v);
+  if (t.length < min || t.length > max) throw new ErroDFe('validacao', `${nome} deve ter de ${min} a ${max} caracteres`);
+  return t;
+}
+
+/** Número de protocolo: 15 dígitos. */
+export function protocolo(nome: string, v: string): string {
+  if (!/^\d{15}$/.test(v)) throw new ErroDFe('validacao', `${nome} deve ter 15 dígitos`);
+  return v;
 }

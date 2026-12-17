@@ -13,7 +13,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 05 | Gerador: modais | pronta | 2026-12-16 |
 | 06 | Autorizar | pronta | 2026-12-16 |
 | 07 | Contingência | pronta | 2026-12-17 |
-| 08 | Eventos de entrega | — | |
+| 08 | Eventos de entrega | pronta (real pendente) | 2026-12-17 |
 | 09 | Eventos do emitente | — | |
 | 10 | Eventos do tomador | — | |
 | 11 | Simplificado | — | |
@@ -79,6 +79,12 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `test/cte/contingencia.test.ts`: 7 offline e 3 reais (`CTE_CONTINGENCIA=1`).
 - **Testes reais (2026-12-17, MG homologação, série 888, uma execução):** offline transmitido depois à UF: 100 (o OS em MG nunca foi autorizado offline; o 57 foi). SVC-SP: status 114 (desabilitado), mas a autorização voltou 100. EPEC: evento 135 e o CT-e transmitido depois, 100.
 
+### Parte 08: eventos de entrega (2026-12-17)
+
+- `schemas/cte/evCECTe`, `evCancCECTe`, `evIECTe` e `evCancIECTe` (_v4.00.xsd, cópia do ACBr). `src/cte/evento.ts`: `PedidoEvento`, `textoEvento`, `protocolo`. `src/cte/entrega.ts`: `comprovanteEntrega`, `cancelarComprovanteEntrega`, `insucessoEntrega`, `cancelarInsucessoEntrega` (cada uma com `gerarEvento…`), `hashEntrega` e os quatro tipos de pedido. Exportados em `acbrjs/cte`; nada em `acbrjs/cteos`.
+- `test/cte/entrega.test.ts`: 6 offline e 1 real (`CTE_EVENTOS_ENTREGA=1`).
+- **Teste real pendente:** espera aprovação do usuário (uma execução, homologação, série 888; `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_CHAVE`, `CTE_NPROT`). Fechada com envio simulado.
+
 ## Desvios
 
 | Ponto | Desvio | Parte |
@@ -112,7 +118,11 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | Chave de contingência do 57 | `tpEmis` fora de 2 e 4 lança `ErroDFe` (o ACBr põe `0`, que ele mesmo chama de erro); o ACBr também aceita 5 (FS-DA, fora do escopo) | 07 |
 | `dhCont`/`xJust` no 57 | Só com `tpEmis` 2 (o ACBr também gera com 5; no SVC a SEFAZ rejeita com 586) | 07 |
 | `infModal` | Mais de uma chave de modal no objeto lança `ErroDFe` (corrige o `Object.keys(m)[0]` da parte 04) | 05 |
+| Entrega: fuso das datas | `ufEntrega` (padrão: UF da chave) escolhe o fuso de `dhEntrega`, `dhHashEntrega` etc.; o ACBr usa a UF do `detEvento`, que a demo não preenche | 08 |
+| `xJustMotivo` do insucesso | Limite do XSD (15 a 256), não o 25 a 250 do ACBr; só sai com `tpMotivo` 4 | 08 |
+| `hashTentativaEntrega`/`dhHashTentativaEntrega` | Saem em par; um sem o outro lança `ErroDFe` (o ACBr não confere) | 08 |
 
 ## Pendências
 
+- Parte 08: o teste real dos eventos de entrega (`CTE_EVENTOS_ENTREGA=1`) espera a aprovação do usuário.
 - Parte 07: os 3 testes reais de contingência (offline, SVC-SP, EPEC) esperam a aprovação do usuário; ver a seção da parte 07.

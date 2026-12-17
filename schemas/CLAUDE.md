@@ -22,6 +22,7 @@ XSD oficiais, **uma pasta por documento**. `cte/`: CT-e versão 4.00, copiados d
 | `eventoCTe*`, `evCancCTe_v4.00.xsd`, `retEventoCTe*`, `procEventoCTe*` | Evento de cancelamento |
 | `retCTeOS_v4.00.xsd` | Retorno da autorização |
 | `evCCeCTe_v4.00.xsd` | Conteúdo da carta de correção (`detEvento` do 110110) |
+| `evCECTe_v4.00.xsd`, `evCancCECTe_v4.00.xsd`, `evIECTe_v4.00.xsd`, `evCancIECTe_v4.00.xsd` | Conteúdo dos eventos de entrega do 57: comprovante (110180), insucesso (110190) e os cancelamentos (110181, 110191) |
 
 BP-e (`bpe/`), os usados pelo BP-e TM:
 
