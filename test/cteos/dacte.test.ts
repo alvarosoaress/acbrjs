@@ -1,6 +1,8 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { gerarDACTE, montarDados } from '../../src/cte/os/dacte.ts';
+import { documentoDACTE } from '../../src/cte/os/dacteLayout.ts';
 import { simbolosCode128 } from '../../src/comum/pdf.ts';
 import { ErroDFe } from '../../src/comum/erros.ts';
 import { REF } from './apoio.ts';
@@ -37,4 +39,11 @@ test('DACTE: gera PDF e recusa XML que não é CT-e OS', async () => {
   assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
   assert.throws(() => montarDados(REF.replace('<mod>67</mod>', '<mod>57</mod>')), ErroDFe);
   assert.throws(() => montarDados('<CTeOS'), ErroDFe);
+});
+
+test('DACTE: contrato do OS — documentoDACTE igual ao snapshot gravado antes do dacteBase', () => {
+  const { footer, ...doc } = documentoDACTE(montarDados(REF));
+  assert.equal(typeof footer, 'function');
+  const snapshot = readFileSync(new URL('./dacte.snapshot.json', import.meta.url), 'utf8');
+  assert.equal(JSON.stringify(doc) + '\n', snapshot);
 });

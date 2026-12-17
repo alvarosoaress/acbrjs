@@ -18,7 +18,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 10 | Eventos do tomador | pronta (crédito presumido: 513 externo, envio simulado) | 2026-12-17 |
 | 11 | Simplificado | pronta | 2026-12-17 |
 | 12 | Distribuição e cadastro | pronta | 2026-12-17 |
-| 13 | DACTE retrato | — | |
+| 13 | DACTE retrato | pronta (aguarda aprovação no olho dos PDFs) | 2026-12-17 |
 | 14 | DACTE dos modais | — | |
 | 15 | DACTE A5 e PDF de evento | — | |
 | 16 | Acabamento | — | |
@@ -117,6 +117,16 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - **Testes reais (2026-12-17):** distribuição 137 (nenhum documento); cadastro 111. Ambos OK.
 - **Testes reais pendentes** (homologação, uma execução cada; a distribuição repetida em menos de 1 h dá 656): `CTE_DISTRIBUICAO=1 node --env-file=.env --test --test-name-pattern=real test/cte/distribuicao.test.ts` e `CTE_CADASTRO=1 node --env-file=.env --test --test-name-pattern=real test/cte/cadastro.test.ts`, com `CTE_PFX`, `CTE_PFX_SENHA` e `CTE_UF`. Fechadas com envio simulado. Na homologação, a rejeição de `versao` do cadastro é a que importa registrar.
 
+### Parte 13: DACTE retrato A4 do 57 (2026-12-17)
+
+- `src/cte/dacteBase.ts`: o que o OS e o 57 repartem. Dados: `DadosRecibo`, `DadosCabecalho`, `DadosProtocolo`, `DadosValores` (tributos federais opcionais), `DadosObservacao`, `DadosUsoExclusivo`, `DadosComplemento`, `TituloDACTE`, as tabelas `MODAIS`, `TIPOS_CTE`, `AUTORIZADO`, `DECLARACAO_RECIBO` e as leituras `icms`, `linhasEmitente`, `protocolo(prot, chaveContingencia)`, `observacao(xObs, avisos, tpAmb, prot, cancelado)`, `usoExclusivo`. Bandas: `bandaRecibo`, `bandaCabecalho(dados, titulo, inferior)`, `bandaComplemento`, `bandaValores` (144 px com tributos federais, 117 sem), `bandaObservacoes`, `bandaUsoExclusivo`, `bandaSistema`, `rodapeFolha(topo, topoDemais?)` e `documentoBase`. Ficaram no OS: tomador, prestação do serviço (`tpServ`), substituição, seguro e o modal `TAF`.
+- Contrato do OS: `test/cteos/dacte.snapshot.json` (o `documentoDACTE` do `REF` do OS, sem o `footer`, gravado antes da extração); o teste compara o `JSON.stringify`. Igual depois da extração.
+- `src/cte/dacte.ts`: `OpcoesDACTE` (`logo`, `cancelado`, `sistema`, `leiaute`, `epecEnviado`), `montarDados` (`DadosDACTE57`), `gerarDACTE` (worker thread), `desenharDACTE`; `REGISTROS_PRIMEIRA` (10) e `REGISTROS_CONTINUACAO` (58). `src/cte/dacteLayout.ts`: `documentoDACTE`. `acbrjs/cte` exporta `gerarDACTE`, `desenharDACTE` e `OpcoesDACTE`. Rota `POST /cte/dacte` (XML puro ou JSON, sem certificado; XML que não é 57 volta 422).
+- Bandas na ordem do `Top` do `.dfm`: recibo, cabeçalho (indicador e informações do CT-e globalizado no canto de baixo), `rlb_03` (CFOP, origem, destino, os quatro participantes, tomador), `rlb_04` (produto predominante, outras características, valor da carga, as 5 colunas de quantidade do 3.00+), valores (117 px), documentos originários, observações, modal rodoviário (44 px), `rlb_16`, sistema.
+- Quebra de página calculada à mão, não pelo `pdfmake`: os registros de dois documentos vão em fatias de 10 (1ª página) e 58 (continuações), cada continuação com `pageBreak: 'before'`. Cada linha dos memos é um elemento à parte, a 12 px (a altura de linha do `pdfmake` depende da fonte e não fechava os 58 registros numa página).
+- `test/cte/dacte.test.ts` (10), contrato do OS em `test/cteos/dacte.test.ts` (1) e `/cte/dacte` em `test/cte/servidor.test.ts` (1). Contagem: antes 394 (357 passam, 37 pulados); depois 406 (369 passam, 37 pulados, 0 falhas). `typecheck` e `build` limpos.
+- PDFs para aprovação em `saida/`: `dacte57-normal.pdf`, `dacte57-comp.pdf`, `dacte57-docs-2paginas.pdf` (30 registros), `dacte57-docs-4paginas.pdf` (200 registros: a 1ª e 4 continuações, 5 folhas), `dacte57-contingencia.pdf`, `dacte57-epec.pdf` e `dacte57-homologacao.pdf` (um `cteProc` autorizado em homologação).
+
 ## Desvios
 
 | Ponto | Desvio | Parte |
@@ -172,6 +182,13 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | `versao` da distribuição e do cadastro | `distDFeInt` `1.00` e `ConsCad` `2.00`, as do XSD; o ACBr manda a versão do layout do CT-e (`4.00`) | 12 |
 | `ultNSU`, `nsu` e `chave` | Só um deles por pedido (`ErroDFe` com dois); o ACBr aceita os três e escolhe (NSU, depois chave, depois `ultNSU`) | 12 |
 | XSD da distribuição e do cadastro | Não copiados: os do ACBr têm o namespace da NF-e, a distribuição não tem `consChCTe` e exige `cUFAutor`, e o `retConsCad` inclui um arquivo ausente. Os testes conferem o texto | 12 |
+| Lotação do rodoviário no DACTE | Não portado: inalcançável com 4.00. O XSD 4.00 não tem `lota`, `CIOT`, `veic`, `moto`, `valePed` nem `lacRodo`; a banda `rlb_11_ModRodLot104` nunca imprime. Só a banda de 44 px (RNTRC e `Entrega/comData/dProg`) | 13 |
+| Continuação do DACTE do 57 | Cada página de continuação repete o cabeçalho (`rlb_02` não tem `PrintIt`, então o ACBr o imprime em todas as folhas) e traz os documentos; o plano dizia só o cabeçalho dos documentos. A FOLHA n/total sai em todas as folhas | 13 |
+| `bandaCabecalho` | Terceiro parâmetro `inferior` (o canto de baixo à esquerda): no OS o CFOP, no 57 o CT-e globalizado. O plano previa `bandaCabecalho(dados, titulo)` | 13 |
+| EPEC no DACTE do 57 | Com `cStat` 100/101/110 volta o protocolo, como no offline (o plano pede); o ACBr imprime a chave de contingência no EPEC mesmo autorizado | 13 |
+| DACTE do complementar | Sem a banda de documentos originários (o plano pede); o ACBr imprime o quadro vazio. A lista dos complementados (`rlb_05`) é da parte 14 | 13 |
+| Percurso no DACTE do 57 | Não imprime o percurso (`infPercurso`): o ACBr só o mostra no OS e no Simplificado. O fluxo da carga (`rlb_Fluxo_Carga`) é só do aéreo: parte 14 | 13 |
+| Aéreo no DACTE do 57 | Sem recibo até a parte 14 (o ACBr usa outra banda, `rlb_01_Recibo_Aereo`) | 13 |
 
 ## Pendências
 

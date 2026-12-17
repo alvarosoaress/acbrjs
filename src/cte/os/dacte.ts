@@ -5,13 +5,17 @@
  * desenho fica em dacteLayout.ts.
  */
 import { documentoDACTE } from './dacteLayout.ts';
+import {
+  AUTORIZADO, DECLARACAO_RECIBO, MODAIS, TIPOS_CTE, icms, linhasEmitente, observacao as observacaoBase, protocolo as protocoloBase,
+  usoExclusivo,
+} from '../dacteBase.ts';
 import { ErroDFe } from '../../comum/erros.ts';
 import { gerarPdf } from '../../comum/pdf.ts';
 import { chaveContingencia } from '../../comum/util.ts';
 import { naThread } from '../../comum/threads.ts';
 import {
   cep, cnpjCpf, comoArray, dataHora, formatarChave, formatarFone, formatarNumero, inteiro, lerRaiz, normalizarLogo,
-  numero, quebraLinhas, soNumeros, texto, valor, type No,
+  numero, soNumeros, texto, valor, type No,
 } from '../../comum/pdfDados.ts';
 
 export { formatarChave, formatarFone, formatarNumero };
@@ -36,66 +40,9 @@ function lerXml(xml: string) {
 
 /* --------------------------- tabelas da ACBr --------------------------- */
 
-const MODAIS: Record<string, string> = { '01': 'RODOVIÁRIO', '02': 'AÉREO', '03': 'AQUAVIÁRIO', '04': 'FERROVIÁRIO', '05': 'DUTOVIÁRIO', '06': 'MULTIMODAL' };
-const TIPOS_CTE: Record<number, string> = { 0: 'NORMAL', 1: 'COMPLEMENTO', 2: 'ANULAÇÃO', 3: 'SUBSTITUTO' };
 const TIPOS_SERVICO: Record<number, string> = { 6: 'TRANSP. PESSOAS', 7: 'TRANSP. VALORES', 8: 'EXCESSO BAGAGEM' };
 const RESPONSAVEIS_SEGURO = ['Remetente', 'Expedidor', 'Recebedor', 'Destinatário', 'Emitente', 'Tomador'];
-const DESCRICAO_PROTOCOLO: Record<number, string> = {
-  100: 'PROTOCOLO DE AUTORIZAÇÃO DE USO',
-  101: 'PROTOCOLO DE HOMOLOGAÇÃO DE CANCELAMENTO',
-  110: 'PROTOCOLO DE DENEGAÇÃO DE USO',
-};
-const AUTORIZADO = [100, 101, 110];
-const CST_ICMS: Record<string, string> = {
-  '00': '00 - TRIBUTAÇÃO NORMAL DO ICMS',
-  '20': '20 - TRIBUTAÇÃO COM REDUÇÃO DE BC DO ICMS',
-  '40': '40 - ICMS ISENÇÃO',
-  '41': '41 - ICMS NÃO TRIBUTADO',
-  '51': '51 - ICMS DIFERIDO',
-  '60': '60 - ICMS COBRADO POR SUBSTITUIÇÃO TRIBUTÁRIA',
-  '90': '90 - ICMS OUTROS',
-};
-
 /* ------------------------- XML -> modelo do PDF ------------------------- */
-
-function icms(grupo: No) {
-  const r = { situacaoTributaria: '', baseCalculo: '', aliquota: '', valorIcms: '', reducaoBase: '' };
-  if (!grupo) return r;
-  const g = (bc: string, p: string, v: string, red: string | null, situacao: string, x: No) => ({
-    situacaoTributaria: situacao,
-    baseCalculo: valor(x[bc]),
-    aliquota: valor(x[p]),
-    valorIcms: valor(x[v]),
-    reducaoBase: red ? valor(x[red]) : '',
-  });
-  if (grupo.ICMS00) return g('vBC', 'pICMS', 'vICMS', null, CST_ICMS['00']!, grupo.ICMS00);
-  if (grupo.ICMS20) return g('vBC', 'pICMS', 'vICMS', 'pRedBC', CST_ICMS['20']!, grupo.ICMS20);
-  // ICMS45 atende 40, 41 e 51: só a descrição.
-  if (grupo.ICMS45) return { ...r, situacaoTributaria: CST_ICMS[texto(grupo.ICMS45.CST)] ?? '' };
-  if (grupo.ICMS60) return g('vBCSTRet', 'pICMSSTRet', 'vICMSSTRet', null, CST_ICMS['60']!, grupo.ICMS60);
-  if (grupo.ICMS90) return g('vBC', 'pICMS', 'vICMS', 'pRedBC', CST_ICMS['90']!, grupo.ICMS90);
-  if (grupo.ICMSOutraUF) {
-    return g('vBCOutraUF', 'pICMSOutraUF', 'vICMSOutraUF', 'pRedBCOutraUF',
-      '90 - ICMS DEVIDO A UF DE ORIGEM DA PRESTACAO, QUANDO DIFERENTE DA UF DO EMITENTE', grupo.ICMSOutraUF);
-  }
-  if (grupo.ICMSSN) return { ...r, situacaoTributaria: '90 - SIMPLES NACIONAL' };
-  return r;
-}
-
-function linhasEmitente(emit: No): string[] {
-  const e = emit.enderEmit ?? {};
-  const nro = texto(e.nro);
-  const linhas = [texto(e.xLgr) + (nro === '0' ? '' : `, ${nro}`)];
-  if (texto(e.xCpl)) linhas.push(texto(e.xCpl));
-  if (texto(e.xBairro)) linhas.push(texto(e.xBairro));
-  linhas.push(
-    `CEP: ${cep(e.CEP)} - ${texto(e.xMun)} - ${texto(e.UF)}`,
-    `CNPJ: ${cnpjCpf(emit.CNPJ ?? emit.CPF)}`,
-    `INSCRIÇÃO ESTADUAL: ${texto(emit.IE)}`,
-    `TELEFONE: ${formatarFone(e.fone)}`,
-  );
-  return linhas;
-}
 
 /** Contingência offline (tpEmis 2) ainda sem protocolo: o ACBr imprime a chave de contingência. */
 const emContingencia = (inf: No, prot: No) => texto(inf.ide?.tpEmis) === '2' && !AUTORIZADO.includes(inteiro(prot.cStat));
@@ -116,37 +63,12 @@ function chaveDeContingencia(inf: No): string {
 }
 
 function protocolo(inf: No, prot: No) {
-  if (emContingencia(inf, prot)) {
-    const chave = chaveDeContingencia(inf);
-    return { descricao: 'DADOS DO CT-E', texto: formatarChave(chave), exibeConsulta: false, barrasContingencia: chave };
-  }
-  const cStat = inteiro(prot.cStat);
-  return {
-    descricao: DESCRICAO_PROTOCOLO[cStat] ?? 'N. PROTOCOLO',
-    texto: `${texto(prot.nProt)}   ${dataHora(prot.dhRecbto)}`.trimEnd(),
-    exibeConsulta: true,
-    barrasContingencia: null as string | null,
-  };
+  return protocoloBase(prot, emContingencia(inf, prot) ? chaveDeContingencia(inf) : null);
 }
 
-// Precedência do rlb_09_ObsBeforePrint: em homologação a tarja é sempre a
-// de homologação, mesmo cancelado.
 function observacao(inf: No, prot: No, cancelado: boolean) {
-  const cStat = inteiro(prot.cStat);
-  const nProt = texto(prot.nProt);
-  const linhas = quebraLinhas(inf.compl?.xObs).split('\n');
-  if (emContingencia(inf, prot)) linhas.push('DACTE em Contingência - Impresso em decorrência de problemas técnicos.');
-  let mensagem: string | null = null;
-  if (texto(inf.ide?.tpAmb) === '2') {
-    while (linhas.length < 6) linhas.push(''); // a ACBr completa 6 linhas para a tarja caber
-    mensagem = nProt ? 'CT-e SEM VALOR FISCAL - AMBIENTE DE HOMOLOGAÇÃO' : 'CT-e NÃO ENVIADO, SEM VALOR FISCAL - HOMOLOGAÇÃO';
-  } else if (cStat > 0) {
-    if (cStat === 101 || cancelado) mensagem = 'CT-e CANCELADO';
-    if (cStat === 110) mensagem = 'CT-e DENEGADO';
-  } else if (!nProt) {
-    mensagem = 'CT-e NÃO ENVIADO, SEM VALOR FISCAL';
-  }
-  return { linhas, mensagem };
+  const avisos = emContingencia(inf, prot) ? ['DACTE em Contingência - Impresso em decorrência de problemas técnicos.'] : [];
+  return observacaoBase(inf.compl?.xObs, avisos, texto(inf.ide?.tpAmb), prot, cancelado);
 }
 
 function tomador(toma: No) {
@@ -194,15 +116,6 @@ function substituicao(inf: No, tpCTe: number) {
   };
 }
 
-function usoExclusivo(inf: No) {
-  const campo = (o: No) => `${quebraLinhas(o?.$?.xCampo)}: ${quebraLinhas(o?.xTexto)}`;
-  const fisco: string[] = [];
-  const infAdFisco = quebraLinhas(inf.imp?.infAdFisco);
-  if (infAdFisco.trim()) fisco.push(infAdFisco);
-  fisco.push(...comoArray(inf.compl?.ObsFisco).map(campo));
-  return { emissor: comoArray(inf.compl?.ObsCont).map(campo), fisco };
-}
-
 export type DadosDACTE = ReturnType<typeof montarDados>;
 
 /** Modelo já formatado que o layout desenha. Exportado para teste. */
@@ -221,7 +134,7 @@ export function montarDados(xml: string, opcoes: OpcoesDACTE = {}) {
     // Canhoto só no normal e no complemento.
     recibo: tpCTe === 0 || tpCTe === 1
       ? {
-        declaracao: 'DECLARO QUE RECEBI OS VOLUMES DESTE CONHECIMENTO EM PERFEITO ESTADO PELO QUE DOU POR CUMPRIDO O PRESENTE CONTRATO DE TRANSPORTE',
+        declaracao: DECLARACAO_RECIBO,
         modelo: 'CT-E OS',
         numero: formatarNumero(ide.nCT),
         serie: String(inteiro(ide.serie)),

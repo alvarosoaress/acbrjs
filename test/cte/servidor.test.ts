@@ -6,6 +6,7 @@ import { servidor } from '../../src/servidor.ts';
 import { pfxDeTeste } from '../apoio.ts';
 import { restaurarSefaz, simularSefaz } from '../nfe/apoio.ts';
 import { REF } from './apoio.ts';
+import { REF as REF_OS } from '../cteos/apoio.ts';
 
 async function iniciar(t: import('node:test').TestContext) {
   await new Promise<void>((ok) => servidor.listen(0, ok));
@@ -91,4 +92,20 @@ test('/cte/status chega ao CTeStatusServicoV4 da seção CTe_*', async (t) => {
   assert.equal(r.status, 200);
   assert.equal(r.json.cStat, 107);
   assert.equal(pedidos[0]!.url, urlServico('CTe', 'MG', '2', 'CTeStatusServico'));
+});
+
+test('/cte/dacte devolve o PDF do 57 sem certificado e recusa o XML do OS com 422', async (t) => {
+  await new Promise<void>((ok) => servidor.listen(0, ok));
+  t.after(() => servidor.close());
+  const url = `http://localhost:${(servidor.address() as AddressInfo).port}/cte/dacte`;
+  for (const body of [JSON.stringify({ xml: REF, sistema: 'teste' }), REF]) {
+    const r = await fetch(url, { method: 'POST', body });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('content-type'), 'application/pdf');
+    assert.equal(Buffer.from(await r.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+  }
+  const os = await fetch(url, { method: 'POST', body: REF_OS });
+  assert.equal(os.status, 422);
+  assert.equal((await os.json()).tipo, 'validacao');
+  assert.equal((await fetch(url, { method: 'POST', body: '{}' })).status, 422);
 });

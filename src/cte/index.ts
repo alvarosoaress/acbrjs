@@ -10,6 +10,7 @@ export { cartaCorrecao, gerarEventoCCe, type Correcao, type PedidoCCe } from './
 export { statusServico, type Status } from './status.ts';
 export { gerarEPEC, enviarEPEC, type OpcoesEPEC } from './epec.ts';
 export { chaveContingenciaCTe } from './contingencia.ts';
+export { gerarDACTE, desenharDACTE, type OpcoesDACTE } from './dacte.ts';
 export type { RetornoEvento, PedidoEvento } from './evento.ts';
 export {
   hashEntrega, comprovanteEntrega, cancelarComprovanteEntrega, insucessoEntrega, cancelarInsucessoEntrega,

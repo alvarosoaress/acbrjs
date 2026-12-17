@@ -64,17 +64,17 @@ export const servidor = createServer(async (req, res) => {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(corpo));
 
   const url = new URL(req.url ?? '/', 'http://local');
-  const dacte = req.method === 'POST' && url.pathname === '/dacte';
+  const dacte = req.method === 'POST' && (url.pathname === '/dacte' || url.pathname === '/cte/dacte');
   const rota = req.method === 'POST' ? rotas[url.pathname] ?? rotas57[url.pathname] : undefined;
-  const modelo57 = url.pathname in rotas57;
+  const modelo57 = url.pathname in rotas57 || url.pathname === '/cte/dacte';
   if (!rota && !dacte) return responder(404, { erro: `Rota não encontrada: ${req.method} ${req.url}` });
   try {
     const { certificado, senha, ...dados } = await lerCorpo(req);
     // Imprimir não fala com a SEFAZ: sem certificado e sem trava de produção.
     if (dacte) {
-      if (typeof dados.xml !== 'string') throw new ErroDFe('validacao', 'Informe xml (o cteOSProc)');
-      // Com XML puro no corpo, as opções vêm na query (?cancelado=1&sistema=...).
-      const pdf = await gerarDACTE(dados.xml, {
+      if (typeof dados.xml !== 'string') throw new ErroDFe('validacao', `Informe xml (o ${modelo57 ? 'cteProc' : 'cteOSProc'})`);
+      // Com XML puro no corpo, as opções vêm na query (?cancelado=1&sistema=...). XML de outro modelo volta 422.
+      const pdf = await (modelo57 ? cte57.gerarDACTE : gerarDACTE)(dados.xml, {
         logo: dados.logo,
         cancelado: Boolean(dados.cancelado) || url.searchParams.get('cancelado') === '1',
         sistema: dados.sistema ?? url.searchParams.get('sistema') ?? undefined,
