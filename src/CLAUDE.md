@@ -45,7 +45,8 @@ O que os dois modelos usam: mesmo namespace, mesmo `.ini` (seção `CTe_*`), mes
 | `evento.ts` | `gerarEvento`, `enviarEvento`, `lerRetornoEvento` e `RetornoEvento`: a base de qualquer evento do CT-e |
 | `cancelar.ts` | `cancelar(pedido, cert)`, `gerarEventoCancelamento`; `Cancelamento` = `RetornoEvento` |
 | `cce.ts` | `cartaCorrecao(pedido, cert)` e `gerarEventoCCe` (110110), com o `xCondUso` literal do XSD |
-| `index.ts` | Entrada `acbrjs/cte`. Por enquanto só a família; o modelo 57 entra a partir da parte 02 |
+| `model.ts`, `modelModais.ts` | Tipos do modelo 57 (`CTe`, `Ide`, `InfCTeNorm`…) e dos 6 modais; só tipos até a parte 03 |
+| `index.ts` | Entrada `acbrjs/cte`: a família e os tipos do modelo 57 (o gerador entra na parte 03) |
 
 ### `cte/os/` (CT-e OS, modelo 67)
 

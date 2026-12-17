@@ -7,7 +7,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | # | Parte | Estado | Data |
 |---|---|---|---|
 | 01 | Separação do CT-e OS | pronta | 2026-12-16 |
-| 02 | Base | — | |
+| 02 | Base | pronta | 2026-12-16 |
 | 03 | Gerador: cabeçalho | — | |
 | 04 | Gerador: carga | — | |
 | 05 | Gerador: modais | — | |
@@ -38,9 +38,21 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - Contagem: antes, 272 testes (246 passam, 26 pulados); depois, 276 (250 passam, 26 pulados, 0 falhas). Os 4 novos: `test/cte/servicos.test.ts` (1) e `test/cte/entradas.test.ts` (3). `typecheck` e `build` limpos; `dist/cte/os/index.js` e `.d.ts` existem.
 - Decisão: `Compl` ficou em `src/cte/os/model.ts` (o do 57 tem `fluxo`, `Entrega`, `origCalc`…); só `ObsCampo` subiu para `tipos.ts`. O `00` lista `Compl` entre os comuns; a parte 03 decide se o do 57 estende o do OS.
 
+### Parte 02: base do modelo 57 (2026-12-16)
+
+- XSD copiados sem alteração para `schemas/cte/` da revisão 49825 do ACBr: `cte`, `procCTe`, `retCTe` e os 6 modais (`cteModalRodoviario`, `Aereo`, `Aquaviario`, `Ferroviario`, `Dutoviario`, `cteMultiModal`), todos 4.00. `schemas/CLAUDE.md` atualizado.
+- 20 XML de referência do ACBr copiados sem alteração para `test/cte/` (completo, complementar, 7 de ICMS, 5 de documentos, 6 de modal).
+- `src/cte/model.ts` (tipos do 57) e `src/cte/modelModais.ts` (os 6 modais, reexportados por `model.ts`); `acbrjs/cte` exporta os tipos (`export type *`).
+- `test/cte/apoio.ts`: `ref`, `REF`, `comAssinatura`, `referencia`, `validar`. Recorte de `REF`: o XML completo sem a declaração `<?xml?>`, sem `<infCTeSupl>…</infCTeSupl>` e sem `<Signature…</Signature>` (feito em memória; o arquivo não é editado).
+- `test/cte/base.test.ts`: 3 testes (XSD do XML completo, modais, chave de `referencia()`). Aéreo do ACBr dá 1 erro, `nOCA` "01".
+
 ## Desvios
 
-Nenhum ainda.
+| Ponto | Desvio | Parte |
+|---|---|---|
+| `Compl` do 57 | O 00 lista `Compl` entre os tipos comuns de `tipos.ts`. Na parte 01 ele ficou em `src/cte/os/model.ts` (só `ObsCampo` subiu). Na 02, `ComplCTe` é um tipo próprio em `src/cte/model.ts` (com `fluxo`, `Entrega`, `origCalc`, `destCalc`), sem estender o do OS, porque `src/cte/` não importa de `src/cte/os/` | 01 e 02 |
+| `RetornoEvento` em `acbrjs/cte` | O 00 não prevê exportar esse tipo na entrada; a parte 01 o exporta (`export type { RetornoEvento }`), por ser o retorno de `cancelar`/`cartaCorrecao` | 01 |
+| `Ide.procEmi` | O XSD do 57 aceita `0`, `3` e `4` (o do OS só `0` e `3`); o modelo segue o XSD | 02 |
 
 ## Pendências
 
