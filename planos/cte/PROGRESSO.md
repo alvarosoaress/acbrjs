@@ -10,7 +10,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 02 | Base | pronta | 2026-12-16 |
 | 03 | Gerador: cabeçalho | pronta | 2026-12-16 |
 | 04 | Gerador: carga | pronta | 2026-12-16 |
-| 05 | Gerador: modais | — | |
+| 05 | Gerador: modais | pronta | 2026-12-16 |
 | 06 | Autorizar | — | |
 | 07 | Contingência | — | |
 | 08 | Eventos de entrega | — | |
@@ -59,6 +59,12 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `test/cte/gerarCarga.test.ts`: 13 testes (contrato, XSD, XMLGrupo*, choice, 70 infNFe, docAnt, tpServ 3/4, infCarga, tpCTe 3, sem infCTeNorm, modal, rodo, rodo à parte).
 - Contagem: antes 295 (269 passam, 26 pulados); depois 308 (282 passam, 26 pulados, 0 falhas). `typecheck` limpo.
 
+### Parte 05: gerador dos outros modais (2026-12-16)
+
+- `src/cte/modais.ts`: `gerarAereo`, `gerarAquav`, `gerarFerrov`, `gerarDuto`, `gerarMultimodal`; `gerarInfModal` atende os 6 e recusa objeto com mais de uma chave de modal. `validarInfModal` passou a casar quebras de linha (`[\s\S]`).
+- `test/cte/gerarModais.test.ts`: 8 testes (5 `infModal` iguais aos `XMLModal*` do ACBr, XSD de cada modal, natCarga/dPrevAereo, infDoc do aquav, trafMut, vTar, seg sem CNPJ, modal x `ide.modal`). O modelo da 02 manda: `balsa` é `{ xBalsa }[]`, `qTotProd` é `number` e `infDoc` do aquav é união (`infNF` ou `infNFe`).
+- Contagem: antes 308 (282 passam, 26 pulados); depois 316 (290 passam, 26 pulados, 0 falhas). `typecheck` limpo.
+
 ## Desvios
 
 | Ponto | Desvio | Parte |
@@ -66,7 +72,8 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | `Compl` do 57 | O 00 lista `Compl` entre os tipos comuns de `tipos.ts`. Na parte 01 ele ficou em `src/cte/os/model.ts` (só `ObsCampo` subiu). Na 02, `ComplCTe` é um tipo próprio em `src/cte/model.ts` (com `fluxo`, `Entrega`, `origCalc`, `destCalc`), sem estender o do OS, porque `src/cte/` não importa de `src/cte/os/` | 01 e 02 |
 | `RetornoEvento` em `acbrjs/cte` | O 00 não prevê exportar esse tipo na entrada; a parte 01 o exporta (`export type { RetornoEvento }`), por ser o retorno de `cancelar`/`cartaCorrecao` | 01 |
 | `Ide.procEmi` | O XSD do 57 aceita `0`, `3` e `4` (o do OS só `0` e `3`); o modelo segue o XSD | 02 |
-| `emit` do 57 | O ACBr só gera CNPJ e exige IE; fazemos CNPJ ou CPF e IE opcional (XSD). `gerarEmitCTe` é própria; o `gerarEmit` da família é do OS | 03 |
+
+| `emit` do 57 | O ACBr só gera CNPJ e exige IE; fazemos CNPJ ou CPF e IE opcional (XSD). `gerarEmitCTe` é própria; o `gerarEmit` da família é do OS | 03 |
 | `CEP` do endereço | Opcional (XSD); o ACBr o exige | 03 |
 | `dhCont`/`xJust` | Só com `tpEmis` 2 (`contingencia()`); com outro, `ErroDFe`. O ACBr não confere | 03 |
 | `indGlobalizado` | Sai só com `'1'`; o alerta da NT 2026.004 fica no `verificar` (parte 06), não no gerador | 03 |
@@ -80,6 +87,13 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | `infCarga/vCarga` | O ACBr o exige; o XSD o aceita ausente. Informado, sai mesmo com 0 (`0.00`) | 04 |
 | `infGlobalizado` | Sai se `xObs` informado (o XSD ainda aceita, mesmo com a NT 2026.004) | 04 |
 | `infModal` × `ide.modal` | A chave do objeto (`rodo`…) tem de bater com `ide.modal`, senão `ErroDFe`; o ACBr não confere | 04 |
+| `aereo` | `dPrevAereo` e `natCarga` são obrigatórios no XSD (o ACBr os trata como opcionais); `natCarga` sem `xDime` e sem `cInfManu` lança `ErroDFe` | 05 |
+| `aereo/natCarga/cInfManu` | O ACBr usa `TpInfManuToStrV2` (`1`..`9`); o XSD só aceita `01`..`15` e `99`. Saem como o chamador informa | 05 |
+| `aereo/nOCA` | O XML do ACBr tem `01`, que o XSD recusa (11 dígitos). O gerador iguala o ACBr; o teste de XSD usa 11 dígitos | 05 |
+| `aquav/detCont/infDoc` | O ACBr gera `infNF` e `infNFe` juntos; o XSD é *choice*. Os dois juntos lançam `ErroDFe` (um `detCont` por lista) | 05 |
+| `ferrov/trafMut` | `vFrete` é obrigatório no XSD. O ACBr ignora `trafMut` com `tpTraf` ≠ 1; aqui lança `ErroDFe` (e `tpTraf` 1 sem `trafMut` também) | 05 |
+| `multimodal/seg` | `nApol` e `nAver` são obrigatórios no XSD; sem `CNPJ` de `infSeg` sai `<CNPJ/>` (o XSD o exige, `TCnpjOpc` aceita vazio) | 05 |
+| `infModal` | Mais de uma chave de modal no objeto lança `ErroDFe` (corrige o `Object.keys(m)[0]` da parte 04) | 05 |
 
 ## Pendências
 
