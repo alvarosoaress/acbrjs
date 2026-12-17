@@ -15,8 +15,8 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 07 | Contingência | pronta | 2026-12-17 |
 | 08 | Eventos de entrega | pronta | 2026-12-17 |
 | 09 | Eventos do emitente | pronta (real pendente: multimodal 679 e vinculação 1003) | 2026-12-17 |
-| 10 | Eventos do tomador | pronta (real pendente: desacordo refeito; crédito 513 externo) | 2026-12-17 |
-| 11 | Simplificado | pronta (real pendente: 867 corrigido) | 2026-12-17 |
+| 10 | Eventos do tomador | pronta (crédito presumido: 513 externo, envio simulado) | 2026-12-17 |
+| 11 | Simplificado | pronta | 2026-12-17 |
 | 12 | Distribuição e cadastro | pronta | 2026-12-17 |
 | 13 | DACTE retrato | — | |
 | 14 | DACTE dos modais | — | |
@@ -98,7 +98,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - Quatro XSD em `schemas/cte` (eventos do tomador, cópia do ACBr). `src/cte/evento.ts` ganhou o autor do evento (CNPJ ou CPF do tomador no lugar do emitente) e o destino. `src/cte/eventosTomador.ts`: `prestacaoEmDesacordo` (610110), `cancelarPrestacaoEmDesacordo`, `apropriarCreditoPresumido` e `estornarApropriacaoCreditoPresumido`, cada uma com `gerarEvento…`, e os tipos de pedido. Exportados em `acbrjs/cte`; nada em `acbrjs/cteos`.
 - `test/cte/eventosTomador.test.ts`: 6 offline e 1 real (`CTE_EVENTOS_TOMADOR=1`). Contagem: antes 356, depois 363.
 - **Teste real pendente:** emite um CT-e (série 888, homologação) e espera a aprovação do usuário. Fechada com envio simulado.
-- **Teste real (2026-12-17):** CT-e com o titular como tomador autorizado (100). Desacordo 637 (dhEvento antes do dhRecbto): era dado de teste, corrigido (o teste espera 2 s depois do protocolo); novo teste real pendente. Crédito presumido 513 "UF nao atendida pela SVC-RS": no `.ini`, as URLs de evento do SVRS e do SVC-RS são o mesmo host, que trata a chave de MG como SVC; o roteamento segue o ACBr (`CTe_SVRS`). Pendência externa, fechada com envio simulado.
+- **Teste real (2026-12-17):** CT-e com o titular como tomador autorizado (100). Desacordo 637 (dhEvento antes do dhRecbto): era dado de teste, corrigido (o teste espera 2 s depois do protocolo); novo teste real pendente. Crédito presumido 513 "UF nao atendida pela SVC-RS": no `.ini`, as URLs de evento do SVRS e do SVC-RS são o mesmo host, que trata a chave de MG como SVC; o roteamento segue o ACBr (`CTe_SVRS`). Pendência externa, fechada com envio simulado. Repetido em 2026-12-17: desacordo e cancelamento 135; crédito presumido de novo 513.
 
 ### Parte 11: CT-e Simplificado (2026-12-17)
 
@@ -107,7 +107,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `test/cte/simp.test.ts` (13) e `test/cte/simpAutorizar.test.ts` (7 offline + 1 real, `CTE_SIMP_EMITIR=1`).
 - Contagem: antes 363 (329 passam, 34 pulados); depois 384 (349 passam, 35 pulados, 0 falhas). `typecheck` limpo.
 - **Teste real pendente:** espera a aprovação do usuário (uma execução, homologação, série 888): `CTE_SIMP_EMITIR=1 node --env-file=.env --test --test-name-pattern=real test/cte/simpAutorizar.test.ts`, com `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN` e, opcional, `CTE_SIMP_NFE` (sem ela, a NF-e do `det` é fictícia e a SEFAZ pode rejeitar). Fechada com envio simulado.
-- **Teste real (2026-12-17):** 867 "Obrigatoria as informacoes do responsavel tecnico": `cteSimpReal` não tinha `infRespTec`; corrigido (dado fictício, igual ao de `referenciaSimp`). Novo teste real pendente.
+- **Teste real (2026-12-17):** 867 "Obrigatoria as informacoes do responsavel tecnico": `cteSimpReal` não tinha `infRespTec`; corrigido (dado fictício, igual ao de `referenciaSimp`). Novo teste real pendente. Repetido em 2026-12-17: autorizado (100).
 
 ### Parte 12: distribuição DF-e e consulta de cadastro (2026-12-17)
 
