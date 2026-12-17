@@ -12,7 +12,7 @@ Mudanças do pacote `acbrjs` por versão. Quebras de compatibilidade vêm primei
 
 ### Novidades
 
-- Servidor HTTP: `/autorizar` (OS) e `/cte/autorizar` aceitam o XML já assinado em `cte`. A trava de produção usa só o `tpAmb` desse XML, ignorando o `tpAmb` do corpo; antes, o XML em string era sempre bloqueado.
+- Servidor HTTP: `/autorizar` (OS) e `/cte/autorizar` aceitam o XML já assinado em `cte`. A trava de produção segue o `tpAmb` do documento enviado (do XML ou de `cte.ide.tpAmb`) e ignora o `tpAmb` do corpo; antes, o XML em string era sempre bloqueado.
 - Servidor HTTP: rotas `/cte/status`, `/cte/autorizar`, `/cte/consultar` e `/cte/cancelar` para o CT-e modelo 57, com a trava `CTE_PRODUCAO`.
 
 ## [2.0.0] - 2026-12-16

@@ -52,6 +52,12 @@ test('/autorizar e /cte/autorizar: com XML em cte, vale o tpAmb do XML, não o d
     assert.equal(r.status, 422, rota);
     assert.match(r.json.erro, /Produção bloqueada/, rota);
   }
+  // Objeto: vale o `ide.tpAmb` do documento, não o do corpo.
+  for (const rota of ['/cte/autorizar', '/autorizar']) {
+    const r = await post(rota, { certificado, senha: '1234', tpAmb: '2', cte: { ide: { tpAmb: '1' } } });
+    assert.equal(r.status, 422, rota);
+    assert.match(r.json.erro, /Produção bloqueada \(tpAmb 1\)/, rota);
+  }
   assert.equal(pedidos.length, 0);
 });
 
