@@ -108,7 +108,7 @@ export function gerarEventoVinculacaoPagamento(p: PedidoVinculacaoPagamento): st
     tag('nProt', protocolo('nProt', p.nProt), OB),
     grupo('pgto', [
       tag('tpMeioPgto', padrao('tpMeioPgto', g.tpMeioPgto, /^\d{2}$/, 'ter 2 dígitos'), OB),
-      tag('CNPJReceb', padrao('CNPJReceb', alfanum(g.CNPJReceb) ?? '', /^[0-9A-Z]{14}$/, 'ter 14 caracteres'), OB),
+      tag('CNPJReceb', padrao('CNPJReceb', alfanum(g.CNPJReceb) ?? '', /^[0-9A-Z]{12}\d{2}$/, 'ter 14 caracteres'), OB),
       tag('CNPJBasePSP', padrao('CNPJBasePSP', alfanum(g.CNPJBasePSP) ?? '', /^[0-9A-Z]{8}$/, 'ter 8 caracteres'), OB),
     ], { nPag: String(g.nPag), idTransacao: textoEvento('idTransacao', g.idTransacao, 2, 35) }),
   ].join(''));
