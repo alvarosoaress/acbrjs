@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { codigoDaUF, type UF } from '../../src/comum/util.ts';
 import type { CTe, EnderecoPais } from '../../src/cte/model.ts';
+import type { CTeSimp } from '../../src/cte/simp/model.ts';
 import { titular } from '../apoio.ts';
 export { validar } from '../apoio.ts';
 
@@ -19,8 +20,8 @@ export const REF = ref('XMLCompleto_CTe_400')
   .replace(/<infCTeSupl>.*<\/infCTeSupl>/, '')
   .replace(/<Signature.*<\/Signature>/, '');
 
-/** Cola uma `Signature` vazia antes de `</CTe>`: o XSD a exige. */
-export const comAssinatura = (xml: string) => xml.replace('</CTe>',
+/** Cola uma `Signature` vazia antes de `</CTe>` ou `</CTeSimp>`: o XSD a exige. */
+export const comAssinatura = (xml: string) => xml.replace(/<\/(CTe|CTeSimp)>$/, (fim) =>
   '<Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo>' +
   '<CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>' +
   '<SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>' +
@@ -28,7 +29,7 @@ export const comAssinatura = (xml: string) => xml.replace('</CTe>',
   '<Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>' +
   '<Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/></Transforms>' +
   '<DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><DigestValue/></Reference></SignedInfo>' +
-  '<SignatureValue/><KeyInfo><X509Data><X509Certificate/></X509Data></KeyInfo></Signature></CTe>');
+  '<SignatureValue/><KeyInfo><X509Data><X509Certificate/></X509Data></KeyInfo></Signature>' + fim);
 
 const ender = (xCpl: string, cMun = '3554003'): EnderecoPais => ({
   xLgr: 'Rua 1', nro: '200', xCpl, xBairro: 'Centro', cMun, xMun: 'Nome do Municipio', CEP: '14123456', UF: 'SP',
@@ -205,3 +206,144 @@ export function cteRealTomador(cert: { certPEM: string }, deslocamento = 0): CTe
 
 /** O trecho `<infModal …>…</infModal>` do XML. */
 export const infModalDe = (xml: string): string => xml.match(/<infModal[^>]*>.*<\/infModal>/)![0];
+
+/** Chave de NF-e fictícia com DV válido (CNPJ 11444777000161, modelo 55). */
+export const CHAVE_NFE_FICTICIA = '35261211444777000161550010000000011876543211';
+
+/**
+ * Objeto do `CTeSimp-referencia.xml`, escrito à mão a partir do demo do ACBr (`AlimentarCTeSimp`), com dados fictícios.
+ * Cada chamada devolve um objeto novo.
+ */
+export const referenciaSimp = (): CTeSimp => ({
+  ide: {
+    cUF: 35, cCT: 12345678, CFOP: '5353', natOp: 'PRESTACAO SERVICO', serie: 1, nCT: 1,
+    dhEmi: new Date('2026-12-10T10:00:00-03:00'), tpImp: '1', tpEmis: '1', tpAmb: '2', tpCTe: '5', procEmi: '0',
+    verProc: '4.0', cMunEnv: '3550308', xMunEnv: 'SAO PAULO', UFEnv: 'SP', modal: '01', tpServ: '0',
+    UFIni: 'MG', UFFim: 'BA', retira: '0',
+  },
+  compl: {
+    xCaracAd: 'Carac Adic', xCaracSer: 'Carac Adicionais do Servico', xObs: 'Observacao livre',
+    ObsCont: [{ xCampo: 'Nome do Campo', xTexto: 'Valor do Campo' }],
+    ObsFisco: [{ xCampo: 'Nome do Campo', xTexto: 'Valor do Campo' }],
+  },
+  emit: {
+    CNPJ: '11222333000181', IE: '111111111111', xNome: 'EMITENTE FICTICIO LTDA', xFant: 'EMITENTE FICTICIO',
+    enderEmit: {
+      xLgr: 'RUA TESTE', nro: '100', xBairro: 'CENTRO', cMun: '3550308', xMun: 'SAO PAULO', CEP: '01001000', UF: 'SP', fone: '1133334444',
+    },
+    CRT: '3',
+  },
+  // Em homologação o gerador troca o xNome pelo texto de homologação.
+  toma: {
+    toma: '0', indIEToma: '1', CNPJ: '11444777000161', IE: '0012345670001', xNome: 'TOMADOR FICTICIO LTDA',
+    enderToma: {
+      xLgr: 'RUA TESTE', nro: '614', xCpl: 'N D', xBairro: 'CENTRO', cMun: '3119401', xMun: 'CORONEL FABRICIANO',
+      CEP: '35170000', UF: 'MG', cPais: '1058', xPais: 'BRASIL',
+    },
+    email: 'toma@exemplo.com',
+  },
+  infCarga: {
+    vCarga: 5000, proPred: 'Produto Predominante', xOutCat: 'Pacotes',
+    infQ: [{ cUnid: '01', tpMed: '02', qCarga: 10 }, { cUnid: '03', tpMed: '07', qCarga: 5 }],
+    vCargaAverb: 5000,
+  },
+  det: [
+    {
+      cMunIni: '3119401', xMunIni: 'CORONEL FABRICIANO', cMunFim: '2900207', xMunFim: 'ABARE',
+      vPrest: 100, vPrestLiq: 100, vRec: 0, Comp: [{ xNome: 'DFRNER KRTJ', vComp: 100 }],
+      IBSCBS: {
+        CST: '000', cClassTrib: '000001',
+        gIBSCBS: {
+          vBC: 100, gIBSUF: { pIBSUF: 0.1, vIBSUF: 0.1 }, gIBSMun: { pIBSMun: 0, vIBSMun: 0 }, vIBS: 0.1,
+          gCBS: { pCBS: 0.9, vCBS: 0.9 },
+        },
+      },
+      docs: { infNFe: [{ chNFe: CHAVE_NFE_FICTICIA, dPrev: '2026-12-15' }] },
+    },
+    {
+      cMunIni: '3119401', xMunIni: 'CORONEL FABRICIANO', cMunFim: '3106200', xMunFim: 'BELO HORIZONTE',
+      vPrest: 50, vRec: 50,
+      docs: {
+        infDocAnt: [{
+          chCTe: '35261211222333000181570010000000021111111114', tpPrest: '2', infNFeTranspParcial: [CHAVE_NFE_FICTICIA],
+        }],
+      },
+    },
+  ],
+  infModal: { rodo: { RNTRC: '12345678' } },
+  cobr: {
+    fat: { nFat: '123', vOrig: 100, vDesc: 0, vLiq: 100 },
+    dup: [{ nDup: '123', dVenc: '2027-01-09', vDup: 100 }],
+  },
+  imp: {
+    ICMS: { tipo: 'ICMS00', CST: '00', vBC: 100, pICMS: 7, vICMS: 7 },
+    vTotTrib: 17,
+    infAdFisco: 'Lei da Transparencia: O valor aproximado de tributos incidentes sobre o preco deste servico e de R$ 17,00 (17,00%) Fonte: IBPT',
+  },
+  pgtoVinc: [{ nPag: 1, idTransacao: '1234', tpMeioPgto: '10', CNPJReceb: '11222333000181', CNPJBasePSP: '11222333' }],
+  total: {
+    vTPrest: 150, vTPrestLiq: 150, vTRec: 50,
+    IBSCBSTot: {
+      vBCIBSCBS: 100,
+      gIBS: { gIBSUF: { vDif: 0, vDevTrib: 0, vIBSUF: 0.1 }, gIBSMun: { vDif: 0, vDevTrib: 0, vIBSMun: 0 }, vIBS: 0.1 },
+      gCBS: { vDif: 0, vDevTrib: 0, vCBS: 0.9 },
+    },
+    vTotDFe: 151,
+  },
+  autXML: [{ CPF: '11144477735' }],
+  infRespTec: { CNPJ: '11222333000181', xContato: 'Responsavel Tecnico', email: 'resp@exemplo.com', fone: '1133334444' },
+});
+
+/**
+ * CT-e Simplificado real de homologação, série 888, `tpCTe` 5, modal 01 (`RNTRC` ISENTO), `ICMS45` CST 40 e IBS/CBS no `det`.
+ * Emitente: o titular do certificado. Tomador: o remetente, com o CPF de teste. A NF-e do `det` vem de CTE_SIMP_NFE,
+ * senão é uma chave fictícia com DV válido. Cadastro: CTE_UF (padrão MG), CTE_IE, CTE_CMUN, CTE_XMUN.
+ */
+export function cteSimpReal(cert: { certPEM: string }, deslocamento = 0): CTeSimp {
+  const e = process.env;
+  const uf = (e.CTE_UF ?? 'MG') as UF;
+  const mun = { cMun: e.CTE_CMUN!, xMun: e.CTE_XMUN!, UF: uf };
+  const nome = 'CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL';
+  return {
+    ide: {
+      cUF: codigoDaUF(uf), CFOP: '5353', natOp: 'PRESTACAO DE SERVICO DE TRANSPORTE',
+      serie: 888, nCT: ((Math.floor(Date.now() / 1000) + deslocamento) % 999_999_999) + 1, dhEmi: new Date(),
+      tpImp: '1', tpEmis: '1', tpAmb: '2', tpCTe: '5', procEmi: '0', verProc: 'acbrjs 0.1',
+      cMunEnv: mun.cMun, xMunEnv: mun.xMun, UFEnv: uf, modal: '01', tpServ: '0', UFIni: uf, UFFim: uf, retira: '1',
+    },
+    emit: {
+      CNPJ: titular(cert).cnpj, IE: e.CTE_IE!, xNome: nome,
+      enderEmit: { xLgr: 'RUA TESTE', nro: '1', xBairro: 'CENTRO', ...mun },
+      CRT: '3',
+    },
+    toma: {
+      toma: '0', indIEToma: '9', CPF: '11144477735', xNome: nome,
+      enderToma: { xLgr: 'RUA TESTE', nro: '2', xBairro: 'CENTRO', ...mun },
+    },
+    infCarga: { vCarga: 100, proPred: 'CARGA DE TESTE', infQ: [{ cUnid: '01', tpMed: '02', qCarga: 10 }] },
+    det: [{
+      cMunIni: mun.cMun, xMunIni: mun.xMun, cMunFim: mun.cMun, xMunFim: mun.xMun, vPrest: 100, vRec: 100,
+      Comp: [{ xNome: 'FRETE', vComp: 100 }],
+      // MG exige IBS/CBS em homologação (rejeição 310). Alíquotas de teste de 2026: CBS 0,9% e IBS UF 0,1%.
+      IBSCBS: {
+        CST: '000', cClassTrib: '000001',
+        gIBSCBS: {
+          vBC: 100, gIBSUF: { pIBSUF: 0.1, vIBSUF: 0.1 }, gIBSMun: { pIBSMun: 0, vIBSMun: 0 }, vIBS: 0.1,
+          gCBS: { pCBS: 0.9, vCBS: 0.9 },
+        },
+      },
+      docs: { infNFe: [{ chNFe: e.CTE_SIMP_NFE || CHAVE_NFE_FICTICIA }] },
+    }],
+    infModal: { rodo: { RNTRC: 'ISENTO' } },
+    imp: { ICMS: { tipo: 'ICMS45', CST: '40' } },
+    total: {
+      vTPrest: 100, vTRec: 100,
+      IBSCBSTot: {
+        vBCIBSCBS: 100,
+        gIBS: { gIBSUF: { vDif: 0, vDevTrib: 0, vIBSUF: 0.1 }, gIBSMun: { vDif: 0, vDevTrib: 0, vIBSMun: 0 }, vIBS: 0.1 },
+        gCBS: { vDif: 0, vDevTrib: 0, vCBS: 0.9 },
+      },
+      vTotDFe: 100,
+    },
+  };
+}

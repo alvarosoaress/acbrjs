@@ -22,7 +22,7 @@ export function gerarEnderecoPais(nome: string, e: EnderecoPais): string {
 }
 
 /** CNPJ ou CPF; no exterior, ou sem nenhum dos dois, 14 zeros (como o ACBr). */
-const docParticipante = (d: { CNPJ?: string; CPF?: string }, e: EnderecoPais) =>
+export const docParticipante = (d: { CNPJ?: string; CPF?: string }, e: EnderecoPais) =>
   exterior(e) || (!d.CNPJ && !d.CPF) ? tag('CNPJ', '00000000000000', OB) : doc(d);
 
 export function gerarIdeReforma(ide: Pick<Ide, 'gCompraGov' | 'tpPagAnt' | 'gPagAntecipado' | 'gMultaJuros'>): string {

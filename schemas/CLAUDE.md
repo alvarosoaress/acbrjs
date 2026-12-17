@@ -11,6 +11,7 @@ XSD oficiais, **uma pasta por documento**. `cte/`: CT-e versão 4.00, copiados d
 | `cteOS_v4.00.xsd` | `<CTeOS>` — ponto de entrada; inclui `cteTiposBasico_v4.00.xsd` |
 | `cte_v4.00.xsd` | `<CTe>` (modelo 57) — ponto de entrada; o tipo `TCTe` fica em `cteTiposBasico_v4.00.xsd` (linha ~2803) |
 | `procCTe_v4.00.xsd`, `retCTe_v4.00.xsd` | `cteProc` e o retorno da autorização do 57 |
+| `cteSimp_v4.00.xsd`, `procCTeSimp_v4.00.xsd`, `retCTeSimp_v4.00.xsd` | `<CTeSimp>` (Simplificado do 57, tipo `TCTeSimp` em `cteTiposBasico_v4.00.xsd` linha ~1346), `cteSimpProc` e o retorno da autorização |
 | `cteModalRodoviario_v4.00.xsd`, `cteModalAereo_v4.00.xsd`, `cteModalAquaviario_v4.00.xsd`, `cteModalFerroviario_v4.00.xsd`, `cteModalDutoviario_v4.00.xsd`, `cteMultiModal_v4.00.xsd` | Os seis modais do 57 (`rodo`, `aereo`, `aquav`, `ferrov`, `duto`, `multimodal`), validados à parte porque `infModal` é `any` no XSD principal |
 | `cteTiposBasico_v4.00.xsd` | Tipos do CT-e. O do OS é `TCTeOS` (a partir da linha ~5128) |
 | `cteModalRodoviarioOS_v4.00.xsd` | `<rodoOS>`, validado à parte porque `infModal` é `any` no XSD principal |

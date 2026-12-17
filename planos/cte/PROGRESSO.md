@@ -16,7 +16,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 08 | Eventos de entrega | pronta (real pendente) | 2026-12-17 |
 | 09 | Eventos do emitente | pronta (real pendente) | 2026-12-17 |
 | 10 | Eventos do tomador | pronta (real pendente) | 2026-12-17 |
-| 11 | Simplificado | — | |
+| 11 | Simplificado | pronta (real pendente) | 2026-12-17 |
 | 12 | Distribuição e cadastro | — | |
 | 13 | DACTE retrato | — | |
 | 14 | DACTE dos modais | — | |
@@ -91,6 +91,14 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `test/cte/eventosEmitente.test.ts`: 5 offline e 1 real (`CTE_EVENTOS_EMITENTE=1`).
 - **Teste real pendente:** espera aprovação do usuário (uma execução, homologação, série 888; `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_CHAVE`, `CTE_NPROT`). Esperado: multimodal (CT-e que não é modal 06) e GTV recusados, o que vira pendência, não falha. Fechada com envio simulado.
 
+### Parte 11: CT-e Simplificado (2026-12-17)
+
+- `schemas/cte/cteSimp_v4.00.xsd`, `procCTeSimp_v4.00.xsd` e `retCTeSimp_v4.00.xsd` (cópia do ACBr sem alteração). `src/cte/simp/model.ts` (`CTeSimp`, `IdeSimp`, `ComplSimp`, `EmitSimp`, `TomaSimp`, `DetSimp`, `InfNFeSimp`, `InfDocAntSimp`, `ImpSimp`, `TotalSimp`, `IBSCBSTot`), `gerar.ts` (`gerarCTeSimp`), `xsd.ts` (`validarCTeSimp`: `cteSimp_v4.00.xsd` + XSD do modal) e `autorizar.ts` (`autorizarSimp`, `gerarAssinadoSimp`, `lerRetornoSimp`, `verificarSimp`). Reaproveita os geradores do 57 (`gerarCompl`, `gerarEmitCTe`, `gerarIdeReforma`, `gerarICMSCTe`, `gerarICMSUFFim`, `gerarPgtoVinc`, `gerarInfCarga`, `gerarCobr`, `gerarInfCteSub`, `gerarInfModal`); `docParticipante` de `cabecalho.ts` passou a ser exportado. Exportados em `acbrjs/cte`; nada em `acbrjs/cteos`.
+- **`test/cte/CTeSimp-referencia.xml` não é saída do ACBr**: o ACBr não tem XML do Simplificado. Foi escrito à mão, tag a tag pelo `ACBrCTe.XmlWriter.pas` (ramo `moCTeSimp`) e pelo XSD (`TCTeSimp`), a partir do demo `AlimentarCTeSimp`, com dados fictícios (emitente 11222333000181, tomador 11444777000161, chaves fictícias com DV válido). Trocas no demo: IBS/CBS levado de `imp` para o `det` 1 (CST 000) com `total/IBSCBSTot`; sem `gCompraGov`; segundo `det` com `infDocAnt` e `infNFeTranspParcial`; `autXML` (CPF) e `infRespTec` preenchidos. O objeto é `referenciaSimp()` em `test/cte/apoio.ts` (que ganhou também `cteSimpReal` e `comAssinatura` para `</CTeSimp>`).
+- `test/cte/simp.test.ts` (13) e `test/cte/simpAutorizar.test.ts` (7 offline + 1 real, `CTE_SIMP_EMITIR=1`).
+- Contagem: antes 363 (329 passam, 34 pulados); depois 384 (349 passam, 35 pulados, 0 falhas). `typecheck` limpo.
+- **Teste real pendente:** espera a aprovação do usuário (uma execução, homologação, série 888): `CTE_SIMP_EMITIR=1 node --env-file=.env --test --test-name-pattern=real test/cte/simpAutorizar.test.ts`, com `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN` e, opcional, `CTE_SIMP_NFE` (sem ela, a NF-e do `det` é fictícia e a SEFAZ pode rejeitar). Fechada com envio simulado.
+
 ## Desvios
 
 | Ponto | Desvio | Parte |
@@ -133,9 +141,20 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | Autor do evento do tomador | `gerarEvento(…, autor)` põe o CNPJ/CPF do tomador em `infEvento`; o ACBr usa `InfEvento.CNPJ` e a demo põe o do emitente | 10 |
 | `cCredPres` | Vale o XSD (2 dígitos); o ACBr só `01` a `13` | 10 |
 | `destino` em `enviarEvento` | 211110 e 211111 vão ao `SVRS` (`RecepcaoEvento` de `CTe_SVRS_*`), como no ACBr; 610110 e 610111 à UF da chave | 10 |
+| `rodo/RNTRC` no Simplificado | O ACBr decide `ISENTO` por `infCTeNorm.rodo.RNTRC`, que no Simplificado é vazio (bug, `XmlWriter.pas:3318`); usamos o do próprio `rodo` (`gerarRodo`): `ISENTO` ou 8 dígitos | 11 |
+| `dhCont`/`xJust` no Simplificado | Só com `tpEmis` 2 (`contingencia(ide, uf, tpEmis === '2')`); o ACBr também gera no 5, que o XSD do Simplificado não aceita. `tpEmis` fora de 1, 2, 4, 7, 8 e `modal` fora de 01 a 03 lançam `ErroDFe` | 11 |
+| `toma/xNome` do Simplificado | Portado igual: com `tpAmb` 2, o texto de homologação | 11 |
+| `toma` do Simplificado | Sem `xFant` (o ACBr gera, o XSD não tem) e sem `ISUF` (o XSD tem, o ACBr não gera) | 11 |
+| `ICMSUFFim` do Simplificado | A regra do zerado usa `toma.indIEToma` (o ACBr lê `ide.indIEToma`, que no Simplificado não existe) | 11 |
+| IBS/CBS do Simplificado | Em cada `det` (`IBSCBS`) e em `total` (`IBSCBSTot`, `vTotDFe`); nunca em `imp`. O demo põe em `imp`, que o writer ignora. `IBSCBSTot` é obrigatório quando algum `det` tem `IBSCBS` (como no BP-e TM) e some sem nenhum | 11 |
+| `emit/IEST` no Simplificado | Sai quando informada (o XSD aceita); o ACBr só a gera no `<CTe>` | 11 |
+| `det` do Simplificado | `infNFe` e `infDocAnt` juntos, ou `infUnidCarga` e `infUnidTransp` juntos na mesma NF-e, lançam `ErroDFe` (*choice* do XSD); o ACBr gera tudo | 11 |
+| `infCteSub` do Simplificado | Obrigatório com `tpCTe` 6; com 5, `ErroDFe` (o ACBr ignora) | 11 |
+| EPEC no Simplificado | O evento 110113 não existe para o Simplificado (`gerarEPEC` recusa `tpCTe` ≠ 0): o `tpEmis` 4 só gera o XML, com `sign` no QR Code | 11 |
 
 ## Pendências
 
+- Parte 11: a emissão real do CT-e Simplificado (`CTE_SIMP_EMITIR=1`) espera a aprovação do usuário.
 - Parte 10: o teste real dos eventos do tomador (`CTE_EVENTOS_TOMADOR=1`) emite um CT-e e espera a aprovação do usuário. Pendente também: confirmar 610110/610111 no MOC do CT-e OS.
 - Parte 09: o teste real dos eventos do emitente (`CTE_EVENTOS_EMITENTE=1`) espera a aprovação do usuário.
 - Confirmar no MOC do CT-e OS os eventos 110170 (GTV, talvez no transporte de valores, `tpServ` 7) e 110300 (vinculação de pagamento).

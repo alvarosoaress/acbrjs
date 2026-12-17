@@ -27,4 +27,8 @@ export {
   type PedidoEventoTomador, type PedidoDesacordo, type PedidoCancelamentoDesacordo, type PedidoApropriacaoCredito,
   type PedidoEstornoApropriacao, type GrupoCredito,
 } from './eventosTomador.ts';
+export { gerarCTeSimp } from './simp/gerar.ts';
+export { validarCTeSimp } from './simp/xsd.ts';
+export { autorizarSimp, gerarAssinadoSimp, lerRetornoSimp, verificarSimp } from './simp/autorizar.ts';
 export type * from './model.ts';
+export type * from './simp/model.ts';
