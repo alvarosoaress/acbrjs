@@ -29,9 +29,9 @@ test('a resposta da NF-e 4.00 vem em nfeResultMsg, não em <acao>Result', () => 
   assert.equal(extrairResultado(resposta, 'nfeStatusServicoNF'), '<retConsStatServ><cStat>107</cStat></retConsStatServ>');
 });
 
-// Teste real em homologação: CTE_PFX=caminho CTE_PFX_SENHA=senha [NFE_UF=MG] npm test
-test('status da NF-e em homologação responde 107', { skip: !process.env.CTE_PFX_SENHA }, async () => {
-  const cert = lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
+// Teste real em homologação: NFE_PFX=caminho NFE_PFX_SENHA=senha [NFE_UF=MG] npm test
+test('status da NF-e em homologação responde 107', { skip: !process.env.NFE_PFX_SENHA }, async () => {
+  const cert = lerCertificado(readFileSync(process.env.NFE_PFX!), process.env.NFE_PFX_SENHA!);
   const uf = (process.env.NFE_UF ?? 'MG') as UF;
   const s = await statusServico(uf, '2', cert);
   console.log(`${uf}: ${s.cStat} ${s.xMotivo}`);

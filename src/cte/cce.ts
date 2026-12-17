@@ -1,5 +1,5 @@
 import type { Certificado } from '../comum/certificado.ts';
-import { enviarEvento, gerarEvento, type Cancelamento } from './cancelar.ts';
+import { enviarEvento, gerarEvento, type RetornoEvento } from './evento.ts';
 import { grupo, tag } from '../comum/xml.ts';
 import { ErroDFe } from '../comum/erros.ts';
 
@@ -46,6 +46,6 @@ export function gerarEventoCCe(p: PedidoCCe): string {
 }
 
 /** Envia a CC-e. cStat 135 é sucesso; rejeição volta no resultado. */
-export function cartaCorrecao(p: PedidoCCe, cert: Certificado, timeoutMs?: number): Promise<Cancelamento> {
+export function cartaCorrecao(p: PedidoCCe, cert: Certificado, timeoutMs?: number): Promise<RetornoEvento> {
   return enviarEvento(gerarEventoCCe(p), p.chave, p.tpAmb, cert, timeoutMs, p.svc);
 }

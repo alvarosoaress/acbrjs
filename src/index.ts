@@ -6,5 +6,4 @@ export { ErroDFe, ErroDFe as ErroCTe, type TipoErro } from './comum/erros.ts';
 export { lerTag } from './comum/xml.ts';
 export { codigoDaUF, dataHoraUF, ufDoCodigo, type UF } from './comum/util.ts';
 
-// Cada documento novo ganha só o subcaminho (`acbrjs/nfe`): os nomes dos serviços se repetem.
-export * from './cte/index.ts';
+// Cada documento tem só o próprio subcaminho (`acbrjs/cteos`, `acbrjs/nfe`…): os nomes dos serviços se repetem.

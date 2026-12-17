@@ -1,4 +1,4 @@
-import { validarXSD } from '../comum/xsd.ts';
+import { validarXSD } from '../../comum/xsd.ts';
 
 /** Valida o CT-e OS assinado e o rodoOS, que o XSD principal não verifica. */
 export async function validarCTeOS(xml: string): Promise<string[]> {

@@ -61,9 +61,9 @@ test('autorizarTM envia o BP-e TM assinado em gzip + base64 para o BPeRecepcaoTM
   assert.deepEqual([r.autorizado, r.cStat], [false, 225]);
 });
 
-// Testes reais em homologação. Certificado em BPETM_PFX (ou CTE_PFX): `node --env-file=.env --test test/bpe/autorizar.test.ts`.
-const PFX = process.env.BPETM_PFX ?? process.env.CTE_PFX;
-const SENHA = process.env.BPETM_PFX_SENHA ?? process.env.CTE_PFX_SENHA;
+// Testes reais em homologação. Certificado em BPETM_PFX: `node --env-file=.env --test test/bpe/autorizar.test.ts`.
+const PFX = process.env.BPETM_PFX;
+const SENHA = process.env.BPETM_PFX_SENHA;
 const certReal = () => lerCertificado(readFileSync(PFX!), SENHA!);
 
 test('status do BP-e em homologação responde 107', { skip: !SENHA }, async () => {

@@ -5,14 +5,14 @@
  * desenho fica em dacteLayout.ts.
  */
 import { documentoDACTE } from './dacteLayout.ts';
-import { ErroDFe } from '../comum/erros.ts';
-import { gerarPdf } from '../comum/pdf.ts';
-import { chaveContingencia } from '../comum/util.ts';
-import { naThread } from '../comum/threads.ts';
+import { ErroDFe } from '../../comum/erros.ts';
+import { gerarPdf } from '../../comum/pdf.ts';
+import { chaveContingencia } from '../../comum/util.ts';
+import { naThread } from '../../comum/threads.ts';
 import {
   cep, cnpjCpf, comoArray, dataHora, formatarChave, formatarFone, formatarNumero, inteiro, lerRaiz, normalizarLogo,
   numero, quebraLinhas, soNumeros, texto, valor, type No,
-} from '../comum/pdfDados.ts';
+} from '../../comum/pdfDados.ts';
 
 export { formatarChave, formatarFone, formatarNumero };
 

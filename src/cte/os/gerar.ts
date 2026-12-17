@@ -1,40 +1,17 @@
 // Gera o XML do CT-e OS 4.00 sem assinatura, na ordem de ACBrCTe.XmlWriter.pas.
-import type { CTeOS, Documento, Endereco, GIBSCBS, IBSCBS, ICMS, Ide, Imp, InfCTeNorm, RodoOS, Toma, TribSN } from './model.ts';
-import { contingencia, grupo, tag } from '../comum/xml.ts';
-import { dataHoraUF, gerarChave, gerarCodigo, regrasSN, ufDoCodigo } from '../comum/util.ts';
-import type { RegrasSN } from '../comum/util.ts';
-import { ErroDFe } from '../comum/erros.ts';
+import type { CTeOS, Ide, Imp, InfCTeNorm, RodoOS, Toma } from './model.ts';
+import { contingencia, grupo, tag } from '../../comum/xml.ts';
+import { dataHoraUF, gerarChave, gerarCodigo, regrasSN, ufDoCodigo } from '../../comum/util.ts';
+import { ErroDFe } from '../../comum/erros.ts';
+import {
+  alfanum, digitos, doc, endereco, gerarAutXML, gerarEmit, gerarIBSCBS, gerarICMS, gerarInfRespTec, gerarVPrest, ie,
+  OB, OB2, OB4, V2,
+} from '../grupos.ts';
 
 const NS = 'http://www.portalfiscal.inf.br/cte';
 const MODELO = 67;
-const V2 = { casas: 2 };
-const OB = { obrigatorio: true };
-const OB2 = { obrigatorio: true, casas: 2 };
-const OB4 = { obrigatorio: true, casas: 4 };
-
-const digitos = (s: string | undefined) => s?.replace(/\D/g, '');
-const alfanum = (s: string | undefined) => s?.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
-
-function doc(d: Documento): string {
-  if (d.CNPJ) return tag('CNPJ', alfanum(d.CNPJ), OB);
-  return tag('CPF', digitos(d.CPF), OB);
-}
-
-/** IE do tomador e do proprietário: "ISENTO" passa como está, o resto fica só com dígitos. */
-const ie = (v: string | undefined) => tag('IE', v?.trim() === 'ISENTO' ? 'ISENTO' : digitos(v));
-
-function endereco(e: Endereco): string[] {
-  return [
-    tag('xLgr', e.xLgr, OB),
-    tag('nro', e.nro, OB),
-    tag('xCpl', e.xCpl),
-    tag('xBairro', e.xBairro, OB),
-    tag('cMun', e.cMun, OB),
-    tag('xMun', e.xMun, OB),
-    tag('CEP', digitos(e.CEP)),
-    tag('UF', e.UF, OB),
-  ];
-}
+/** CST do IBS/CBS que liberam o gIBSCBS no OS. */
+const CSTS_GIBSCBS = ['000', '200', '222'];
 
 function gerarIde(ide: Ide, cCT: number, cDV: string): string {
   const uf = ufDoCodigo(ide.cUF);
@@ -93,35 +70,6 @@ function gerarToma(t: Toma): string {
   ]);
 }
 
-function gerarICMS(i: ICMS): string {
-  const deson = (d: { vICMSDeson?: number; cBenef?: string }) =>
-    d.vICMSDeson ? [tag('vICMSDeson', d.vICMSDeson, OB2), tag('cBenef', d.cBenef, OB)] : [];
-  switch (i.tipo) {
-    case 'ICMS00':
-      return grupo(i.tipo, [tag('CST', i.CST, OB), tag('vBC', i.vBC, OB2), tag('pICMS', i.pICMS, OB2), tag('vICMS', i.vICMS, OB2)]);
-    case 'ICMS20':
-      return grupo(i.tipo, [
-        tag('CST', i.CST, OB), tag('pRedBC', i.pRedBC, OB2), tag('vBC', i.vBC, OB2),
-        tag('pICMS', i.pICMS, OB2), tag('vICMS', i.vICMS, OB2), ...deson(i),
-      ]);
-    case 'ICMS45':
-      return grupo(i.tipo, [tag('CST', i.CST, OB), ...deson(i)]);
-    case 'ICMS90':
-      return grupo(i.tipo, [
-        tag('CST', i.CST, OB), tag('pRedBC', i.pRedBC, V2), tag('vBC', i.vBC, OB2),
-        tag('pICMS', i.pICMS, OB2), tag('vICMS', i.vICMS, OB2), tag('vCred', i.vCred, V2), ...deson(i),
-      ]);
-    case 'ICMSOutraUF':
-      return grupo(i.tipo, [
-        tag('CST', i.CST, OB), tag('pRedBCOutraUF', i.pRedBCOutraUF, V2), tag('vBCOutraUF', i.vBCOutraUF, OB2),
-        tag('pICMSOutraUF', i.pICMSOutraUF, OB2), tag('vICMSOutraUF', i.vICMSOutraUF, OB2), ...deson(i),
-      ]);
-    case 'ICMSSN':
-      return grupo(i.tipo, [tag('CST', i.CST, OB), tag('indSN', i.indSN, OB)]);
-    case 'gICMSPrevistoPagtoAntecip':
-      return grupo(i.tipo, [tag('vICMSPrevisto', i.vICMSPrevisto, OB2)]);
-  }
-}
 
 function gerarImp(imp: Imp, cte: CTeOS): string {
   const { ide, toma } = cte;
@@ -152,70 +100,8 @@ function gerarImp(imp: Imp, cte: CTeOS): string {
       tag('vINSS', exigeINSS ? (fed.vINSS ?? 0) : fed.vINSS, { obrigatorio: exigeINSS, casas: 2 }),
       tag('vCSLL', fed.vCSLL, V2),
     ]),
-    imp.IBSCBS && gerarIBSCBS(imp.IBSCBS, regrasSN(cte.emit.CRT, cte.emit.tpRegimeIBSCBS, cte.emit.regrasNT2026005)),
+    imp.IBSCBS && gerarIBSCBS(imp.IBSCBS, regrasSN(cte.emit.CRT, cte.emit.tpRegimeIBSCBS, cte.emit.regrasNT2026005), CSTS_GIBSCBS),
     tag('vTotDFe', imp.vTotDFe, { obrigatorio: !!imp.IBSCBS, casas: 2 }),
-  ]);
-}
-
-type Ajustes = Pick<GIBSCBS['gCBS'], 'gDif' | 'gDevTrib' | 'gRed'>;
-
-const ajustes = (a: Ajustes) => [
-  a.gDif && grupo('gDif', [tag('pDif', a.gDif.pDif, OB4), tag('vDif', a.gDif.vDif, OB2)]),
-  a.gDevTrib && grupo('gDevTrib', [tag('pDevTrib', a.gDevTrib.pDevTrib, { casas: 4 }), tag('vDevTrib', a.gDevTrib.vDevTrib, OB2)]),
-  a.gRed && grupo('gRed', [tag('pRedAliq', a.gRed.pRedAliq, OB4), tag('pAliqEfet', a.gRed.pAliqEfet, OB4)]),
-];
-
-// Como no ACBr: cada subgrupo sai pelas regras da NT 2026/005, mesmo zerado; o informado fora delas é descartado.
-const gerarTribSN = (t: TribSN | undefined, sn: RegrasSN) => (sn.gIBSSN || sn.gCBSSN) && grupo('gTribSN', [
-  sn.gIBSSN && grupo('gIBSSN', [tag('pIBSSN', t?.gIBSSN?.pIBSSN ?? 0, OB4), tag('vIBSSN', t?.gIBSSN?.vIBSSN ?? 0, OB2)]),
-  sn.gCBSSN && grupo('gCBSSN', [tag('pCBSSN', t?.gCBSSN?.pCBSSN ?? 0, OB4), tag('vCBSSN', t?.gCBSSN?.vCBSSN ?? 0, OB2)]),
-]);
-
-function gerarIBSCBS(i: IBSCBS, sn: RegrasSN): string {
-  // Como no ACBr: no OS, gIBSCBS só sai com CST 000, 200 ou 222; nos outros é descartado.
-  const g = sn.gIBSCBS && ['000', '200', '222'].includes(i.CST) ? i.gIBSCBS : undefined;
-  const reg = g?.gTribRegular;
-  const gov = g?.gTribCompraGov;
-  const zfm = g?.gCBS.gALCZFMCBS;
-  return grupo('IBSCBS', [
-    tag('CST', i.CST, OB),
-    tag('cClassTrib', i.cClassTrib, OB),
-    tag('indDoacao', i.indDoacao ? '1' : undefined),
-    g && grupo('gIBSCBS', [
-      tag('vBC', g.vBC, OB2),
-      grupo('gIBSUF', [tag('pIBSUF', g.gIBSUF.pIBSUF, OB4), ...ajustes(g.gIBSUF), tag('vIBSUF', g.gIBSUF.vIBSUF, OB2)]),
-      grupo('gIBSMun', [tag('pIBSMun', g.gIBSMun.pIBSMun, OB4), ...ajustes(g.gIBSMun), tag('vIBSMun', g.gIBSMun.vIBSMun, OB2)]),
-      tag('vIBS', g.vIBS, OB2),
-      grupo('gCBS', [
-        tag('pCBS', g.gCBS.pCBS, OB4),
-        ...ajustes(g.gCBS),
-        zfm && grupo('gALCZFMCBS', [tag('pAliqEfetRegCBS', zfm.pAliqEfetRegCBS, OB4), tag('vTribRegCBS', zfm.vTribRegCBS, OB2)]),
-        tag('vCBS', g.gCBS.vCBS, OB2),
-      ]),
-      reg && grupo('gTribRegular', [
-        tag('CSTReg', reg.CSTReg, OB),
-        tag('cClassTribReg', reg.cClassTribReg, OB),
-        tag('pAliqEfetRegIBSUF', reg.pAliqEfetRegIBSUF, OB4),
-        tag('vTribRegIBSUF', reg.vTribRegIBSUF, OB2),
-        tag('pAliqEfetRegIBSMun', reg.pAliqEfetRegIBSMun, OB4),
-        tag('vTribRegIBSMun', reg.vTribRegIBSMun, OB2),
-        tag('pAliqEfetRegCBS', reg.pAliqEfetRegCBS, OB4),
-        tag('vTribRegCBS', reg.vTribRegCBS, OB2),
-      ]),
-      gov && grupo('gTribCompraGov', [
-        tag('pAliqIBSUF', gov.pAliqIBSUF, OB4),
-        tag('vTribIBSUF', gov.vTribIBSUF, OB2),
-        tag('pAliqIBSMun', gov.pAliqIBSMun, OB4),
-        tag('vTribIBSMun', gov.vTribIBSMun, OB2),
-        tag('pAliqCBS', gov.pAliqCBS, OB4),
-        tag('vTribCBS', gov.vTribCBS, OB2),
-      ]),
-    ]),
-    gerarTribSN(i.gTribSN, sn),
-    i.gEstornoCred && grupo('gEstornoCred', [
-      tag('vIBSEstCred', i.gEstornoCred.vIBSEstCred, OB2),
-      tag('vCBSEstCred', i.gEstornoCred.vCBSEstCred, OB2),
-    ]),
   ]);
 }
 
@@ -296,26 +182,9 @@ export function gerarCTeOS(cte: CTeOS): string {
       ...obs('ObsCont'),
       ...obs('ObsFisco'),
     ]),
-    grupo('emit', [
-      tag('CNPJ', alfanum(emit.CNPJ), OB),
-      tag('IE', digitos(emit.IE), OB),
-      tag('IEST', digitos(emit.IEST)),
-      tag('xNome', emit.xNome, OB),
-      tag('xFant', emit.xFant),
-      grupo('enderEmit', [...endereco(emit.enderEmit), tag('fone', digitos(emit.enderEmit.fone))]),
-      tag('CRT', emit.CRT, OB),
-      tag('ISUFEmit', emit.ISUFEmit),
-      tag('tpRegimeIBSCBS', emit.tpRegimeIBSCBS),
-    ]),
+    gerarEmit(emit),
     cte.toma && gerarToma(cte.toma),
-    grupo('vPrest', [
-      tag('vTPrest', vPrest.vTPrest, OB2),
-      tag('vTPrestLiq', vPrest.vTPrestLiq, V2),
-      tag('vRec', vPrest.vRec, OB2),
-      ...(vPrest.Comp ?? [])
-        .filter((c) => c.xNome.trim() && c.vComp !== 0)
-        .map((c) => grupo('Comp', [tag('xNome', c.xNome, OB), tag('vComp', c.vComp, OB2)])),
-    ]),
+    gerarVPrest(vPrest),
     gerarImp(cte.imp, cte),
     grupo('pgtoVinc', (cte.pgtoVinc ?? []).map((p) =>
       grupo('pgto', [
@@ -326,13 +195,8 @@ export function gerarCTeOS(cte: CTeOS): string {
     )),
     normal && gerarInfCTeNorm(cte.infCTeNorm!, ide),
     ...(ide.tpCTe === '1' ? cte.infCteComp ?? [] : []).map((ch) => grupo('infCteComp', [tag('chCTe', ch, OB)])),
-    ...(cte.autXML ?? []).map((a) => grupo('autXML', [doc(a)])),
-    infRespTec && grupo('infRespTec', [
-      tag('CNPJ', alfanum(infRespTec.CNPJ), OB),
-      tag('xContato', infRespTec.xContato, OB),
-      tag('email', infRespTec.email, OB),
-      tag('fone', digitos(infRespTec.fone), OB),
-    ]),
+    gerarAutXML(cte.autXML),
+    gerarInfRespTec(infRespTec),
   ], { versao: '4.00', Id: `CTe${chave}` });
 
   return `<CTeOS xmlns="${NS}" versao="4.00">${infCte}</CTeOS>`;

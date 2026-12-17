@@ -53,11 +53,11 @@ test('inutilizar envia ao serviço de inutilização da UF', async (t) => {
   assert.match(pedidos[0]!.soapAction, /NFeInutilizacao4\/nfeInutilizacaoNF"$/);
 });
 
-// Definitivo: o número não pode mais ser usado. Variáveis: NFE_INUTILIZAR=1, NFE_NNF, CTE_PFX, CTE_PFX_SENHA.
+// Definitivo: o número não pode mais ser usado. Variáveis: NFE_INUTILIZAR=1, NFE_NNF, NFE_PFX, NFE_PFX_SENHA.
 test('inutiliza 1 número real da série 888 em homologação', { skip: process.env.NFE_INUTILIZAR !== '1' }, async () => {
   const n = Number(process.env.NFE_NNF);
   assert.ok(n > 0, 'informe NFE_NNF');
-  const cert = lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
+  const cert = lerCertificado(readFileSync(process.env.NFE_PFX!), process.env.NFE_PFX_SENHA!);
   const r = await inutilizar({ ...PEDIDO, ano: new Date().getFullYear(), cnpj: titular(cert).cnpj, nNFIni: n, nNFFin: n, xJust: 'Teste de inutilizacao do acbrjs' }, cert);
   console.log(`série 888, nNF ${n}: ${r.cStat} ${r.xMotivo} ${r.nProt ?? ''}`);
   if (!r.sucesso) console.log(r.xmlRetorno);

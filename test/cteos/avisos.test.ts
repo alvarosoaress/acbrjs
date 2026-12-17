@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chaveValida, cnpjValido, cpfValido, municipioValido, verificar } from '../src/cte/avisos.ts';
-import { ErroDFe } from '../src/comum/erros.ts';
-import { gerarCTeOS } from '../src/cte/gerar.ts';
+import { chaveValida, cnpjValido, cpfValido, municipioValido, verificar } from '../../src/cte/os/avisos.ts';
+import { ErroDFe } from '../../src/comum/erros.ts';
+import { gerarCTeOS } from '../../src/cte/os/gerar.ts';
 import { referencia } from './apoio.ts';
 
 test('validadores de CNPJ, CPF, município e chave', () => {

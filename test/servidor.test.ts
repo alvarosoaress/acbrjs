@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { servidor } from '../src/servidor.ts';
-import { pfxDeTeste, REF } from './apoio.ts';
+import { pfxDeTeste } from './apoio.ts';
+import { REF } from './cteos/apoio.ts';
 
 test('servidor HTTP: rota, JSON, certificado e erros sem rede', async (t) => {
   await new Promise<void>((ok) => servidor.listen(0, ok));
@@ -27,11 +28,25 @@ test('servidor HTTP: rota, JSON, certificado e erros sem rede', async (t) => {
   assert.equal(chave.status, 422);
   assert.match(chave.json.erro, /Chave inválida/);
 
+  // As rotas do OS só aceitam chave de modelo 67, antes de qualquer chamada à SEFAZ.
+  const chave57 = '31' + '2612' + '11222333000181' + '57' + '888' + '000000001' + '1' + '00000001' + '0';
+  for (const rota of ['/consultar', '/cancelar']) {
+    const r = await post(rota, { certificado, senha: '1234', chave: chave57, nProt: '1', xJust: 'justificativa de teste', tpAmb: '2' });
+    assert.equal(r.status, 422, rota);
+    assert.match(r.json.erro, /Chave não é de CT-e OS \(modelo 67\)/, rota);
+  }
+
   const producao = { certificado, senha: '1234', chave: '123', tpAmb: '1' };
-  assert.match((await post('/consultar', producao)).json.erro, /Produção bloqueada/);
+  const bloqueada = await post('/consultar', producao);
+  assert.equal(bloqueada.status, 422);
+  assert.match(bloqueada.json.erro, /Produção bloqueada.*CTEOS_PRODUCAO=1/);
   assert.match((await post('/autorizar', { certificado, senha: '1234', cte: { ide: { tpAmb: 1 } } })).json.erro, /Produção bloqueada/);
+  // A trava do modelo 57 não libera as rotas do OS.
   process.env.CTE_PRODUCAO = '1';
   t.after(() => delete process.env.CTE_PRODUCAO);
+  assert.match((await post('/consultar', producao)).json.erro, /Produção bloqueada/);
+  process.env.CTEOS_PRODUCAO = '1';
+  t.after(() => delete process.env.CTEOS_PRODUCAO);
   assert.match((await post('/consultar', producao)).json.erro, /Chave inválida/);
 
   const xJust = await post('/cancelar', { certificado, senha: '1234', chave: '3'.repeat(44), nProt: '1', xJust: 'curta', tpAmb: '2' });

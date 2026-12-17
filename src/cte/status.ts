@@ -1,5 +1,5 @@
 import type { Certificado } from '../comum/certificado.ts';
-import type { UF } from './model.ts';
+import type { UF } from '../comum/util.ts';
 import { urlServico, type Autorizador } from '../comum/servicos.ts';
 import { chamar } from '../comum/soap.ts';
 import { codigoDaUF } from '../comum/util.ts';
@@ -23,7 +23,7 @@ export async function statusServico(uf: UF, tpAmb: '1' | '2', cert: Certificado,
     `<tpAmb>${tpAmb}</tpAmb><cUF>${codigoDaUF(uf)}</cUF><xServ>STATUS</xServ></consStatServCTe>`;
   const xml = await chamar({
     doc: 'cte',
-    url: urlServico('CTeOS', autorizador, tpAmb, 'CTeStatusServico'),
+    url: urlServico('CTe', autorizador, tpAmb, 'CTeStatusServico'),
     servico: 'CTeStatusServicoV4',
     acao: 'cteStatusServicoCT',
     corpo,

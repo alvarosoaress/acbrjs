@@ -135,7 +135,7 @@ test('EPEC: evento 110140 tirado da NF-e, no XSD, enviado ao Ambiente Nacional',
 // Só com NFE_CONTINGENCIA=1: cada teste cria uma NF-e de verdade. Certificado e cadastro como em autorizar.test.ts.
 
 const REAL = { skip: process.env.NFE_CONTINGENCIA !== '1' };
-const certReal = () => lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
+const certReal = () => lerCertificado(readFileSync(process.env.NFE_PFX!), process.env.NFE_PFX_SENHA!);
 
 function contingenciaReal(cert: ReturnType<typeof certReal>, tpEmis: NFe['ide']['tpEmis'], deslocamento: number): string {
   const nfe = notaReal(cert, deslocamento);

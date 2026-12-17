@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { desenharDACTE, gerarDACTE } from '../src/cte/dacte.ts';
+import { desenharDACTE, gerarDACTE } from '../src/cte/os/dacte.ts';
 import { ErroDFe } from '../src/comum/erros.ts';
-import { REF } from './apoio.ts';
+import { REF } from './cteos/apoio.ts';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 

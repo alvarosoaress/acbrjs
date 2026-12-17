@@ -41,4 +41,4 @@ BP-e (`bpe/`), os usados pelo BP-e TM:
 
 - [ ] Nunca editar à mão. Atualizar = copiar o pacote inteiro do portal da SEFAZ ou do ACBr, mantendo os nomes.
 - [ ] Depois de atualizar: `npm test` (todos os testes de XSD) e uma emissão real em homologação, série 888.
-- [ ] Mudou um tipo usado pelo gerador? Ajuste `src/cte/model.ts` e `src/cte/gerar.ts` e registre em `PROGRESSO.md`.
+- [ ] Mudou um tipo usado pelo gerador? Ajuste o modelo e o gerador (`src/cte/tipos.ts`/`grupos.ts` se for comum à família, `src/cte/os/model.ts`/`gerar.ts` se for só do OS) e registre em `PROGRESSO.md`.

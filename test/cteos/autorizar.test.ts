@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { lerRetorno, autorizar } from '../src/cte/autorizar.ts';
-import { assinar } from '../src/comum/assinar.ts';
-import { lerCertificado } from '../src/comum/certificado.ts';
-import { gerarCTeOS } from '../src/cte/gerar.ts';
-import { adicionarQRCode, chaveDoXML } from '../src/cte/qrcode.ts';
-import { cteReal, pfxDeTeste, referencia, validar } from './apoio.ts';
+import { lerRetorno, autorizar } from '../../src/cte/os/autorizar.ts';
+import { assinar } from '../../src/comum/assinar.ts';
+import { lerCertificado } from '../../src/comum/certificado.ts';
+import { gerarCTeOS } from '../../src/cte/os/gerar.ts';
+import { adicionarQRCode, chaveDoXML } from '../../src/cte/qrcode.ts';
+import { pfxDeTeste, validar } from '../apoio.ts';
+import { cteReal, referencia } from './apoio.ts';
 
 const CERT = lerCertificado(pfxDeTeste('1234'), '1234', new Date('2026-11-11'));
 
@@ -53,12 +54,12 @@ test('rejeição sem protocolo usa o cStat do retorno', () => {
 });
 
 /**
- * Emissão real em homologação. Só roda com CTE_EMITIR=1, para não emitir a cada `npm test`.
+ * Emissão real em homologação. Só roda com CTEOS_EMITIR=1, para não emitir a cada `npm test`.
  * Regra do certificado de testes: só homologação e série 888.
- * Variáveis: CTE_PFX, CTE_PFX_SENHA, CTE_UF, CTE_IE, CTE_CMUN, CTE_XMUN.
+ * Variáveis: CTEOS_PFX, CTEOS_PFX_SENHA, CTEOS_UF, CTEOS_IE, CTEOS_CMUN, CTEOS_XMUN.
  */
-test('emite CT-e OS em homologação', { skip: process.env.CTE_EMITIR !== '1' }, async () => {
-  const cert = lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
+test('emite CT-e OS em homologação', { skip: process.env.CTEOS_EMITIR !== '1' }, async () => {
+  const cert = lerCertificado(readFileSync(process.env.CTEOS_PFX!), process.env.CTEOS_PFX_SENHA!);
   const cte = cteReal(cert);
   assert.equal(cte.ide.tpAmb, '2');
   assert.equal(cte.ide.serie, 888);
@@ -67,6 +68,6 @@ test('emite CT-e OS em homologação', { skip: process.env.CTE_EMITIR !== '1' },
   if (!r.autorizado) console.log(r.xmlRetorno);
   assert.equal(r.autorizado, true);
   assert.deepEqual(await validar(r.xmlProc!, 'cte/procCTeOS_v4.00.xsd'), []);
-  mkdirSync(new URL('../saida/', import.meta.url), { recursive: true });
+  mkdirSync(new URL('../../saida/', import.meta.url), { recursive: true });
   writeFileSync(new URL(`../saida/${r.chave}-procCTeOS.xml`, import.meta.url), r.xmlProc!);
 });

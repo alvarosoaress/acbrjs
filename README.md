@@ -8,7 +8,7 @@ Emissão de documentos fiscais em Node.js, sem ACBr:
 
 | Documento | Entrada | Cobre |
 |---|---|---|
-| CT-e OS (modelo 67, 4.00) | `acbrjs` ou `acbrjs/cte` | autorização, status, consulta, cancelamento, carta de correção, DACTE OS em PDF |
+| CT-e OS (modelo 67, 4.00) | `acbrjs/cteos` | autorização, status, consulta, cancelamento, carta de correção, DACTE OS em PDF |
 | NF-e (modelo 55, 4.00) | `acbrjs/nfe` | autorização, status, consulta, cancelamento, carta de correção, inutilização, manifestação do destinatário, importação por NSU, DANFE retrato em PDF (leiaute da reforma tributária), PDF de evento |
 | BP-e TM (modelo 63, 1.00) | `acbrjs/bpe` | autorização, status, consulta, cancelamento, DABPe TM em PDF |
 | NFS-e Padrão Nacional (DPS 1.01; 1.02 na produção restrita) | `acbrjs/nfse` | emissão, consultas (NFS-e, DPS, eventos), cancelamento, substituição, distribuição por NSU, DANFSe em PDF |
@@ -43,13 +43,14 @@ O pacote exporta o JS compilado em `dist/`, porque o Node não executa `.ts` den
 
 ## Exemplo de ponta a ponta
 
-O CT-e OS sai da raiz `acbrjs` e também de `acbrjs/cte`. Documento novo sai só do próprio subcaminho (a NF-e, de `acbrjs/nfe`), porque os nomes das funções se repetem.
+Cada documento sai só do próprio subcaminho (o CT-e OS, de `acbrjs/cteos`; a NF-e, de `acbrjs/nfe`), porque os nomes das funções se repetem. A raiz `acbrjs` traz só o comum: `lerCertificado`, `assinar`, `validarXSD`, `ErroDFe`…
 
 Este exemplo usa homologação (`tpAmb: '2'`).
 
 ```ts
 import { readFileSync } from 'node:fs';
-import { autorizar, cancelar, consultar, ErroDFe, gerarDACTE, lerCertificado, statusServico, type CTeOS } from 'acbrjs';
+import { ErroDFe, lerCertificado } from 'acbrjs';
+import { autorizar, cancelar, consultar, gerarDACTE, statusServico, type CTeOS } from 'acbrjs/cteos';
 
 const cert = lerCertificado(readFileSync('certificado.pfx'), 'senha');
 
@@ -410,7 +411,7 @@ npm start   # porta 3000; mude com PORT
 
 Todas as rotas são `POST` com JSON e levam `certificado` (o `.pfx` em base64) e `senha`. O certificado é aberto a cada pedido e não fica guardado.
 
-Produção fica bloqueada por padrão: todo `tpAmb` diferente de `'2'` volta com 422. Para liberar, defina `CTE_PRODUCAO=1` no ambiente do servidor ou no `.env` (o `npm start` lê o `.env`).
+Produção fica bloqueada por padrão: todo `tpAmb` diferente de `'2'` volta com 422. Para liberar, defina `CTEOS_PRODUCAO=1` no ambiente do servidor ou no `.env` (o `npm start` lê o `.env`).
 
 | Rota | Campos além do certificado |
 |---|---|
@@ -418,6 +419,8 @@ Produção fica bloqueada por padrão: todo `tpAmb` diferente de `'2'` volta com
 | `/autorizar` | `cte` (o objeto `CTeOS`, datas `dh*` em ISO 8601), `validarXSD?`, `timeoutMs?` |
 | `/consultar` | `chave`, `tpAmb` |
 | `/cancelar` | `chave`, `nProt`, `xJust`, `tpAmb`, `nSeqEvento?`, `dhEvento?` |
+
+`/consultar` e `/cancelar` recusam com 422 a chave que não seja de CT-e OS (modelo 67, posições 21-22).
 
 `/dacte` devolve o PDF do DACTE OS (`application/pdf`) e não pede certificado. O corpo é o `cteOSProc`:
 
@@ -444,7 +447,7 @@ Fora do CT-e SVC, `dhCont` e `xJust` (15 a 256 caracteres) são obrigatórios em
 Na offline, gere e assine antes, imprima e transmita o **mesmo XML** depois. `autorizar` e `autorizarTM` aceitam o XML assinado; gerar de novo sortearia outra chave.
 
 ```ts
-import { gerarAssinado, autorizar, gerarDACTE } from 'acbrjs/cte';
+import { gerarAssinado, autorizar, gerarDACTE } from 'acbrjs/cteos';
 
 const xml = gerarAssinado({ ...cte, ide: { ...cte.ide, tpEmis: '2', dhCont: new Date(), xJust: 'SEFAZ fora do ar desde as 10h' } }, cert);
 await gerarDACTE(xml);                       // guarde o xml

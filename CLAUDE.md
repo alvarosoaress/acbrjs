@@ -2,7 +2,7 @@
 
 ## O que é
 
-Biblioteca Node.js + TypeScript que **emite CT-e OS** (Conhecimento de Transporte Eletrônico para Outros Serviços, modelo 67, layout 4.00) direto na SEFAZ, sem o ACBr em Delphi. O fonte do ACBr em `<acbr>` foi a referência de comportamento: a ordem das tags, as regras de omissão e os endereços dos serviços foram portados de lá.
+Biblioteca Node.js + TypeScript que **emite CT-e OS** (Conhecimento de Transporte Eletrônico para Outros Serviços, modelo 67, layout 4.00) direto na SEFAZ, sem o ACBr em Delphi, na entrada `acbrjs/cteos`. O fonte do ACBr em `<acbr>` foi a referência de comportamento: a ordem das tags, as regras de omissão e os endereços dos serviços foram portados de lá.
 
 Cobre **autorização**, **status do serviço**, **consulta**, **cancelamento**, **carta de correção** (`cartaCorrecao`) e o **DACTE OS em PDF** (`gerarDACTE`).
 
@@ -49,12 +49,14 @@ Mudou algo que uma camada usa? Rode `npm run build` antes de testar a camada.
 Testes contra a SEFAZ real são ligados por variáveis de ambiente. Copie `.env.example` para `.env` e preencha. Detalhes em [`test/CLAUDE.md`](test/CLAUDE.md).
 
 ```bash
-CTE_PFX=caminho/do/certificado.pfx CTE_PFX_SENHA=<senha> npm test   # + certificado real e status em homologação
+CTEOS_PFX=caminho/do/certificado.pfx CTEOS_PFX_SENHA=<senha> npm test   # + certificado real e status do CT-e OS em homologação
 ```
 
 A senha do certificado de testes **não** fica no repositório. Peça ao usuário.
 
-O BP-e TM pode usar outro certificado, lido do `.env` (`BPETM_PFX`, `BPETM_PFX_SENHA`). A emissão real pede também `BPE_IE`, `BPE_TAR`, `BPE_CMUN`, `BPE_XMUN` e `BPE_CEP`; consulta e cancelamento, `BPE_CHAVE` e `BPE_NPROT`. Detalhes em [`test/CLAUDE.md`](test/CLAUDE.md).
+Cada documento lê só as próprias variáveis, sem recuo para as de outro: `CTEOS_*` (CT-e OS), `CTE_*` (CT-e modelo 57, a partir da parte 06 de `planos/cte/`), `NFE_*` (com `NFE_PFX`/`NFE_PFX_SENHA`), `BPETM_PFX`/`BPE_*` e `NFSE_*`. Sem a variável, o teste real é pulado.
+
+O BP-e TM lê o próprio certificado do `.env` (`BPETM_PFX`, `BPETM_PFX_SENHA`). A emissão real pede também `BPE_IE`, `BPE_TAR`, `BPE_CMUN`, `BPE_XMUN` e `BPE_CEP`; consulta e cancelamento, `BPE_CHAVE` e `BPE_NPROT`. Detalhes em [`test/CLAUDE.md`](test/CLAUDE.md).
 
 ```bash
 node --env-file=.env --test test/bpe/autorizar.test.ts   # status real do BP-e em MG homologação
@@ -66,7 +68,7 @@ A NFS-e lê do `.env` `NFSE_PFX`, `NFSE_PFX_SENHA` e `NFSE_IM` (alguns municípi
 
 O pacote é publicado como **`acbrjs`** no npm público. Pré-requisito, uma vez por máquina: `npm login` e `gh auth login` (GitHub CLI). Commits em português brasileiro. `/publicar` roda os passos abaixo com conferência e aceite.
 
-1. `npm test` e `npm run typecheck` verdes.
+1. `npm test` e `npm run typecheck` verdes. Enquanto o plano do CT-e modelo 57 (`planos/cte/`) não chega à parte 16, nada é publicado: a separação do OS quebra a API e sai na 3.0.0.
 2. `CHANGELOG.md`: uma seção `## [x.y.z] - AAAA-MM-DD` no topo, com `### Quebras` (o que fazer para migrar) antes de `### Novidades` e `### Correções`. Comportamento visto por quem usa, não refatoração. Commite antes do passo 3.
 3. `npm version patch` — `minor` para funcionalidade nova, `major` se quebrar a API pública. Cria commit e tag.
 4. `npm publish` — o `prepare` roda o build antes; só `dist/`, `schemas/`, `data/`, `CHANGELOG.md`, `LICENSE` e `README.md` vão no pacote.
@@ -86,13 +88,14 @@ O pacote é publicado como **`acbrjs`** no npm público. Pré-requisito, uma vez
 | Pasta / arquivo | Responsabilidade |
 |---|---|
 | `src/comum/` | O que vale para qualquer documento: certificado, assinatura, montador de XML, utilitários, `ErroDFe`, SOAP, leitura do `.ini`, XSD. Não importa nada de `src/<documento>/` |
-| `src/cte/` | CT-e OS: modelo, gerador, serviços, eventos, QR Code, avisos, DACTE. `cte/index.ts` é a entrada `acbrjs/cte` |
+| `src/cte/` | Família CT-e (modelos 57 e 67): tipos e grupos comuns, status, consulta, eventos (`evento.ts`, cancelamento, CC-e), QR Code. `cte/index.ts` é a entrada `acbrjs/cte` (o modelo 57 entra a partir da parte 02 de `planos/cte/`). Nunca importa de `cte/os/` |
+| `src/cte/os/` | CT-e OS: modelo, gerador, autorização, avisos, XSD, DACTE. `cte/os/index.ts` é a entrada `acbrjs/cteos`. Importa de `src/cte/` só os módulos da família |
 | `src/nfe/` | NF-e: modelo, gerador, serviços, eventos, inutilização, manifestação, distribuição, avisos, DANFE. `nfe/index.ts` é a entrada `acbrjs/nfe` |
 | `src/bpe/` | BP-e TM: modelo, gerador, serviços, cancelamento, DABPe. `bpe/index.ts` é a entrada `acbrjs/bpe` |
 | `src/nfse/` | NFS-e Padrão Nacional: modelo, gerador da DPS, emissão, consultas, cancelamento, distribuição, DANFSe. `nfse/index.ts` é a entrada `acbrjs/nfse` |
-| `src/index.ts` | Entrada `acbrjs`: o comum + o CT-e (compatibilidade). Documento novo entra só como subcaminho (`acbrjs/nfe`), porque os nomes dos serviços se repetem. Mapa em [`src/CLAUDE.md`](src/CLAUDE.md) |
+| `src/index.ts` | Entrada `acbrjs`: só o comum. Cada documento entra só como subcaminho (`acbrjs/cteos`, `acbrjs/nfe`…), porque os nomes dos serviços se repetem. Mapa em [`src/CLAUDE.md`](src/CLAUDE.md) |
 | `dist/` | Saída do `npm run build` (`tsconfig.build.json`). Ignorado; não edite |
-| `test/` | Testes `node:test`, o XML de referência do ACBr e `apoio.ts` (dados e certificado de teste). Ver [`test/CLAUDE.md`](test/CLAUDE.md) |
+| `test/` | Testes `node:test`, uma pasta por documento (`cteos/` com o XML de referência do OS, `cte/`, `nfe/`, `bpe/`, `nfse/`) e `apoio.ts` genérico (certificado de teste, `titular`, XSD). Ver [`test/CLAUDE.md`](test/CLAUDE.md) |
 | `schemas/<documento>/` | XSD oficiais, uma pasta por documento (`cte/`: 19 XSD 4.00; `nfe/`: 51; `bpe/`: 30 XSD 1.00; `nfse/`: 10 XSD 1.01 de produção, mais 10 XSD 1.02 em `nfse/homologacao/`). **Read-only**. Ver [`schemas/CLAUDE.md`](schemas/CLAUDE.md) |
 | `data/ACBrCTeServicos.ini`, `data/ACBrNFeServicos.ini`, `data/ACBrBPeServicos.ini` | URLs dos webservices por UF e ambiente, copiados do ACBr sem alteração. Ver [`data/CLAUDE.md`](data/CLAUDE.md). A NFS-e não usa `.ini`: as URLs ficam em `src/nfse/servicos.ts` |
 | `data/logo-nfs-e-horizontal.png` | Logo da NFS-e do DANFSe, do ACBr |
@@ -106,7 +109,7 @@ O pacote é publicado como **`acbrjs`** no npm público. Pré-requisito, uma vez
 
 ## Como funciona
 
-Fluxo da autorização (`autorizar` em `src/cte/autorizar.ts`):
+Fluxo da autorização (`autorizar` em `src/cte/os/autorizar.ts`):
 
 ```
 objeto CTeOS ──gerarCTeOS──▶ XML sem assinatura (chave, Id e cDV recalculados)
@@ -233,9 +236,9 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 
 ## O que NUNCA fazer sem aprovação humana
 
-- Enviar qualquer coisa com **`tpAmb: '1'` (produção)** ou ligar `CTE_PRODUCAO=1` no servidor. Gera documento fiscal com validade jurídica.
+- Enviar qualquer coisa com **`tpAmb: '1'` (produção)** ou ligar `CTEOS_PRODUCAO=1` (ou `CTE_PRODUCAO=1`, nas rotas do modelo 57) no servidor. Gera documento fiscal com validade jurídica.
 - Usar o **certificado de testes** com série diferente de **888**.
-- Rodar `CTE_EMITIR=1` ou `CTE_CANCELAR=1` em loop ou em CI: cada execução cria ou cancela um CT-e real na base de homologação da SEFAZ.
+- Rodar `CTEOS_EMITIR=1`, `CTEOS_CANCELAR=1`, `CTEOS_CONTINGENCIA=1` ou os `CTE_*` de emissão, cancelamento e evento do modelo 57 em loop ou em CI: cada execução cria ou cancela um CT-e real na base de homologação da SEFAZ.
 - Gravar senha de certificado, `.pfx` ou PEM de chave no repositório, em log ou em memória persistente. `*.pfx` está no `.gitignore`.
 - Editar `schemas/*.xsd` ou `data/ACBrCTeServicos.ini` à mão. Atualização = copiar a versão nova inteira do ACBr ou do portal da SEFAZ.
 - Trocar algoritmo de assinatura, canonicalização ou digest (`src/comum/assinar.ts`). Eles são fixados pelo Manual do CT-e.
@@ -307,7 +310,7 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 | **C14N** | Canonicalização XML inclusiva; o texto sobre o qual o digest é calculado |
 | **Raiz ICP-Brasil v10** | Autoridade que emite os certificados dos servidores da SEFAZ; não vem no Node |
 | **`ErroDFe`** | Única classe de exceção do projeto, com `tipo`. `ErroCTe` é apelido dela |
-| **`avisos`** | Alertas que não bloqueiam o envio (`verificar` em `src/cte/avisos.ts`), equivalentes ao `wAlerta` do ACBr |
+| **`avisos`** | Alertas que não bloqueiam o envio (`verificar` em `src/cte/os/avisos.ts`), equivalentes ao `wAlerta` do ACBr |
 
 ### Nomes que mentem
 
@@ -317,7 +320,7 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 | Seções `CTeOS_*` do `.ini` | Quase não têm URL; só redirecionam para `CTe_*`. A URL do QR Code vem da seção do **CT-e**, não da do OS |
 | `ICMS45` | Atende os CST 40, 41 **e 51**, não um CST "45" |
 | `svc` em `consultar` e nos eventos | Não é automático pela chave: depois que a SEFAZ desativa o SVC, os eventos voltam à UF. Quem chama decide |
-| `test/XMLCompleto_CTeOS_400.xml` | É do ACBr e **reprova no XSD** em 2 campos (`infRespTec/email` e IE do proprietário com 15 dígitos). Os testes de XSD trocam esses valores |
+| `test/cteos/XMLCompleto_CTeOS_400.xml` | É do ACBr e **reprova no XSD** em 2 campos (`infRespTec/email` e IE do proprietário com 15 dígitos). Os testes de XSD trocam esses valores |
 
 ## Perguntas em aberto
 

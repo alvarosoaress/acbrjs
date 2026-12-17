@@ -90,12 +90,12 @@ test('distribuicaoDFe embrulha o corpo em nfeDistDFeInteresse e vai ao Ambiente 
 });
 
 /**
- * Real em homologação: NFE_DISTRIBUICAO=1, CTE_PFX e CTE_PFX_SENHA. Uma chamada só, ultNSU zero.
+ * Real em homologação: NFE_DISTRIBUICAO=1, NFE_PFX e NFE_PFX_SENHA. Uma chamada só, ultNSU zero.
  * Repetir em menos de 1 hora leva à rejeição 656 e bloqueia o CNPJ por um tempo.
  */
 const e = process.env;
 test('distribuição real em homologação', { skip: e.NFE_DISTRIBUICAO !== '1' }, async () => {
-  const cert = lerCertificado(readFileSync(e.CTE_PFX!), e.CTE_PFX_SENHA!);
+  const cert = lerCertificado(readFileSync(e.NFE_PFX!), e.NFE_PFX_SENHA!);
   const r = await distribuicaoDFe({ tpAmb: '2', ufAutor: 'MG', cnpj: titular(cert).cnpj, ultNSU: 0 }, cert);
   console.log(`distribuição: ${r.cStat} ${r.xMotivo} ultNSU ${r.ultNSU} maxNSU ${r.maxNSU}`);
   for (const d of r.documentos) console.log(`  ${d.nsu} ${d.schema} ${d.chave ?? ''}`);

@@ -104,10 +104,10 @@ test('verificar aponta CNPJ, CPF, município e chave inválidos', () => {
 /**
  * Emissão real em homologação. Só roda com NFE_EMITIR=1, para não emitir a cada `npm test`.
  * Regra do certificado de testes: só homologação e série 888. O emitente é o titular do certificado.
- * Variáveis: CTE_PFX, CTE_PFX_SENHA, NFE_IE, NFE_CMUN, NFE_XMUN, NFE_CEP (cadastro do emitente na SEFAZ-MG).
+ * Variáveis: NFE_PFX, NFE_PFX_SENHA, NFE_IE, NFE_CMUN, NFE_XMUN, NFE_CEP (cadastro do emitente na SEFAZ-MG).
  */
 test('emite NF-e em homologação', { skip: process.env.NFE_EMITIR !== '1' }, async () => {
-  const cert = lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
+  const cert = lerCertificado(readFileSync(process.env.NFE_PFX!), process.env.NFE_PFX_SENHA!);
   const nfe = notaReal(cert);
   assert.equal(nfe.ide.tpAmb, '2');
   assert.equal(nfe.ide.serie, 888);

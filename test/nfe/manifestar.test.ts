@@ -49,12 +49,12 @@ test('manifestar vai ao Ambiente Nacional com cOrgao 91 e o CNPJ do destinatári
 });
 
 /**
- * Real em homologação: NFE_MANIFESTAR=1, CTE_PFX, CTE_PFX_SENHA, NFE_CHAVE e NFE_TIPO (padrão 210210).
+ * Real em homologação: NFE_MANIFESTAR=1, NFE_PFX, NFE_PFX_SENHA, NFE_CHAVE e NFE_TIPO (padrão 210210).
  * A chave precisa ser de uma NF-e emitida contra o CNPJ do certificado.
  */
 const e = process.env;
 test('manifestação real em homologação', { skip: e.NFE_MANIFESTAR !== '1' }, async () => {
-  const cert = lerCertificado(readFileSync(e.CTE_PFX!), e.CTE_PFX_SENHA!);
+  const cert = lerCertificado(readFileSync(e.NFE_PFX!), e.NFE_PFX_SENHA!);
   const tipo = (e.NFE_TIPO ?? '210210') as TipoManifestacao;
   const r = await manifestar({ chave: e.NFE_CHAVE!, tpAmb: '2', cnpj: titular(cert).cnpj, tipo, xJust: tipo === '210240' ? 'Operacao nao realizada teste acbrjs' : undefined }, cert);
   console.log(`manifestação ${tipo} ${e.NFE_CHAVE}: ${r.cStat} ${r.xMotivo} ${r.nProt ?? ''}`);

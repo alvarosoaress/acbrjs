@@ -119,11 +119,11 @@ test('consSitNFe passa no XSD; lerConsulta separa protNFe e eventos', async () =
   assert.deepEqual([c.cStat, c.nProt, c.protNFe, c.eventos], [101, '135260000000001', prot, [proc]]);
 });
 
-/** Testes reais: a chave tem de ser de série 888 (regra do certificado de testes). Variáveis: CTE_PFX, CTE_PFX_SENHA. */
+/** Testes reais: a chave tem de ser de série 888 (regra do certificado de testes). Variáveis: NFE_PFX, NFE_PFX_SENHA. */
 const serie888 = (chave: string) => assert.equal(chave.slice(22, 25), '888', 'só série 888 com o certificado de testes');
-const certReal = () => lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
+const certReal = () => lerCertificado(readFileSync(process.env.NFE_PFX!), process.env.NFE_PFX_SENHA!);
 
-test('consulta NF-e real em homologação', { skip: !process.env.NFE_CHAVE || !process.env.CTE_PFX }, async () => {
+test('consulta NF-e real em homologação', { skip: !process.env.NFE_CHAVE || !process.env.NFE_PFX }, async () => {
   const chave = process.env.NFE_CHAVE!;
   serie888(chave);
   const c = await consultar(chave, '2', certReal());

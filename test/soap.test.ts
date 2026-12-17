@@ -3,12 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { X509Certificate } from 'node:crypto';
 import { lerCertificado } from '../src/comum/certificado.ts';
-import type { UF } from '../src/cte/model.ts';
 import { lerChave, urlServico } from '../src/comum/servicos.ts';
 import { chamar, comVagaDoCertificado, ENVIOS_POR_CERTIFICADO, envelope, extrairResultado } from '../src/comum/soap.ts';
 import { ErroDFe } from '../src/comum/erros.ts';
 import { pfxDeTeste } from './apoio.ts';
-import { statusServico } from '../src/cte/status.ts';
 import { lerTag } from '../src/comum/xml.ts';
 
 test('urlServico segue CTeOS -> CTe pelo Usar=', () => {
@@ -41,16 +39,6 @@ test('envelope SOAP 1.2 sem header e leitura do Result', () => {
   assert.equal(lerTag(r, 'cStat'), '107');
   const an = '<soap:Body><nfeRecepcaoEventoNFResult xmlns="ns"><retEnvEvento><cStat>128</cStat></retEnvEvento></nfeRecepcaoEventoNFResult></soap:Body>';
   assert.equal(extrairResultado(an, 'nfeRecepcaoEvento'), '<retEnvEvento><cStat>128</cStat></retEnvEvento>');
-});
-
-// Teste real em homologação: CTE_PFX=caminho CTE_PFX_SENHA=senha [CTE_UF=SP] npm test
-// O certificado de testes só pode ser usado em homologação.
-test('status do serviço em homologação responde 107', { skip: !process.env.CTE_PFX_SENHA }, async () => {
-  const cert = lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
-  const uf = (process.env.CTE_UF ?? 'SP') as UF;
-  const s = await statusServico(uf, '2', cert);
-  console.log(`${uf}: ${s.cStat} ${s.xMotivo}`);
-  assert.equal(s.cStat, 107, s.xml);
 });
 
 test('falha de rede vira ErroDFe do tipo conexao', async () => {

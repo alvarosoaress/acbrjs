@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage } from 'node:http';
-import { autorizar, cancelar, consultar, ErroDFe, gerarDACTE, lerCertificado, statusServico, type Certificado, type PedidoCancelamento, type TipoErro } from './index.ts';
+import { autorizar, cancelar, consultar, gerarDACTE, statusServico, type PedidoCancelamento } from './cte/os/index.ts';
+import { ErroDFe, lerCertificado, type Certificado, type TipoErro } from './index.ts';
 
 const LIMITE_BYTES = 1024 * 1024;
 const HTTP: Record<TipoErro, number> = { certificado: 400, validacao: 422, tempo: 504, conexao: 502, sefaz: 502 };
@@ -7,11 +8,19 @@ const HTTP: Record<TipoErro, number> = { certificado: 400, validacao: 422, tempo
 // O corpo vem do cliente; quem valida os campos é a própria biblioteca (tag() e ErroDFe).
 type Dados = Record<string, any>;
 
+/** As rotas do OS recusam chave de outro modelo (posições 21-22), antes de falar com a SEFAZ. A chave malformada fica para a biblioteca. */
+function chaveOS(chave: unknown): string {
+  if (typeof chave === 'string' && /^\d{44}$/.test(chave) && chave.slice(20, 22) !== '67') {
+    throw new ErroDFe('validacao', `Chave não é de CT-e OS (modelo 67): ${chave}`);
+  }
+  return chave as string;
+}
+
 const rotas: Record<string, (d: Dados, cert: Certificado) => Promise<unknown>> = {
   '/status': (d, cert) => statusServico(d.uf, d.tpAmb, cert),
   '/autorizar': (d, cert) => autorizar(d.cte, { cert, validarXSD: d.validarXSD, timeoutMs: d.timeoutMs }),
-  '/consultar': (d, cert) => consultar(d.chave, d.tpAmb, cert),
-  '/cancelar': (d, cert) => cancelar(d as PedidoCancelamento, cert, d.timeoutMs),
+  '/consultar': (d, cert) => consultar(chaveOS(d.chave), d.tpAmb, cert),
+  '/cancelar': (d, cert) => cancelar({ ...d, chave: chaveOS(d.chave) } as PedidoCancelamento, cert, d.timeoutMs),
 };
 
 async function lerCorpo(req: IncomingMessage): Promise<Dados> {
@@ -60,8 +69,8 @@ export const servidor = createServer(async (req, res) => {
     }
     // Qualquer tpAmb diferente de '2' é tratado como produção, inclusive ausente ou número.
     const tpAmb = String(dados.tpAmb ?? dados.cte?.ide?.tpAmb);
-    if (tpAmb !== '2' && process.env.CTE_PRODUCAO !== '1') {
-      throw new ErroDFe('validacao', `Produção bloqueada (tpAmb ${tpAmb}): defina CTE_PRODUCAO=1 no servidor`);
+    if (tpAmb !== '2' && process.env.CTEOS_PRODUCAO !== '1') {
+      throw new ErroDFe('validacao', `Produção bloqueada (tpAmb ${tpAmb}): defina CTEOS_PRODUCAO=1 no servidor`);
     }
     responder(200, await rota!(dados, lerCertificado(Buffer.from(certificado, 'base64'), senha)));
   } catch (e) {

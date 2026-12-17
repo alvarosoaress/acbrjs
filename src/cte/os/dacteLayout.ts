@@ -7,7 +7,7 @@ import type { DadosDACTE } from './dacte.ts';
 import {
   ENTRELINHA, HELVETICA, LARGURA_BANDA, MM, TIMES, banda, bloco, celula, codigoBarras, fonte, horizontal, larguras,
   layoutMoldura, linha, paraWinAnsi, pt, qrCode, rotulo, semLinhaInterna, texto, vertical, type Elemento, type No,
-} from '../comum/pdf.ts';
+} from '../../comum/pdf.ts';
 
 /* ------------------------------ bandas ------------------------------ */
 

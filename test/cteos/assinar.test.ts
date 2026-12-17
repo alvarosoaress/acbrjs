@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { SignedXml } from 'xml-crypto';
-import { assinar } from '../src/comum/assinar.ts';
-import { lerCertificado } from '../src/comum/certificado.ts';
-import { gerarCTeOS } from '../src/cte/gerar.ts';
-import { adicionarQRCode, chaveDoXML, urlQRCode } from '../src/cte/qrcode.ts';
-import { pfxDeTeste, REF, referencia, validar } from './apoio.ts';
+import { assinar } from '../../src/comum/assinar.ts';
+import { lerCertificado } from '../../src/comum/certificado.ts';
+import { gerarCTeOS } from '../../src/cte/os/gerar.ts';
+import { adicionarQRCode, chaveDoXML, urlQRCode } from '../../src/cte/qrcode.ts';
+import { pfxDeTeste, validar } from '../apoio.ts';
+import { REF, referencia } from './apoio.ts';
 
 const PFX = pfxDeTeste('1234');
 const AGORA = new Date('2026-11-11T12:00:00Z');
@@ -70,10 +71,10 @@ test('URL do QR Code segue o Usar= do .ini e apara espaços', () => {
   assert.equal(urlQRCode(chaveTO, '1'), `https://dfe-portal.svrs.rs.gov.br/cte/qrCode?chCTe=${chaveTO}&tpAmb=1`);
 });
 
-// Para testar com um A1 real: CTE_PFX=caminho CTE_PFX_SENHA=senha npm test
+// Para testar com um A1 real: CTEOS_PFX=caminho CTEOS_PFX_SENHA=senha npm test
 // O certificado de testes só pode ser usado em homologação, com série 888.
-test('certificado real', { skip: !process.env.CTE_PFX_SENHA }, () => {
-  const cert = lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
+test('certificado real', { skip: !process.env.CTEOS_PFX_SENHA }, () => {
+  const cert = lerCertificado(readFileSync(process.env.CTEOS_PFX!), process.env.CTEOS_PFX_SENHA!);
   const cte = referencia();
   cte.ide.tpAmb = '2';
   cte.ide.serie = 888;

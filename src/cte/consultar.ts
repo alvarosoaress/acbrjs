@@ -15,12 +15,12 @@ export interface Consulta {
   xml: string;
 }
 
-/** Consulta a situação do CT-e OS na UF da chave; com `svc`, no SVC do tpEmis dela. */
+/** Consulta a situação do CT-e na UF da chave; com `svc`, no SVC do tpEmis dela. */
 export async function consultar(chave: string, tpAmb: '1' | '2', cert: Certificado, svc = false): Promise<Consulta> {
   if (!/^\d{44}$/.test(chave)) throw new ErroDFe('validacao', `Chave inválida: ${chave}`);
   const xml = await chamar({
     doc: 'cte',
-    url: urlServico('CTeOS', autorizadorDaChave(chave, svc), tpAmb, 'CTeConsultaProtocolo'),
+    url: urlServico('CTe', autorizadorDaChave(chave, svc), tpAmb, 'CTeConsultaProtocolo'),
     servico: 'CTeConsultaV4',
     acao: 'cteConsultaCT',
     corpo:

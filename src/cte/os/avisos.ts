@@ -1,6 +1,7 @@
 // Alertas que o ACBr só registra (wAlerta) e que não impedem a geração. A SEFAZ decide se rejeita.
-import type { CTeOS, Documento } from './model.ts';
-import { chaveValida, cnpjValido, cpfValido, municipioValido } from '../comum/validadores.ts';
+import type { CTeOS } from './model.ts';
+import type { Documento } from '../tipos.ts';
+import { chaveValida, cnpjValido, cpfValido, municipioValido } from '../../comum/validadores.ts';
 
 export { chaveValida, cnpjValido, cpfValido, municipioValido };
 

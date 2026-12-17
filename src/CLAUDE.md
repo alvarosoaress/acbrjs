@@ -31,23 +31,34 @@ Cada arquivo é uma peça do fluxo **gerar → assinar → enviar → ler o reto
 | `pdf.ts` | Desenho dos documentos auxiliares em pdfmake: `banda`, `texto`, `rotulo`, `linha`, `caixa`, `celula`, Code 128, `quebrarTexto` (mede com o pdfkit do pdfmake), registro das fontes e `gerarPdf` |
 | `pdfDados.ts` | Leitura do XML para o PDF (`lerRaiz`, `texto`, `numero`, `comoArray`) e máscaras do ACBr (`valor`, `cnpjCpf`, `cep`, `formatarFone`, `formatarChave`, `dataHora`, `normalizarLogo`) |
 
-### `cte/` (CT-e OS, modelo 67)
+### `cte/` (família CT-e, modelos 57 e 67)
+
+O que os dois modelos usam: mesmo namespace, mesmo `.ini` (seção `CTe_*`), mesma pasta de XSD, mesmos serviços de status, consulta e evento. **Regra de import:** `cte/os/` importa de `cte/` só estes módulos da família; `cte/` nunca importa de `cte/os/`. Plano do modelo 57 em [`planos/cte/`](../planos/cte/).
+
+| Arquivo | Função |
+|---|---|
+| `tipos.ts` | Tipos comuns: `Endereco`, `Emit`, `Documento`, `ObsCampo`, `VPrest`/`Comp`, `ICMS`, `ICMSUFFim`, a família `IBSCBS`, `CompraGov`, `Pgto`, `Cobr`, `InfRespTec`, `DataISO`, `UF` |
+| `grupos.ts` | Grupos comuns do XML: `OB`/`V2`/`OB2`/`OB4`, `digitos`/`alfanum`, `doc`, `ie`, `endereco`, `gerarICMS`, `gerarIBSCBS(i, sn, csts)` (a lista de CST que libera o `gIBSCBS` vem do modelo), `gerarTribSN`, `gerarEmit`, `gerarVPrest`, `gerarAutXML`, `gerarInfRespTec` |
+| `qrcode.ts` | `chaveDoXML`, `urlQRCode`, `adicionarQRCode(xml, cert?)`: com `tpEmis` 2, o `sign` exige o `cert` |
+| `status.ts` | `statusServico(uf, tpAmb, cert, autorizador?)` (o SVC, por exemplo), seção `CTe_*` |
+| `consultar.ts` | `consultar(chave, tpAmb, cert, svc?)` e `lerConsulta` |
+| `evento.ts` | `gerarEvento`, `enviarEvento`, `lerRetornoEvento` e `RetornoEvento`: a base de qualquer evento do CT-e |
+| `cancelar.ts` | `cancelar(pedido, cert)`, `gerarEventoCancelamento`; `Cancelamento` = `RetornoEvento` |
+| `cce.ts` | `cartaCorrecao(pedido, cert)` e `gerarEventoCCe` (110110), com o `xCondUso` literal do XSD |
+| `index.ts` | Entrada `acbrjs/cte`. Por enquanto só a família; o modelo 57 entra a partir da parte 02 |
+
+### `cte/os/` (CT-e OS, modelo 67)
 
 | Parte | Arquivo | Função |
 |---|---|---|
-| 1 Base | `model.ts` | Tipos do CT-e OS 4.00 (`CTeOS`, `Ide`, `Emit`, `Toma`, `Imp`, `ICMS`, `IBSCBS`, `InfCTeNorm`, `RodoOS`…). Enums como uniões de strings |
-| 2–3 XML | `gerar.ts` | `gerarCTeOS(cte): string` — o XML sem assinatura, na ordem do ACBr, com IBS/CBS |
-| 4 Assinatura | `qrcode.ts` | `chaveDoXML`, `urlQRCode`, `adicionarQRCode(xml, cert?)`: com `tpEmis` 2, o `sign` exige o `cert` |
-| 5 Serviço | `status.ts` | `statusServico(uf, tpAmb, cert, autorizador?)` (o SVC, por exemplo) |
-| 6 Serviço | `autorizar.ts` | `autorizar(cte \| xmlAssinado, cfg)` e `lerRetorno` (retCTeOS → cteOSProc); `gerarAssinado(cte, cert)` para a contingência. O `tpEmis` 7/8 vai ao SVC |
-| 7 Serviço | `consultar.ts` | `consultar(chave, tpAmb, cert, svc?)` e `lerConsulta` |
-| 7 Serviço | `cancelar.ts` | `cancelar(pedido, cert)`, `gerarEventoCancelamento`, `lerRetornoEvento`; `gerarEvento`/`enviarEvento`, a base de qualquer evento do CT-e |
-| Evento | `cce.ts` | `cartaCorrecao(pedido, cert)` e `gerarEventoCCe` (110110), com o `xCondUso` literal do XSD |
+| 1 Base | `model.ts` | Tipos só do OS (`CTeOS`, `Ide`, `Compl`, `Toma`, `Imp`, `InfCTeNorm`, `RodoOS`…), com os comuns de `../tipos.ts`. Enums como uniões de strings |
+| 2–3 XML | `gerar.ts` | `gerarCTeOS(cte): string` — o XML sem assinatura, na ordem do ACBr, com IBS/CBS; usa os grupos de `../grupos.ts` |
+| 6 Serviço | `autorizar.ts` | `autorizar(cte \| xmlAssinado, cfg)` e `lerRetorno` (retCTeOS → cteOSProc); `gerarAssinado(cte, cert)` para a contingência. Seção `CTeOS_*`, `CTeRecepcaoOS`. O `tpEmis` 7/8 vai ao SVC |
 | 6 Validação | `xsd.ts` | `validarCTeOS` (CT-e OS + rodoOS) |
 | DACTE | `dacte.ts` | `gerarDACTE(xml, { logo?, cancelado?, sistema? })` → PDF numa worker thread; `desenharDACTE` faz o mesmo na thread atual (é o que a thread roda); `montarDados` lê o XML e formata como o ACBr |
 | DACTE | `dacteLayout.ts` | Bandas do `TfrmDACTeRLRetrato` (Fortes) em pdfmake, coordenadas em px do `.dfm`, com as primitivas de `comum/pdf.ts`; QR vetorial |
 | 8 Acabamento | `avisos.ts` | `verificar(cte)` + validadores de CNPJ, CPF, município e chave |
-| — | `index.ts` | Entrada `acbrjs/cte` |
+| — | `index.ts` | Entrada `acbrjs/cteos`: os nomes de sempre do OS mais os serviços da família |
 
 ### `nfe/` (NF-e, modelo 55)
 
@@ -112,20 +123,20 @@ Plano, desvios do ACBr e NFS-e emitidas em [`planos/nfse/PROGRESSO.md`](../plano
 
 | Arquivo | Função |
 |---|---|
-| `index.ts` | Entrada `acbrjs`: exporta o comum (`lerCertificado`, `assinar`, `validarXSD`, `ErroDFe`/`ErroCTe`, `lerTag`, `UF`, `dataHoraUF`, `ufDoCodigo`, `codigoDaUF`) e reexporta `cte/index.ts` por compatibilidade. Documento novo **não** entra aqui: só no próprio subcaminho, porque `autorizar`, `consultar`… se repetem |
-| `servidor.ts` | API HTTP do CT-e (`npm start`): `POST /status`, `/autorizar`, `/consultar`, `/cancelar`, com PFX em base64 e senha no corpo; `POST /dacte` (sem certificado) devolve o PDF |
+| `index.ts` | Entrada `acbrjs`: só o comum (`lerCertificado`, `assinar`, `validarXSD`, `ErroDFe`/`ErroCTe`, `lerTag`, `UF`, `dataHoraUF`, `ufDoCodigo`, `codigoDaUF`). Documento **não** entra aqui: só no próprio subcaminho (`acbrjs/cteos`, `acbrjs/nfe`…), porque `autorizar`, `consultar`… se repetem |
+| `servidor.ts` | API HTTP do CT-e OS (`npm start`), importando de `cte/os/index.ts`: `POST /status`, `/autorizar`, `/consultar`, `/cancelar`, com PFX em base64 e senha no corpo; `POST /dacte` (sem certificado) devolve o PDF. Produção só com `CTEOS_PRODUCAO=1`; `/consultar` e `/cancelar` recusam chave que não seja de modelo 67 |
 | `pdfmake.d.ts` | Tipos mínimos do pdfmake |
 
 Dependências entre módulos (setas = "importa"):
 
 ```
-cte/autorizar ─▶ cte/gerar ─▶ comum/xml ─▶ comum/util
+cte/os/autorizar ─▶ cte/os/gerar ─▶ cte/grupos ─▶ comum/xml ─▶ comum/util
     ├─▶ comum/assinar ─▶ xml-crypto
     ├─▶ cte/qrcode ─▶ comum/servicos ─▶ data/*.ini
     ├─▶ comum/soap (https, tls)
-    ├─▶ cte/xsd ─▶ comum/xsd ─▶ xmllint-wasm, schemas/<doc>/
-    └─▶ cte/avisos ─▶ comum/util
-cte/cancelar ─▶ comum/assinar, servicos, soap      cte/consultar, cte/status ─▶ comum/servicos, soap
+    ├─▶ cte/os/xsd ─▶ comum/xsd ─▶ xmllint-wasm, schemas/<doc>/
+    └─▶ cte/os/avisos ─▶ comum/util
+cte/cancelar, cte/cce ─▶ cte/evento ─▶ comum/assinar, servicos, soap      cte/consultar, cte/status ─▶ comum/servicos, soap
 comum/certificado ─▶ node-forge                    todos ─▶ comum/erros
 ```
 
@@ -154,7 +165,7 @@ comum/certificado ─▶ node-forge                    todos ─▶ comum/erros
 
 ### Padrões locais
 
-- **Constantes de opção** no topo de `gerar.ts`: `OB` (obrigatório), `V2` (2 casas, opcional), `OB2`, `OB4`. Use-as em vez de objetos literais.
+- **Constantes de opção** em `cte/grupos.ts`: `OB` (obrigatório), `V2` (2 casas, opcional), `OB2`, `OB4`. Use-as em vez de objetos literais.
 - **`digitos()` e `alfanum()`** limpam CNPJ/CPF/IE/fone/CEP antes da tag. CNPJ aceita letras (CNPJ alfanumérico); IE `ISENTO` passa como está (`ie()`).
 - **Grupo condicional** por `cond && grupo(...)`: o `false` é filtrado por `grupo`.
 - **Listas** por spread de `.map(...)` dentro dos filhos do grupo pai.
@@ -201,8 +212,8 @@ comum/certificado ─▶ node-forge                    todos ─▶ comum/erros
 
 ### Como modificar com segurança
 
-- [ ] Qualquer mudança aqui roda `test/assinar.test.ts` inteiro: verificação pelo `xml-crypto`, `DigestValue` recalculado à parte, estrutura idêntica ao XML do ACBr.
-- [ ] Teste com o certificado real (`CTE_PFX` + `CTE_PFX_SENHA`) antes de concluir.
+- [ ] Qualquer mudança aqui roda `test/cteos/assinar.test.ts` inteiro: verificação pelo `xml-crypto`, `DigestValue` recalculado à parte, estrutura idêntica ao XML do ACBr.
+- [ ] Teste com o certificado real (`CTEOS_PFX` + `CTEOS_PFX_SENHA`) antes de concluir.
 
 ---
 
@@ -212,7 +223,7 @@ comum/certificado ─▶ node-forge                    todos ─▶ comum/erros
 
 - `servicos.ts` lê o `.ini` uma vez (cache em memória), em `latin1`, com **nomes de chave em minúsculas** (o INI do Delphi ignora maiúsculas). Em chave repetida vale a primeira.
 - `procurar` parte da seção `<modelo>_<UF>_<P|H>`; se não acha o que precisa, segue `Usar=` e lança erro em ciclo.
-- `urlServico(modelo, uf, tpAmb, servico, versao = '4.00')` procura `<servico>_<versao>` na seção `<modelo>_*` (o CT-e passa `'CTeOS'`). Sem a versão exata, usa a maior que não passe da pedida (como `LerServicoChaveDeParams` do ACBr).
+- `urlServico(modelo, uf, tpAmb, servico, versao = '4.00')` procura `<servico>_<versao>` na seção `<modelo>_*` (a família CT-e passa `'CTe'` em status, consulta e evento; a autorização do OS, `'CTeOS'`). Sem a versão exata, usa a maior que não passe da pedida (como `LerServicoChaveDeParams` do ACBr).
 - `chamar({ doc, url, servico, acao, corpo, cert, timeoutMs, prefixo })`:
   - envelope SOAP 1.2 sem header, corpo em `<cteDadosMsg>` ou `<nfeDadosMsg>`, com `xmlns="http://www.portalfiscal.inf.br/<doc>/wsdl/<servico>"`, e `SOAPAction` no mesmo namespace;
   - cabeçalhos `Content-Type: application/soap+xml; charset=utf-8` e `SOAPAction` separado;
@@ -282,8 +293,8 @@ BP-e TM, versão `'1.00'` em `urlServico`, sem header SOAP. A resposta da autori
 
 ### Como modificar com segurança
 
-- [ ] Mudou a leitura de retorno? Os testes offline de `test/autorizar.test.ts` e `test/evento.test.ts` montam `retCTeOS`/`retEventoCTe` de exemplo e validam o documento final no XSD de `proc*`.
-- [ ] Mudou o envio? Rode o status real (`CTE_PFX` + `CTE_PFX_SENHA`). Emissão e cancelamento reais só com autorização e **série 888**.
+- [ ] Mudou a leitura de retorno? Os testes offline de `test/cteos/autorizar.test.ts` e `test/cteos/evento.test.ts` montam `retCTeOS`/`retEventoCTe` de exemplo e validam o documento final no XSD de `proc*`.
+- [ ] Mudou o envio? Rode o status real (`CTEOS_PFX` + `CTEOS_PFX_SENHA`). Emissão e cancelamento reais só com autorização e **série 888**.
 
 ---
 
@@ -296,8 +307,8 @@ BP-e TM, versão `'1.00'` em `urlServico`, sem header SOAP. A resposta da autori
 ## Onde sou referenciado
 
 - `src/index.ts` define o que é público. Funções fora dele (`tag`, `chamar`, `urlServico`…) são internas, mas os testes as importam direto.
-- `test/*.test.ts` importa os módulos por caminho relativo `../src/comum/<arquivo>.ts` ou `../src/cte/<arquivo>.ts`.
-- `README.md` mostra o uso por `acbrjs`; as camadas de regras importam de `acbrjs` ou `acbrjs/cte` (o `dist/`).
+- Os testes importam os módulos por caminho relativo: `test/cteos/` de `../../src/cte/os/<arquivo>.ts` ou `../../src/cte/<arquivo>.ts`; `test/*.test.ts` de `../src/comum/<arquivo>.ts`.
+- `README.md` mostra o uso do OS por `acbrjs/cteos` e do comum por `acbrjs`; as camadas de regras importam de lá (o `dist/`).
 
 ## Como modificar com segurança (geral)
 
@@ -310,6 +321,6 @@ BP-e TM, versão `'1.00'` em `urlServico`, sem header SOAP. A resposta da autori
 ### Depois de alterar
 
 - [ ] `npm run typecheck` limpo.
-- [ ] `npm test` verde (217 testes sem rede e 20 pulados em 2026-12-04).
+- [ ] `npm test` verde (250 testes sem rede e 26 pulados em 2026-12-16).
 - [ ] Mudou a API pública? Atualize `src/index.ts` ou `src/<doc>/index.ts` e o exemplo do `README.md` (ele deve continuar passando no `tsc`).
 - [ ] Registre o que mudou e os desvios em `PROGRESSO.md`.

@@ -1,15 +1,15 @@
 import { gzipSync } from 'node:zlib';
-import { assinar } from '../comum/assinar.ts';
+import { assinar } from '../../comum/assinar.ts';
 import { verificar } from './avisos.ts';
-import type { Certificado } from '../comum/certificado.ts';
+import type { Certificado } from '../../comum/certificado.ts';
 import { gerarCTeOS } from './gerar.ts';
 import type { CTeOS } from './model.ts';
-import { adicionarQRCode, chaveDoXML } from './qrcode.ts';
-import { autorizadorDaChave, urlServico } from '../comum/servicos.ts';
-import { chamar } from '../comum/soap.ts';
-import { lerTag } from '../comum/xml.ts';
+import { adicionarQRCode, chaveDoXML } from '../qrcode.ts';
+import { autorizadorDaChave, urlServico } from '../../comum/servicos.ts';
+import { chamar } from '../../comum/soap.ts';
+import { lerTag } from '../../comum/xml.ts';
 import { validarCTeOS } from './xsd.ts';
-import { ErroDFe } from '../comum/erros.ts';
+import { ErroDFe } from '../../comum/erros.ts';
 
 const LIMITE_BYTES = 500 * 1024;
 

@@ -23,7 +23,7 @@ O mapa do que o acbrjs usa do ACBr são as tabelas de referência (fonte única;
 
 | Documento | Tabela | Destino aqui |
 |---|---|---|
-| CT-e OS | `PLANO.md` §Referências no ACBr | `src/cte/`, `schemas/cte/`, `data/ACBrCTeServicos.ini` |
+| CT-e OS | `PLANO.md` §Referências no ACBr | `src/cte/os/` (só do OS) e `src/cte/` (família), `schemas/cte/`, `data/ACBrCTeServicos.ini` |
 | NF-e | `planos/nfe/00-visao-geral.md` §Onde olhar no ACBr | `src/nfe/`, `schemas/nfe/`, `data/ACBrNFeServicos.ini` |
 | BP-e TM | `planos/bpetm/00-visao-geral.md` §Referências no ACBr | `src/bpe/`, `schemas/bpe/`, `data/ACBrBPeServicos.ini` |
 | NFS-e (só `PadraoNacional`) | `planos/nfse/00-visao-geral.md` §Referências no ACBr | `src/nfse/`, `schemas/nfse/` (+ `homologacao/`) |

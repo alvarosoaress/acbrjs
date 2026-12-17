@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gerarCTeOS } from '../src/cte/gerar.ts';
-import type { CTeOS } from '../src/cte/model.ts';
-import { comAssinatura, REF, referencia, validar } from './apoio.ts';
+import { gerarCTeOS } from '../../src/cte/os/gerar.ts';
+import type { CTeOS } from '../../src/cte/os/model.ts';
+import { validar } from '../apoio.ts';
+import { comAssinatura, REF, referencia } from './apoio.ts';
 
 test('gera o mesmo XML do ACBr, sem infCTeSupl e Signature', () => {
   const esperado = REF

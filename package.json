@@ -17,6 +17,10 @@
       "types": "./dist/cte/index.d.ts",
       "default": "./dist/cte/index.js"
     },
+    "./cteos": {
+      "types": "./dist/cte/os/index.d.ts",
+      "default": "./dist/cte/os/index.js"
+    },
     "./nfe": {
       "types": "./dist/nfe/index.d.ts",
       "default": "./dist/nfe/index.js"

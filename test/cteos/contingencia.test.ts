@@ -1,20 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPublicKey, verify } from 'node:crypto';
-import { assinarTexto } from '../src/comum/assinar.ts';
-import { lerCertificado } from '../src/comum/certificado.ts';
-import { urlServico } from '../src/comum/servicos.ts';
-import { chaveContingencia } from '../src/comum/util.ts';
-import { contingencia } from '../src/comum/xml.ts';
+import { assinarTexto } from '../../src/comum/assinar.ts';
+import { lerCertificado } from '../../src/comum/certificado.ts';
+import { urlServico } from '../../src/comum/servicos.ts';
+import { chaveContingencia } from '../../src/comum/util.ts';
+import { contingencia } from '../../src/comum/xml.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { autorizar, gerarAssinado } from '../src/cte/autorizar.ts';
-import { consultar } from '../src/cte/consultar.ts';
-import { desenharDACTE, montarDados } from '../src/cte/dacte.ts';
-import { chaveDoXML, urlQRCode } from '../src/cte/qrcode.ts';
-import { validarCTeOS } from '../src/cte/xsd.ts';
-import { statusServico } from '../src/cte/status.ts';
-import { cteReal, pfxDeTeste, referencia } from './apoio.ts';
-import { restaurarSefaz, simularSefaz } from './nfe/apoio.ts';
+import { autorizar, gerarAssinado } from '../../src/cte/os/autorizar.ts';
+import { consultar } from '../../src/cte/consultar.ts';
+import { desenharDACTE, montarDados } from '../../src/cte/os/dacte.ts';
+import { chaveDoXML, urlQRCode } from '../../src/cte/qrcode.ts';
+import { validarCTeOS } from '../../src/cte/os/xsd.ts';
+import { statusServico } from '../../src/cte/status.ts';
+import { pfxDeTeste } from '../apoio.ts';
+import { cteReal, referencia } from './apoio.ts';
+import { restaurarSefaz, simularSefaz } from '../nfe/apoio.ts';
 
 const CERT = lerCertificado(pfxDeTeste('1234'), '1234', new Date('2026-11-11T12:00:00Z'));
 
@@ -113,19 +114,19 @@ test('DACTE: offline sem protocolo traz a chave de contingência e o aviso', asy
   assert.equal(d.protocolo.exibeConsulta, false);
   assert.ok(d.observacao.linhas.includes('DACTE em Contingência - Impresso em decorrência de problemas técnicos.'));
   const pdf = await desenharDACTE(xml);
-  mkdirSync(new URL('../saida/', import.meta.url), { recursive: true });
-  writeFileSync(new URL('../saida/dacte-contingencia-offline.pdf', import.meta.url), pdf);
+  mkdirSync(new URL('../../saida/', import.meta.url), { recursive: true });
+  writeFileSync(new URL('../../saida/dacte-contingencia-offline.pdf', import.meta.url), pdf);
   // Autorizado depois: volta o protocolo.
   const proc = `<cteOSProc versao="4.00">${xml}<protCTe><infProt><nProt>131260000000001</nProt><dhRecbto>2026-12-10T11:00:00-03:00</dhRecbto><cStat>100</cStat></infProt></protCTe></cteOSProc>`;
   assert.equal(montarDados(proc).protocolo.barrasContingencia, null);
 });
 
 /* ------------------- reais: homologação, série 888 ------------------- */
-// Só com CTE_CONTINGENCIA=1: cada teste cria um CT-e OS de verdade. Cadastro como em cteReal (apoio.ts).
+// Só com CTEOS_CONTINGENCIA=1: cada teste cria um CT-e OS de verdade. Cadastro como em cteReal (apoio.ts).
 
-const REAL = { skip: process.env.CTE_CONTINGENCIA !== '1' };
-const certReal = () => lerCertificado(readFileSync(process.env.CTE_PFX!), process.env.CTE_PFX_SENHA!);
-const SAIDA = new URL('../saida/', import.meta.url);
+const REAL = { skip: process.env.CTEOS_CONTINGENCIA !== '1' };
+const certReal = () => lerCertificado(readFileSync(process.env.CTEOS_PFX!), process.env.CTEOS_PFX_SENHA!);
+const SAIDA = new URL('../../saida/', import.meta.url);
 
 function cteContingenciaReal(cert: ReturnType<typeof certReal>, tpEmis: '2' | '8', deslocamento: number) {
   const cte = cteReal(cert, deslocamento);

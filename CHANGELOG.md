@@ -2,6 +2,14 @@
 
 Mudanças do pacote `acbrjs` por versão. Quebras de compatibilidade vêm primeiro, com o que fazer para migrar. Até a 1.0.0, o histórico está só no `git log`.
 
+## [Não publicado]
+
+### Quebras
+
+- CT-e OS: sai da raiz `acbrjs` e de `acbrjs/cte` e passa para `acbrjs/cteos`, com os mesmos nomes (`gerarCTeOS`, `autorizar`, `gerarDACTE`, `validarCTeOS`…). Troque `from 'acbrjs'` ou `from 'acbrjs/cte'` por `from 'acbrjs/cteos'` nos imports do OS. O comum (`lerCertificado`, `assinar`, `validarXSD`, `ErroDFe`/`ErroCTe`, `lerTag`, `UF`…) continua em `acbrjs`. `acbrjs/cte` fica com os serviços da família (status, consulta, cancelamento, CC-e, QR Code) e recebe o CT-e modelo 57.
+- Servidor HTTP: a trava de produção das rotas do OS passa de `CTE_PRODUCAO` para `CTEOS_PRODUCAO`. Renomeie a variável no ambiente do servidor.
+- Servidor HTTP: `/consultar` e `/cancelar` recusam com 422 a chave que não seja de CT-e OS (modelo 67).
+
 ## [2.0.0] - 2026-12-16
 
 Sincroniza com o ACBr r49825 (antes r49538).

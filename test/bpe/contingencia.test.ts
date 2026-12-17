@@ -58,8 +58,8 @@ test('DABPe offline: QR Code com sign e aviso de contingência', async () => {
 /* ------------------- real: homologação, série 888, MG ------------------- */
 // Só com BPE_CONTINGENCIA=1: cria um BP-e TM de verdade. Certificado e cadastro como em autorizar.test.ts.
 
-const PFX = process.env.BPETM_PFX ?? process.env.CTE_PFX;
-const SENHA = process.env.BPETM_PFX_SENHA ?? process.env.CTE_PFX_SENHA;
+const PFX = process.env.BPETM_PFX;
+const SENHA = process.env.BPETM_PFX_SENHA;
 
 test('real: BP-e TM offline impresso e transmitido depois à UF', { skip: process.env.BPE_CONTINGENCIA !== '1' }, async () => {
   const cert = lerCertificado(readFileSync(PFX!), SENHA!);

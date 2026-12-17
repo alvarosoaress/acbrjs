@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gerarDACTE, montarDados } from '../src/cte/dacte.ts';
-import { simbolosCode128 } from '../src/comum/pdf.ts';
-import { ErroDFe } from '../src/comum/erros.ts';
+import { gerarDACTE, montarDados } from '../../src/cte/os/dacte.ts';
+import { simbolosCode128 } from '../../src/comum/pdf.ts';
+import { ErroDFe } from '../../src/comum/erros.ts';
 import { REF } from './apoio.ts';
 
 test('DACTE: modelo formatado a partir do XML do ACBr', () => {
