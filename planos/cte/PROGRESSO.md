@@ -73,6 +73,12 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - Contagem: antes 316 (290 passam, 26 pulados); depois 333 (305 passam, 28 pulados, 0 falhas). `typecheck` limpo.
 - **Testes reais (2026-12-17, MG homologação, série 888):** status 107; emissão autorizada (cStat 100, "Autorizado o uso do CT-e"), uma execução. O CNPJ do certificado de testes está credenciado no modelo 57. O `procCTe` ficou em `saida/`.
 
+### Parte 07: contingência (2026-12-17)
+
+- `schemas/cte/evEPECCTe_v4.00.xsd` (cópia do ACBr). `src/cte/qrcode.ts`: `sign` com `tpEmis` 2 e 4. `src/cte/evento.ts`: `enviarEvento` ganhou o 7º parâmetro `servico` (`RecepcaoEvento` ou `RecepcaoEventoAN`). `src/cte/epec.ts`: `gerarEPEC`, `enviarEPEC`, `OpcoesEPEC`. `src/cte/contingencia.ts`: `chaveContingenciaCTe` (e `tomadorDoXML`, `grupoDe`, de uso interno). `dhCont`/`xJust` só no `tpEmis` 2 já vinha da parte 03. Exportados em `acbrjs/cte`. O DACTE do 57 ainda não existe: a parte 13 usa `chaveContingenciaCTe`.
+- `test/cte/contingencia.test.ts`: 7 offline e 3 reais (`CTE_CONTINGENCIA=1`).
+- **Pendência:** os 3 testes reais (offline transmitido à UF, SVC-SP, EPEC) não foram rodados: esperam a aprovação do usuário, uma execução, homologação, série 888. Fecha-se com o envio simulado até lá. Comando: `CTE_CONTINGENCIA=1 node --env-file=.env --test --test-name-pattern=real test/cte/contingencia.test.ts` (variáveis: `CTE_PFX`, `CTE_PFX_SENHA`, `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN`). Resultado a registrar: `cStat`/`xMotivo` de cada um (offline em MG pode voltar vazio, como no OS; SVC pode dar 114; EPEC está em desativação).
+
 ## Desvios
 
 | Ponto | Desvio | Parte |
@@ -102,8 +108,11 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | `multimodal/seg` | `nApol` e `nAver` são obrigatórios no XSD; sem `CNPJ` de `infSeg` sai `<CNPJ/>` (o XSD o exige, `TCnpjOpc` aceita vazio) | 05 |
 | `verificar` do 57 | Confere CNPJ/CPF de emit, toma4, rem, exped, receb, dest, `autXML`, `infRespTec`; `cMun` (pula `UF: 'EX'`); chaves de `infNFe`, `infDCe`, `docAnt/idDocAntEle`, `infCteSub`, `infCteComp`, `gPagAntecipado`. `indGlobalizado` `1` avisa a NT 2026.004. Não confere IE | 06 |
 | Servidor, `tpAmb` de `cte` em string | Vale só o `tpAmb` do XML (`lerTag`), nas rotas do 57 e do OS, ignorando o do corpo; antes, string virava produção bloqueada | 06 |
+| EPEC (110113) | Os campos saem do XML do CT-e (como o EPEC da NF-e), não de parâmetros à parte como no ACBr; `xJust` vem de `opcoes`. `tpCTe` ≠ 0 lança `ErroDFe` (o XSD só aceita 0; o ACBr escreve 0 sem olhar). `vICMSST` sai sempre | 07 |
+| Chave de contingência do 57 | `tpEmis` fora de 2 e 4 lança `ErroDFe` (o ACBr põe `0`, que ele mesmo chama de erro); o ACBr também aceita 5 (FS-DA, fora do escopo) | 07 |
+| `dhCont`/`xJust` no 57 | Só com `tpEmis` 2 (o ACBr também gera com 5; no SVC a SEFAZ rejeita com 586) | 07 |
 | `infModal` | Mais de uma chave de modal no objeto lança `ErroDFe` (corrige o `Object.keys(m)[0]` da parte 04) | 05 |
 
 ## Pendências
 
-Nenhuma.
+- Parte 07: os 3 testes reais de contingência (offline, SVC-SP, EPEC) esperam a aprovação do usuário; ver a seção da parte 07.

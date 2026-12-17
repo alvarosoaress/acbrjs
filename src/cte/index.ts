@@ -8,5 +8,7 @@ export { consultar, type Consulta } from './consultar.ts';
 export { cancelar, type Cancelamento, type PedidoCancelamento } from './cancelar.ts';
 export { cartaCorrecao, gerarEventoCCe, type Correcao, type PedidoCCe } from './cce.ts';
 export { statusServico, type Status } from './status.ts';
+export { gerarEPEC, enviarEPEC, type OpcoesEPEC } from './epec.ts';
+export { chaveContingenciaCTe } from './contingencia.ts';
 export type { RetornoEvento } from './evento.ts';
 export type * from './model.ts';

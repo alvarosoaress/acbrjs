@@ -36,13 +36,13 @@ export function gerarEvento(chave: string, tpAmb: '1' | '2', tpEvento: string, n
   );
 }
 
-/** Assina o evento, envia à UF da chave (ou ao SVC, com `svc`) e lê o retorno. */
-export async function enviarEvento(xml: string, chave: string, tpAmb: '1' | '2', cert: Certificado, timeoutMs?: number, svc = false): Promise<RetornoEvento> {
+/** Assina o evento, envia à UF da chave (ou ao SVC, com `svc`) e lê o retorno. O EPEC vai a `RecepcaoEventoAN` da seção da UF. */
+export async function enviarEvento(xml: string, chave: string, tpAmb: '1' | '2', cert: Certificado, timeoutMs?: number, svc = false, servico: 'RecepcaoEvento' | 'RecepcaoEventoAN' = 'RecepcaoEvento'): Promise<RetornoEvento> {
   const xmlEvento = assinar(xml, 'infEvento', cert);
   const uf = autorizadorDaChave(chave, svc);
   const xmlRetorno = await chamar({
     doc: 'cte',
-    url: urlServico('CTe', uf, tpAmb, 'RecepcaoEvento'),
+    url: urlServico('CTe', uf, tpAmb, servico),
     servico: 'CTeRecepcaoEventoV4',
     acao: 'cteRecepcaoEvento',
     corpo: xmlEvento,
