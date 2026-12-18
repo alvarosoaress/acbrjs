@@ -44,6 +44,7 @@ test('DACTE: gera PDF e recusa XML que não é CT-e OS', async () => {
 test('DACTE: contrato do OS — documentoDACTE igual ao snapshot gravado antes do dacteBase', () => {
   const { footer, ...doc } = documentoDACTE(montarDados(REF));
   assert.equal(typeof footer, 'function');
-  const snapshot = readFileSync(new URL('./dacte.snapshot.json', import.meta.url), 'utf8');
+  // core.autocrlf pode gravar o snapshot com CRLF no checkout.
+  const snapshot = readFileSync(new URL('./dacte.snapshot.json', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   assert.equal(JSON.stringify(doc) + '\n', snapshot);
 });
