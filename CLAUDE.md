@@ -71,15 +71,17 @@ A NFS-e lê do `.env` `NFSE_PFX`, `NFSE_PFX_SENHA` e `NFSE_IM` (alguns municípi
 O pacote é publicado como **`acbrjs`** no npm público. Pré-requisito, uma vez por máquina: `npm login` e `gh auth login` (GitHub CLI). Commits em português brasileiro. `/publicar` roda os passos abaixo com conferência e aceite.
 
 1. `npm test` e `npm run typecheck` verdes. A primeira publicação depois do plano do CT-e modelo 57 (`planos/cte/`) é a 3.0.0 (`major`): a separação do OS quebra a API.
-2. `CHANGELOG.md`: uma seção `## [x.y.z] - AAAA-MM-DD` no topo, com `### Quebras` (o que fazer para migrar) antes de `### Novidades` e `### Correções`. Comportamento visto por quem usa, não refatoração. Commite antes do passo 3.
+2. `CHANGELOG.md`: uma seção `## [x.y.z] - AAAA-MM-DD` no topo, com `### ⚠️ Quebras` (o que fazer para migrar) antes de `### 🚀 Novidades` e `### 🐛 Correções`, como as releases do axios. Comportamento visto por quem usa, não refatoração. Commite antes do passo 3.
 3. `npm version patch` — `minor` para funcionalidade nova, `major` se quebrar a API pública. Cria commit e tag.
 4. `npm publish` — o `prepare` roda o build antes; só `dist/`, `schemas/`, `data/`, `CHANGELOG.md`, `LICENSE` e `README.md` vão no pacote.
 5. `git push --follow-tags`.
-6. Release no GitHub com a seção da versão (Git Bash):
+6. Release no GitHub com a seção da versão e o link de comparação com a anterior (Git Bash):
 
    ```bash
    v=$(node -p "require('./package.json').version")
+   ant=$(git describe --tags --abbrev=0 "v$v^")
    awk -v v="## [$v]" 'index($0, v) == 1 {on = 1; next} /^## \[/ {on = 0} on' CHANGELOG.md > /tmp/notas.md
+   printf '\n**Comparação completa:** https://github.com/alvarosoaress/acbrjs/compare/%s...v%s\n' "$ant" "$v" >> /tmp/notas.md
    gh release create "v$v" --title "v$v" --notes-file /tmp/notas.md
    ```
 

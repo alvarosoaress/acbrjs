@@ -2,11 +2,11 @@
 
 Mudanças do pacote `acbrjs` por versão. Quebras de compatibilidade vêm primeiro, com o que fazer para migrar. Até a 1.0.0, o histórico está só no `git log`.
 
-## [3.0.0] - 2026-12-17
+## [3.0.0] - 2026-12-18
 
 Entra o CT-e de cargas (modelo 57), em `acbrjs/cte`. O CT-e OS ganha subcaminho próprio, `acbrjs/cteos`.
 
-### Quebras
+### ⚠️ Quebras
 
 Para migrar o CT-e OS:
 
@@ -18,7 +18,7 @@ Para migrar o CT-e OS:
 
 Para quem roda os testes reais deste repositório: cada documento lê só as próprias variáveis, sem recuo para as de outro. As do OS passam de `CTE_*` para `CTEOS_*` (`CTEOS_PFX`, `CTEOS_PFX_SENHA`, `CTEOS_UF`, `CTEOS_IE`, `CTEOS_CMUN`, `CTEOS_XMUN`, `CTEOS_EMITIR`, `CTEOS_CANCELAR`, `CTEOS_CHAVE`, `CTEOS_NPROT`, `CTEOS_CONTINGENCIA`); `CTE_*` passa a ser do modelo 57; a NF-e ganha `NFE_PFX` e `NFE_PFX_SENHA`; o BP-e deixa de recuar para `CTE_PFX`.
 
-### Novidades
+### 🚀 Novidades
 
 - CT-e modelo 57 (layout 4.00) em `acbrjs/cte`: `gerarCTe`, `validarCTe` (CT-e e XSD do modal), `verificar`, `autorizar` (`CTeRecepcaoSincV4`, devolve o `cteProc`) e `gerarAssinado`. Normal, complementar e substituto; tomador em `toma3` ou `toma4`; os 6 modais: rodoviário, aéreo, aquaviário, ferroviário, dutoviário e multimodal.
 - CT-e Simplificado (`<CTeSimp>`, `tpCTe` 5 e 6): `gerarCTeSimp`, `validarCTeSimp`, `autorizarSimp` (devolve o `cteSimpProc`), `gerarAssinadoSimp`, `verificarSimp`.
@@ -30,7 +30,7 @@ Para quem roda os testes reais deste repositório: cada documento lê só as pr�
 - Servidor HTTP: rotas `/cte/status`, `/cte/autorizar`, `/cte/consultar`, `/cte/cancelar` e `/cte/dacte` (com `leiaute`) para o modelo 57, com a trava `CTE_PRODUCAO`. `/cte/consultar` e `/cte/cancelar` recusam com 422 a chave que não seja de modelo 57.
 - Servidor HTTP: `/autorizar` (OS) e `/cte/autorizar` aceitam o XML já assinado em `cte`.
 
-### Correções
+### 🐛 Correções
 
 - Servidor HTTP: com o XML assinado em `cte`, a trava de produção segue o `tpAmb` do XML e ignora o do corpo. Antes, o XML em string era sempre tratado como produção e bloqueado.
 - Servidor HTTP: `/cte/dacte` repassa `epecEnviado` (corpo JSON ou `?epecEnviado=1`) ao DACTE.
@@ -40,7 +40,7 @@ Para quem roda os testes reais deste repositório: cada documento lê só as pr�
 
 Sincroniza com o ACBr r49825 (antes r49538).
 
-### Quebras
+### ⚠️ Quebras
 
 - CT-e OS, NF-e e BP-e TM: o `gIBSCBS` agora sai sempre e o `gTribSN` nunca, como o padrão novo do ACBr (`fggSomentegIBSCBS`), porque a NT 2026/005 foi prorrogada. Afeta quem emite pelo Simples Nacional (CRT 1). Para manter as regras da NT 2026/005, passe `emit.regrasNT2026005: true`.
 - NF-e: `ide.gPagAntecipado` saiu do modelo, porque a regra BC01-10 proíbe o grupo no `ide`. Passe as chaves em `det[].gPagAntecipado`.
@@ -50,7 +50,7 @@ Sincroniza com o ACBr r49825 (antes r49538).
 - NF-e: emitente sem IE também perde o `ICMSUFDest`. Com IE `ISENTO`, na devolução e no crédito 03, o ICMS volta a sair.
 - NFS-e: na produção restrita (`tpAmb` 2), a DPS e o pedido de evento saem com `versao="1.02"`. A chave da NFS-e pode trazer letras. Se você valida ou guarda a chave como só dígitos, aceite `[0-9A-Z]`.
 
-### Novidades
+### 🚀 Novidades
 
 - NF-e: grupos novos de IBS/CBS: `gRedBC`, `gCBS.indTransicao408`, `gEstornoCred.dPerda` e `gCredPresOper.xDecPag`. Com `cCredPres` de 01 a 04, um `xDecPag` vazio sai com a declaração padrão.
 - NF-e: `det[].DFeReferenciado` em lista (até 99), com `indRefPerda`.
