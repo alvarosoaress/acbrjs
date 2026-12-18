@@ -1,6 +1,7 @@
 // Dados do MDF-e compartilhados pelos testes de test/mdfe/.
 import { readFileSync } from 'node:fs';
 export { validar } from '../apoio.ts';
+import type { MDFe } from '../../src/mdfe/model.ts';
 
 const dir = new URL('./', import.meta.url);
 
@@ -26,3 +27,65 @@ export const comAssinatura = (xml: string) => xml.replace(/<\/MDFe>$/, (fim) =>
 
 /** O trecho `<infModal …>…</infModal>` do XML. */
 export const infModalDe = (xml: string): string => xml.match(/<infModal[^>]*>.*<\/infModal>/)![0];
+
+/** Objeto que gera `REF` (fora o modal, que a parte 03 completa): a cada chamada, um novo. */
+export const referencia = (): MDFe => ({
+  ide: {
+    cUF: 35, tpAmb: '2', tpEmit: '1', tpTransp: '1', serie: 1, nMDF: 1, cMDF: 12345678, modal: '1',
+    dhEmi: new Date('2026-12-10T10:00:00-03:00'), tpEmis: '1', procEmi: '0', verProc: '1.0', UFIni: 'SP', UFFim: 'BA',
+    infMunCarrega: [{ cMunCarrega: '3503208', xMunCarrega: 'ARARAQUARA' }, { cMunCarrega: '3550308', xMunCarrega: 'SAO PAULO' }],
+    infPercurso: ['MG'], dhIniViagem: new Date('2026-12-10T12:00:00-03:00'), indCanalVerde: '1',
+  },
+  emit: {
+    CNPJ: '11222333000181', IE: '111111111111', xNome: 'EMPRESA DE TESTE LTDA', xFant: 'EMPRESA TESTE',
+    enderEmit: {
+      xLgr: 'RUA DE TESTE', nro: '100', xCpl: 'SALA 1', xBairro: 'CENTRO', cMun: '3550308', xMun: 'SAO PAULO',
+      CEP: '01001000', UF: 'SP', fone: '1133334444', email: 'endereco@provedor.com.br',
+    },
+  },
+  infModal: { rodo: {} },
+  infDoc: {
+    infMunDescarga: [
+      {
+        cMunDescarga: '2927408', xMunDescarga: 'SALVADOR',
+        infCTe: [
+          {
+            chCTe: '35261211222333000181570010000001011000001017',
+            infUnidTransp: [
+              {
+                tpUnidTransp: '1', idUnidTransp: 'ABC1234', lacUnidTransp: ['123'], qtdRat: 1,
+                infUnidCarga: [{ tpUnidCarga: '4', idUnidCarga: 'AB45', lacUnidCarga: ['123'], qtdRat: 1 }],
+              },
+              {
+                tpUnidTransp: '2', idUnidTransp: 'XYZ4567', lacUnidTransp: ['321'], qtdRat: 1,
+                infUnidCarga: [{ tpUnidCarga: '4', idUnidCarga: 'DD98', lacUnidCarga: ['321'], qtdRat: 1 }],
+              },
+            ],
+          },
+          { chCTe: '35261211222333000181570010000001021000001022' },
+        ],
+      },
+      {
+        cMunDescarga: '2910800', xMunDescarga: 'FEIRA DE SANTANA',
+        infCTe: [{
+          chCTe: '35261211222333000181570010000001031000001038', SegCodBarra: '123456789012345678901234567890123456', indReentrega: '1',
+          peri: [{ nONU: '1203', xNomeAE: 'GASOLINA', xClaRisco: '3', grEmb: 'II', qTotProd: '100 L', qVolTipo: '1 TANQUE' }],
+          indPrestacaoParcial: '1', infNFePrestParcial: ['35261211444777000161550010000000011876543211'],
+        }],
+      },
+    ],
+  },
+  seg: [
+    { infResp: { respSeg: '1' }, infSeg: { xSeg: 'Nome da Seguradora', CNPJ: '11444777000161' }, nApol: '1234', nAver: ['67890'] },
+    { infResp: { respSeg: '2', CNPJ: '11444777000161' }, infSeg: { xSeg: 'Nome da Seguradora', CNPJ: '11444777000161' }, nApol: '5678', nAver: ['67891', '67892'] },
+  ],
+  prodPred: {
+    tpCarga: '01', xProd: 'Descricao do Produto', cEAN: '78967142344650', NCM: '01012100',
+    infLotacao: { infLocalCarrega: { CEP: '14800000' }, infLocalDescarrega: { latitude: -12.9716, longitude: -38.5013 } },
+  },
+  tot: { qCTe: 3, vCarga: 3500, cUnid: '02', qCarga: 2.8 },
+  lacres: ['123', '456'],
+  autXML: [{ CNPJ: '11444777000161' }, { CPF: '11144477735' }],
+  infAdic: { infAdFisco: 'Informacao de interesse do fisco.', infCpl: 'Empresa optante pelo Simples Nacional.; Caminhao VW.' },
+  infRespTec: { CNPJ: '11222333000181', xContato: 'Responsavel Tecnico', email: 'resp@exemplo.com', fone: '1133334444' },
+});
