@@ -138,6 +138,17 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - Contagem: antes 406 (369 passam, 37 pulados); depois 419 (382 passam, 37 pulados, 0 falhas). `typecheck` e `build` limpos.
 - PDFs para aprovação em `saida/`: `dacte57-aereo.pdf` (com fluxo e perigosos; 2 folhas, a 2ª é transbordo sem cabeçalho), `dacte57-aquaviario.pdf`, `dacte57-ferroviario.pdf`, `dacte57-dutoviario.pdf`, `dacte57-multimodal.pdf`, `dacte57-veiculos.pdf`, `dacte57-complementar.pdf`, `dacte57-substituto.pdf`, `dacte-simplificado.pdf` (o `cteSimpProc` autorizado em homologação) e `dacte-simplificado-substituto.pdf`. **Aprovação pendente**, inclusive se ferroviário, dutoviário e multimodal sem banda estão bons.
 
+### Parte 15: DACTE A5 e PDF de evento do CT-e (2026-12-17)
+
+- `src/cte/dacteA5.ts`: `documentoDACTEA5(dados)`, bandas do `TfrmDACTeRLRetratoA5` (Fortes) em página de 210 x 148 mm paisagem. Recibo (56 px) ou recibo aéreo (146 px), cabeçalho (148 px, em toda página), dados (81), redespacho (65, só com expedidor ou recebedor), nota fiscal e ICMS (65, só no normal), valores (47), observações com a tarja (56), documentos (11 + 16 por registro de dois documentos), modal aéreo (97, `bandaModalAereo` do A4) e sistema. Paginação calculada no próprio arquivo (as bandas têm altura fixa): a banda que não cabe vai para a página seguinte com o cabeçalho; 3 registros por página; a FOLHA sai no cabeçalho, sem `footer`.
+- `src/cte/dacte.ts`: `leiaute: 'a5'` liberado; outro valor lança `ErroDFe('validacao')`; A5 com modelo ≠ 57 ou Simplificado lança `A5 só existe para o CT-e 57`. `montarDados` igual nos dois leiautes, com o grupo `a5` (série com 3 dígitos, tomador do cabeçalho, registros de documentos, observações, fisco, tarja, volume). `desenharDACTE` escolhe o leiaute.
+- `src/cte/dacteLayout.ts`: exporta `bandaModalAereo` e `TEXTO_RECIBO_AEREO` para o A5.
+- `src/cte/pdfEvento.ts`: `gerarPDFEvento(xmlEvento, { sistema?, cte? })` (worker thread; `desenharPDFEvento` na atual) e `montarDadosEvento`, porte do `TfrmCTeDAEventoRLRetrato`. Os 11 eventos com leiaute no ACBr (CC-e, cancelamento, EPEC, multimodal, desacordo e o cancelamento dele, GTV, comprovante e insucesso de entrega e os cancelamentos deles). Com `cte`, os quadros do documento, do emitente e do tomador (57: `toma4` ou o `toma3`; 67: `toma`). Exportado por `acbrjs/cte` e `acbrjs/cteos`.
+- `src/servidor.ts`: `/cte/dacte` aceita `leiaute` no JSON ou na query; leiaute desconhecido volta 422.
+- Testes: `test/cte/dacteA5.test.ts` (6), `test/cte/pdfEvento.test.ts` (7) e 1 em `test/cte/servidor.test.ts`; o teste de recusa de `dacte.test.ts` trocou o A5 (agora aceito) por leiaute desconhecido e A5 do modelo 67.
+- Contagem: antes 419 (382 passam, 37 pulados); depois 433 (396 passam, 37 pulados, 0 falhas). `typecheck` e `build` limpos.
+- PDFs para aprovação em `saida/`: `dacte57-a5.pdf` (2 folhas), `dacte57-a5-aereo.pdf` (2), `dacte57-a5-docs.pdf` (7 NF-e, 3 folhas), `evento-cte-cce.pdf`, `evento-cte-cancelamento.pdf`, `evento-cte-epec.pdf`, `evento-cte-comprovante.pdf`, `evento-cteos-cancelamento.pdf` (1 folha cada). **Aprovação pendente.**
+
 ## Desvios
 
 | Ponto | Desvio | Parte |
@@ -206,8 +217,20 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | Recibo aéreo | A divisão tracejada sai depois do recibo aéreo; no ACBr ela fica presa ao recibo comum (oculto no aéreo) e sairia antes | 14 |
 | Substituto Simplificado (`tpCTe` 6) | Sem a banda do substituído, como o ACBr (que a liga só no `tpCTe` 2 e 3) | 14 |
 | Paginação do Simplificado | A da parte 13 (10 registros na 1ª página): 30 NF-e dão 2 páginas, 130 também. O plano dizia "30 NF-e dão 1 página", o que contradiz a mesma paginação | 14 |
+| Página do DACTE A5 | Com expedidor ou recebedor, a 1ª página não cabe: recibo + cabeçalho + dados + redespacho + nota fiscal + valores + observações somam 518 px, e o A5 tem ~499 px úteis. As bandas que não cabem passam para a página seguinte, com o cabeçalho; no Fortes do ACBr a 1ª página transbordaria do mesmo jeito. O `REF` dá 2 folhas | 15 |
+| Documentos por página no A5 | 3 registros (o plano); o `Linhas > 3` do `rlb_08_ItensAfterPrint` do ACBr dá 4 | 15 |
+| A5 do complementar e do substituto | Sem recibo, sem a banda da nota fiscal e sem o quadro de documentos (nem o cabeçalho dele); o ACBr imprime o cabeçalho dos documentos vazio | 15 |
+| Previsão de entrega no A5 | Lida de `Entrega/comData/dProg`, como o A4; o ACBr 4.00 imprime 30/12/1899 | 15 |
+| Tarja do A5 e do evento | Desenhada antes do texto, que fica legível por cima; no Fortes ela cobre o texto | 15 |
+| Logo no PDF de evento | Sem opção `logo`: o `.dfm` do evento do CT-e não tem imagem (o plano previa `logo`) | 15 |
+| Rodapé do PDF de evento | Só o sistema, sem a data e hora da impressão (como o DACTE e o evento da NF-e) | 15 |
+| Descrição do evento | `descEvento` do XML; o ACBr usa a própria tabela, com o mesmo texto | 15 |
+| Cancelamento do insucesso | Imprime o `nProtIE`; o ACBr imprime o `nProt` do CT-e com o rótulo "Protocolo do Evento de Cancelamento" | 15 |
+| Eventos sem leiaute | 110300 (vinculação), 211110 (crédito presumido) e outros lançam `ErroDFe('validacao')`; o ACBr imprime a página sem título | 15 |
 
 ## Pendências
+
+- Parte 15: os PDFs de `saida/` (A5 e eventos) esperam a aprovação do usuário no olho.
 
 - Parte 14: os PDFs de `saida/` esperam a aprovação do usuário no olho, inclusive a decisão sobre ferroviário, dutoviário e multimodal sem banda de modal. A parte 15 não começa antes.
 
