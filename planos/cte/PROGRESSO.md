@@ -217,7 +217,10 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | Recibo aéreo | A divisão tracejada sai depois do recibo aéreo; no ACBr ela fica presa ao recibo comum (oculto no aéreo) e sairia antes | 14 |
 | Substituto Simplificado (`tpCTe` 6) | Sem a banda do substituído, como o ACBr (que a liga só no `tpCTe` 2 e 3) | 14 |
 | Paginação do Simplificado | A da parte 13 (10 registros na 1ª página): 30 NF-e dão 2 páginas, 130 também. O plano dizia "30 NF-e dão 1 página", o que contradiz a mesma paginação | 14 |
-| Página do DACTE A5 | Com expedidor ou recebedor, a 1ª página não cabe: recibo + cabeçalho + dados + redespacho + nota fiscal + valores + observações somam 518 px, e o A5 tem ~499 px úteis. As bandas que não cabem passam para a página seguinte, com o cabeçalho; no Fortes do ACBr a 1ª página transbordaria do mesmo jeito. O `REF` dá 2 folhas | 15 |
+| Página do DACTE A5 | Com expedidor ou recebedor, a 1ª página não cabe: recibo + cabeçalho + dados + redespacho + nota fiscal + valores + observações somam 518 px, e o A5 tem ~499 px úteis. As bandas que não cabem passam para a página seguinte, com o cabeçalho. No ACBr, toda banda menos o cabeçalho e os itens tem `PrintIt := PageNumber = 1`: a que transborda some. O `REF` dá 2 folhas. A banda do sistema também pode cair na 2ª folha; no ACBr ela só sai na 1ª (`Sistema + ' - ' + Usuario`) | 15 |
+| Banda do rodoviário no A5 | O plano pedia a banda de 108 px; o ACBr desliga a `rlb_11_ModRodLot104` no `rlb_09_ObsBeforePrint` (só sai com lotação SIM, ausente no 4.00). Seguimos o ACBr: sem a banda | 15 |
+| Margem superior do A5 | 8 mm (`MARGEM_SUPERIOR` do A4); o A5 do ACBr usa 7 mm | 15 |
+| Cancelamento do desacordo (610111) | Imprime o `nProtEvPrestDes`; o ACBr imprime o `detEvento.nProt`, vazio nesse evento | 15 |
 | Documentos por página no A5 | 3 registros (o plano); o `Linhas > 3` do `rlb_08_ItensAfterPrint` do ACBr dá 4 | 15 |
 | A5 do complementar e do substituto | Sem recibo, sem a banda da nota fiscal e sem o quadro de documentos (nem o cabeçalho dele); o ACBr imprime o cabeçalho dos documentos vazio | 15 |
 | Previsão de entrega no A5 | Lida de `Entrega/comData/dProg`, como o A4; o ACBr 4.00 imprime 30/12/1899 | 15 |
