@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { AddressInfo } from 'node:net';
+import { servidor } from '../../src/servidor.ts';
+import { pfxDeTeste } from '../apoio.ts';
+import { restaurarSefaz, simularSefaz } from '../nfe/apoio.ts';
+import { REF } from './apoio.ts';
+
+async function iniciar(t: import('node:test').TestContext) {
+  await new Promise<void>((ok) => servidor.listen(0, ok));
+  t.after(() => { servidor.close(); restaurarSefaz(); });
+  const url = `http://localhost:${(servidor.address() as AddressInfo).port}`;
+  const certificado = pfxDeTeste('1234').toString('base64');
+  const post = async (rota: string, corpo: unknown) => {
+    const r = await fetch(url + rota, { method: 'POST', body: JSON.stringify(corpo) });
+    return { status: r.status, json: await r.json() };
+  };
+  return { post, certificado };
+}
+
+const chave = (modelo: string) => '31' + '2612' + '11222333000181' + modelo + '888' + '000000001' + '1' + '00000001' + '0';
+
+test('/mdfe/* usa a trava MDFE_PRODUCAO; as outras não a liberam', async (t) => {
+  const { post, certificado } = await iniciar(t);
+  const pedidos = simularSefaz('<x/>');
+  const corpo = { certificado, senha: '1234', chave: '123', tpAmb: '1' };
+  const bloqueada = await post('/mdfe/consultar', corpo);
+  assert.equal(bloqueada.status, 422);
+  assert.match(bloqueada.json.erro, /MDFE_PRODUCAO/);
+  process.env.CTE_PRODUCAO = '1';
+  process.env.CTEOS_PRODUCAO = '1';
+  t.after(() => { delete process.env.CTE_PRODUCAO; delete process.env.CTEOS_PRODUCAO; delete process.env.MDFE_PRODUCAO; });
+  assert.match((await post('/mdfe/consultar', corpo)).json.erro, /MDFE_PRODUCAO/);
+  process.env.MDFE_PRODUCAO = '1';
+  const liberada = await post('/mdfe/consultar', corpo);
+  assert.equal(liberada.status, 422);
+  assert.match(liberada.json.erro, /Chave inválida/);
+  assert.equal(pedidos.length, 0);
+});
+
+test('/mdfe/autorizar: vale o tpAmb do XML em mdfe', async (t) => {
+  const { post, certificado } = await iniciar(t);
+  const pedidos = simularSefaz('<x/>');
+  const r = await post('/mdfe/autorizar', { certificado, senha: '1234', tpAmb: '2', mdfe: REF.replace('<tpAmb>2</tpAmb>', '<tpAmb>1</tpAmb>') });
+  assert.equal(r.status, 422);
+  assert.match(r.json.erro, /MDFE_PRODUCAO/);
+  assert.equal(pedidos.length, 0);
+});
+
+test('/mdfe/consultar recusa chave de modelo 57', async (t) => {
+  const { post, certificado } = await iniciar(t);
+  const pedidos = simularSefaz('<x/>');
+  const r = await post('/mdfe/consultar', { certificado, senha: '1234', tpAmb: '2', chave: chave('57') });
+  assert.equal(r.status, 422);
+  assert.match(r.json.erro, /modelo 58/);
+  assert.equal(pedidos.length, 0);
+});
+
+test('/mdfe/status chega a MDFeStatusServico', async (t) => {
+  const { post, certificado } = await iniciar(t);
+  const pedidos = simularSefaz('<retConsStatServMDFe versao="3.00"><tpAmb>2</tpAmb><cStat>107</cStat><xMotivo>Servico em Operacao</xMotivo></retConsStatServMDFe>');
+  const r = await post('/mdfe/status', { certificado, senha: '1234', uf: 'MG', tpAmb: '2' });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.cStat, 107);
+  assert.match(pedidos[0]!.url, /MDFeStatusServico/);
+});
+
+test('a trava do /mdfe não é contornada por cte, mdfe ou tpAmb de outra rota', async (t) => {
+  const { post, certificado } = await iniciar(t);
+  const pedidos = simularSefaz('<x/>');
+  const prod = REF.replace('<tpAmb>2</tpAmb>', '<tpAmb>1</tpAmb>');
+  const base = { certificado, senha: '1234' };
+  const a = await post('/mdfe/autorizar', { ...base, cte: { ide: { tpAmb: '2' } }, mdfe: prod });
+  assert.equal(a.status, 422);
+  assert.match(a.json.erro, /MDFE_PRODUCAO/);
+  const b = await post('/mdfe/status', { ...base, uf: 'MG', tpAmb: '1', mdfe: REF });
+  assert.equal(b.status, 422);
+  assert.match(b.json.erro, /MDFE_PRODUCAO/);
+  const c = await post('/mdfe/autorizar', { ...base, tpAmb: '2' });
+  assert.equal(c.status, 422);
+  // Nas rotas do CT-e OS, um campo mdfe em tpAmb 2 não libera tpAmb 1.
+  const d = await post('/consultar', { ...base, chave: '123', tpAmb: '1', mdfe: REF });
+  assert.equal(d.status, 422);
+  assert.match(d.json.erro, /CTEOS_PRODUCAO/);
+  assert.equal(pedidos.length, 0);
+});

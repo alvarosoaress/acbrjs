@@ -46,9 +46,16 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 - `src/mdfe/modelModais.ts` (`Aereo`, `Aquav`, `Ferrov` reais), `src/mdfe/modais.ts` (`gerarAereo`, `gerarAquav`, `gerarFerrov` internos; `gerarInfModal(m, uf?)`), `src/mdfe/gerar.ts` (passa `ufDoCodigo(ide.cUF)`) e `src/mdfe/xsd.ts` (tabela dos 4 XSD de modal). Os gates de `infMDFeTransp` (só `ide.modal` 3) e `infEntregaParcial` (só modal 2, com `qtdTotal` ou `qtdParcial` diferente de 0) já estavam na parte 02 e passaram a ter teste.
 - Referências à mão: `test/mdfe/MDFe-aereo.xml`, `MDFe-aquav.xml`, `MDFe-ferrov.xml` (uma linha, cópia de `MDFe-referencia.xml` com `modal` e `infModal` trocados); `test/mdfe/gerarModais.test.ts` (16 testes), cada modal igual à referência e válido no XSD principal e no do modal.
 
+### Parte 05: autorizar, status, consulta e rotas (2026-12-18)
+
+- `src/mdfe/soap.ts` (`cabecalhoSoap(cUF, versao = '3.00')`), `qrcode.ts` (`chaveDoXML`, `urlQRCode`, `adicionarQRCode`; `sign` só com `tpEmis` 2), `status.ts`, `consultar.ts`, `avisos.ts` (`verificar`), `autorizar.ts` (`autorizar` síncrono, aceita XML assinado, `gerarAssinado`, `lerRetorno`). `index.ts` exporta tudo, com os tipos `ConfigEnvio`, `Autorizacao`, `Status` e `Consulta`.
+- `src/servidor.ts`: `rotasMDFe` (`/mdfe/status`, `/mdfe/autorizar`, `/mdfe/consultar`), `chave58`, trava `MDFE_PRODUCAO`; o `tpAmb` sai de `dados.cte ?? dados.mdfe`.
+- `test/mdfe/apoio.ts`: `cteDoEmitente` e `mdfeReal`. Testes: `autorizar.test.ts` (17, um real de status), `servidor.test.ts` (4); `entradas.test.ts` com a lista nova.
+- Status real em 2026-12-18: cStat 107 (Servico em Operacao), MG homologação, com o certificado do CT-e 57 pelas variáveis `MDFE_*`.
+
 ## Testes reais em homologação
 
-Nenhum ainda (a parte 05 faz o status real).
+Nenhum rodado ainda. Pronto: `node --env-file=.env --test --test-name-pattern="real: status" test/mdfe/autorizar.test.ts` (`MDFE_PFX`, `MDFE_PFX_SENHA`, opcional `MDFE_UF`).
 
 ## Desvios
 
@@ -73,6 +80,12 @@ Nenhum ainda (a parte 05 faz o status real).
 - **`tpNav` ausente não sai.** Sem atribuir, o ACBr parece emitir `<tpNav>0</tpNav>`: `TTipoNavegacao = (tnInterior, tnCabotagem, tnNenhum)` (`ACBrDFe.Conversao.pas:494`, strings `'0'`, `'1'`, `''`) e `tnInterior` é o valor zero do campo. Aqui `tpNav` é opcional e ausente omite a tag.
 - **`xPref` de 14 caracteres:** o ACBr alerta (`:1480`, 14 a 14); o XSD aceita de 1 a 10 e é ele quem reprova (`validarXSD`). Não limitamos no gerador.
 - **`dhTrem` sem a UF lança `ErroDFe`** (`gerarInfModal` direto, sem `uf`); `gerarMDFe` sempre passa a UF de `ide.cUF`.
+- **Só o cStat 100 autoriza.** O ACBr aceita também 110, 150, 301 e 302 no protocolo (`CstatProcessado`, herança do CT-e); aqui o MDF-e não tem denegação nem autorização fora de prazo, e esses viram `autorizado: false`. O lote (`retMDFe/cStat`) também tem de ser 100, como no ACBr.
+- **tpAmb da trava nas rotas.** O plano mandava `dados.cte ?? dados.mdfe`; isso deixava um campo `cte` ou `mdfe` de outra família decidir a trava (e ir à produção). Agora só a rota `/autorizar` olha o documento, e o da própria família (`mdfe` em `/mdfe/*`, `cte` nas outras); as demais rotas usam `dados.tpAmb`. `/mdfe/autorizar` sem `mdfe` volta 422.
+- Limite de 2048 KB no base64: igual ao ACBr (`:860-862`, vale também na síncrona e lança antes do envio); o CT-e usa 500 KB. Não é desvio.
+- **Regras de negócio viram avisos.** O `Enviar` do ACBr não chama `ValidarRegrasdeNegocios`: 226, 247, 458, 540, 541, 638, 639, 666 e 897 saem em `avisos`, sem bloquear. A 227 (comentada no ACBr) e a 252 (compara com a configuração do componente; o ambiente aqui vem do documento) não foram portadas. A 666 usa o ano de `dhEmi`, a 897 só confere `cMDF` quando informado (o ACBr confere sempre).
+- **`autorizar(string)` recusa antes de enviar** o que não começa por `<MDFe ` ou cuja chave não é de modelo 58, e corta a declaração XML; o ACBr não confere o modelo.
+- **`statusServico` não aceita `autorizador`**: o MDF-e não tem SVC.
 - Não são desvios: distribuição no SVRS (o `DefinirURL` para o `AN` está comentado no ACBr) e `cUF` no header de todo serviço.
 
 ## Pendências

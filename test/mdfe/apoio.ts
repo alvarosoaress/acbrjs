@@ -1,7 +1,11 @@
 // Dados do MDF-e compartilhados pelos testes de test/mdfe/.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 export { validar } from '../apoio.ts';
+import { ErroDFe } from '../../src/comum/erros.ts';
+import { codigoDaUF, type UF } from '../../src/comum/util.ts';
+import { lerTag } from '../../src/comum/xml.ts';
 import type { MDFe } from '../../src/mdfe/model.ts';
+import { titular } from '../apoio.ts';
 
 const dir = new URL('./', import.meta.url);
 
@@ -113,3 +117,74 @@ export const referencia = (): MDFe => ({
   infAdic: { infAdFisco: 'Informacao de interesse do fisco.', infCpl: 'Empresa optante pelo Simples Nacional.; Caminhao VW.' },
   infRespTec: { CNPJ: '11222333000181', xContato: 'Responsavel Tecnico', email: 'resp@exemplo.com', fone: '1133334444' },
 });
+
+export interface CTeDoEmitente {
+  chave: string;
+  cMunIni: string; xMunIni: string; UFIni: UF;
+  cMunFim: string; xMunFim: string; UFFim: UF;
+}
+
+/**
+ * Um `cteProc` de homologação do emitente (`<chave>-procCTe.xml` em `saida/`, modelo 57, tpAmb 2), para o MDF-e de
+ * transportadora citar. Ordena por nome e devolve `lista[indice % lista.length]`; `undefined` sem nenhum.
+ */
+export function cteDoEmitente(cnpj: string, indice = 0, pasta = new URL('../../saida/', import.meta.url)): CTeDoEmitente | undefined {
+  let nomes: string[];
+  try { nomes = readdirSync(pasta); } catch { return undefined; }
+  const lista = nomes
+    .filter((n) => /^\d{44}-procCTe\.xml$/.test(n) && n.slice(20, 22) === '57' && n.slice(6, 20) === cnpj)
+    .sort()
+    .map((n) => ({ chave: n.slice(0, 44), xml: readFileSync(new URL(n, pasta), 'utf8') }))
+    .filter((c) => lerTag(c.xml, 'tpAmb') === '2');
+  const c = lista[indice % lista.length];
+  if (!c) return undefined;
+  const t = (nome: string) => lerTag(c.xml, nome)!;
+  return {
+    chave: c.chave,
+    cMunIni: t('cMunIni'), xMunIni: t('xMunIni'), UFIni: t('UFIni') as UF,
+    cMunFim: t('cMunFim'), xMunFim: t('xMunFim'), UFFim: t('UFFim') as UF,
+  };
+}
+
+/**
+ * MDF-e rodoviário real de homologação, série 888, `nMDF` do relógio (+ `deslocamento`). Emitente: o titular do certificado.
+ * Cadastro: MDFE_UF (padrão MG), MDFE_IE, MDFE_CMUN, MDFE_XMUN, MDFE_RNTRC, MDFE_PLACA, sem recuo para as variáveis de outro documento.
+ * Cita um `cteProc` do emitente em `saida/` (`pasta`); sem nenhum, lança `ErroDFe`.
+ */
+export function mdfeReal(cert: { certPEM: string }, deslocamento = 0, pasta?: URL): MDFe {
+  const e = process.env;
+  const uf = (e.MDFE_UF ?? 'MG') as UF;
+  const { cnpj } = titular(cert);
+  const cte = cteDoEmitente(cnpj, deslocamento > 0 ? 1 : 0, pasta);
+  if (!cte) throw new ErroDFe('validacao', 'Nenhum cteProc do emitente em saida/; emita um CT-e 57 (CTE_EMITIR=1)');
+  const m = referencia();
+  const nome = 'MDFE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL';
+  m.ide = {
+    ...m.ide, cUF: codigoDaUF(uf), tpAmb: '2', serie: 888, tpEmit: '1', tpEmis: '1', modal: '1', cMDF: undefined,
+    nMDF: ((Math.floor(Date.now() / 1000) + deslocamento) % 999_999_999) + 1, dhEmi: new Date(), dhIniViagem: undefined,
+    UFIni: cte.UFIni, UFFim: cte.UFFim, indCanalVerde: undefined, infPercurso: undefined,
+    infMunCarrega: [{ cMunCarrega: cte.cMunIni, xMunCarrega: cte.xMunIni }],
+  };
+  m.emit = {
+    CNPJ: cnpj, IE: e.MDFE_IE!, xNome: nome,
+    enderEmit: { xLgr: 'RUA TESTE', nro: '1', xBairro: 'CENTRO', cMun: e.MDFE_CMUN!, xMun: e.MDFE_XMUN!, UF: uf },
+  };
+  m.infModal = {
+    rodo: {
+      infANTT: { RNTRC: e.MDFE_RNTRC! },
+      veicTracao: {
+        placa: e.MDFE_PLACA!, tara: 5000, capKG: 4500, tpRod: '01', tpCar: '02', UF: uf,
+        condutor: [{ xNome: 'JOAO', CPF: '11144477735' }],
+      },
+    },
+  };
+  m.infDoc = { infMunDescarga: [{ cMunDescarga: cte.cMunFim, xMunDescarga: cte.xMunFim, infCTe: [{ chCTe: cte.chave }] }] };
+  m.seg = undefined;
+  m.prodPred = undefined;
+  m.tot = { qCTe: 1, vCarga: 100, cUnid: '01', qCarga: 10 };
+  m.lacres = undefined;
+  m.autXML = undefined;
+  m.infAdic = undefined;
+  m.infRespTec = { CNPJ: cnpj, xContato: 'Responsavel Tecnico', email: 'resp@exemplo.com', fone: '1133334444' };
+  return m;
+}

@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import { autorizar, cancelar, consultar, gerarDACTE, statusServico, type PedidoCancelamento } from './cte/os/index.ts';
 import * as cte57 from './cte/index.ts';
+import * as mdfe from './mdfe/index.ts';
 import { ErroDFe, lerCertificado, lerTag, type Certificado, type TipoErro } from './index.ts';
 
 const LIMITE_BYTES = 1024 * 1024;
@@ -30,6 +31,22 @@ const rotas57: Record<string, (d: Dados, cert: Certificado) => Promise<unknown>>
   '/cte/autorizar': (d, cert) => cte57.autorizar(d.cte, { cert, validarXSD: d.validarXSD, timeoutMs: d.timeoutMs }),
   '/cte/consultar': (d, cert) => cte57.consultar(chave57(d.chave), d.tpAmb, cert),
   '/cte/cancelar': (d, cert) => cte57.cancelar({ ...d, chave: chave57(d.chave) } as cte57.PedidoCancelamento, cert, d.timeoutMs),
+};
+
+/** As rotas `/mdfe/…` recusam chave de outro modelo (posições 21-22), antes de falar com a SEFAZ. */
+function chave58(chave: unknown): string {
+  if (typeof chave === 'string' && /^\d{44}$/.test(chave) && chave.slice(20, 22) !== '58') {
+    throw new ErroDFe('validacao', `A rota /mdfe/… só aceita chave de modelo 58; esta é de modelo ${chave.slice(20, 22)}`);
+  }
+  return chave as string;
+}
+
+const falta = (campo: string): never => { throw new ErroDFe('validacao', `Informe ${campo}`); };
+
+const rotasMDFe: Record<string, (d: Dados, cert: Certificado) => Promise<unknown>> = {
+  '/mdfe/status': (d, cert) => mdfe.statusServico(d.uf, d.tpAmb, cert),
+  '/mdfe/autorizar': (d, cert) => mdfe.autorizar(d.mdfe ?? falta('mdfe'), { cert, validarXSD: d.validarXSD, timeoutMs: d.timeoutMs }),
+  '/mdfe/consultar': (d, cert) => mdfe.consultar(chave58(d.chave), d.tpAmb, cert),
 };
 
 const rotas: Record<string, (d: Dados, cert: Certificado) => Promise<unknown>> = {
@@ -65,7 +82,8 @@ export const servidor = createServer(async (req, res) => {
 
   const url = new URL(req.url ?? '/', 'http://local');
   const dacte = req.method === 'POST' && (url.pathname === '/dacte' || url.pathname === '/cte/dacte');
-  const rota = req.method === 'POST' ? rotas[url.pathname] ?? rotas57[url.pathname] : undefined;
+  const rota = req.method === 'POST' ? rotas[url.pathname] ?? rotas57[url.pathname] ?? rotasMDFe[url.pathname] : undefined;
+  const modeloMDFe = url.pathname in rotasMDFe;
   const modelo57 = url.pathname in rotas57 || url.pathname === '/cte/dacte';
   if (!rota && !dacte) return responder(404, { erro: `Rota não encontrada: ${req.method} ${req.url}` });
   try {
@@ -90,10 +108,11 @@ export const servidor = createServer(async (req, res) => {
       throw new ErroDFe('validacao', 'Informe certificado (PFX em base64) e senha');
     }
     // Qualquer tpAmb diferente de '2' é tratado como produção, inclusive ausente ou número.
-    // Com `cte` (XML ou objeto), vale só o tpAmb que `autorizar` vai enviar, seja qual for o `tpAmb` do corpo.
-    const cte = dados.cte;
-    const tpAmb = String(cte === undefined ? dados.tpAmb : typeof cte === 'string' ? lerTag(cte, 'tpAmb') : cte?.ide?.tpAmb);
-    const trava = modelo57 ? 'CTE_PRODUCAO' : 'CTEOS_PRODUCAO';
+    // Na autorização, vale só o tpAmb do documento da própria família (`mdfe` nas /mdfe/*, `cte` nas outras), que `autorizar` vai enviar,
+    // seja qual for o `tpAmb` do corpo. As demais rotas usam `dados.tpAmb`; nenhum campo de outra família muda a trava.
+    const doc = url.pathname.endsWith('/autorizar') ? (modeloMDFe ? dados.mdfe : dados.cte) : undefined;
+    const tpAmb = String(doc === undefined ? dados.tpAmb : typeof doc === 'string' ? lerTag(doc, 'tpAmb') : doc?.ide?.tpAmb);
+    const trava = modeloMDFe ? 'MDFE_PRODUCAO' : modelo57 ? 'CTE_PRODUCAO' : 'CTEOS_PRODUCAO';
     if (tpAmb !== '2' && process.env[trava] !== '1') {
       throw new ErroDFe('validacao', `Produção bloqueada (tpAmb ${tpAmb}): defina ${trava}=1 no servidor`);
     }
