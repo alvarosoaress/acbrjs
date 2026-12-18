@@ -1,3 +1,4 @@
+import { ErroDFe } from '../comum/erros.ts';
 import { gerarChave, gerarCodigo } from '../comum/util.ts';
 import { grupo } from '../comum/xml.ts';
 import { gerarCabecalho } from './cabecalho.ts';
@@ -20,12 +21,14 @@ export const gerarChaveMDFe = (m: MDFe, cMDF: number): string => gerarChave({
 
 /** XML sem assinatura. Chave, `Id` e `cDV` são sempre recalculados; sem `cMDF`, o código é sorteado. */
 export function gerarMDFe(m: MDFe): string {
+  const modal = { rodo: '1', aereo: '2', aquav: '3', ferrov: '4' }[Object.keys(m.infModal)[0] as string];
+  if (modal !== m.ide.modal) throw new ErroDFe('validacao', `ide.modal ${m.ide.modal} não bate com o infModal informado`);
   const cMDF = m.ide.cMDF || gerarCodigo(m.ide.nMDF);
   const chave = gerarChaveMDFe(m, cMDF);
   return grupo('MDFe', [
     grupo('infMDFe', [
       gerarCabecalho(m, cMDF, chave.slice(-1)),
-      grupo('infModal', [gerarInfModal(m.infModal)], { versaoModal: '3.00' }),
+      gerarInfModal(m.infModal),
       gerarCorpo(m),
     ], { Id: `MDFe${chave}`, versao: '3.00' }),
   ], { xmlns: 'http://www.portalfiscal.inf.br/mdfe' });

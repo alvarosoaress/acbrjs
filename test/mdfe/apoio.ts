@@ -26,9 +26,9 @@ export const comAssinatura = (xml: string) => xml.replace(/<\/MDFe>$/, (fim) =>
   '<SignatureValue/><KeyInfo><X509Data><X509Certificate/></X509Data></KeyInfo></Signature>' + fim);
 
 /** O trecho `<infModal …>…</infModal>` do XML. */
-export const infModalDe = (xml: string): string => xml.match(/<infModal[^>]*>.*<\/infModal>/)![0];
+export const infModalDe = (xml: string): string => xml.match(/<infModal[^>]*>[\s\S]*<\/infModal>/)![0];
 
-/** Objeto que gera `REF` (fora o modal, que a parte 03 completa): a cada chamada, um novo. */
+/** Objeto que gera `REF`: a cada chamada, um novo. */
 export const referencia = (): MDFe => ({
   ide: {
     cUF: 35, tpAmb: '2', tpEmit: '1', tpTransp: '1', serie: 1, nMDF: 1, cMDF: 12345678, modal: '1',
@@ -43,7 +43,31 @@ export const referencia = (): MDFe => ({
       CEP: '01001000', UF: 'SP', fone: '1133334444', email: 'endereco@provedor.com.br',
     },
   },
-  infModal: { rodo: {} },
+  infModal: {
+    rodo: {
+      infANTT: {
+        RNTRC: '12345678',
+        infCIOT: [{ CIOT: '123456789012', CNPJ: '11222333000181' }],
+        valePed: { disp: [{ CNPJForn: '11222333000181', CNPJPg: '11222333000181', nCompra: '789', vValePed: 100 }] },
+        infContratante: [{ xNome: 'Nome do Contratante', CNPJ: '11222333000181', infContrato: { NroContrato: '1234', vContratoGlobal: 5000 } }],
+        infPag: [{
+          xNome: 'Nome do Responsavel pelo Pagamento', CNPJ: '11222333000181',
+          Comp: [
+            { tpComp: '01', vComp: 250 }, { tpComp: '02', vComp: 250 }, { tpComp: '03', vComp: 250 },
+            { tpComp: '99', vComp: 250, xComp: 'Outros custos do Frete' },
+          ],
+          vContrato: 1000, indPag: '1',
+          infPrazo: [{ nParcela: 1, dVenc: '2027-01-10', vParcela: 500 }, { nParcela: 2, dVenc: '2027-02-10', vParcela: 500 }],
+          infBanc: { CNPJIPEF: '11444777000161' },
+        }],
+      },
+      veicTracao: {
+        cInt: '001', placa: 'ABC1234', RENAVAM: '123456789', tara: 5000, capKG: 4500, capM3: 400,
+        condutor: [{ xNome: 'JOAO', CPF: '11144477735' }], tpRod: '01', tpCar: '02', UF: 'SP',
+      },
+      veicReboque: [{ cInt: '002', placa: 'XYZ4567', RENAVAM: '123456789', tara: 4000, capKG: 3000, capM3: 300, tpCar: '02', UF: 'SP' }],
+    },
+  },
   infDoc: {
     infMunDescarga: [
       {

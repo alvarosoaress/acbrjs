@@ -8,7 +8,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 |---|---|---|---|
 | 01 | Base | pronta | 2026-12-18 |
 | 02 | Modelo e cabeçalho | pronta | 2026-12-18 |
-| 03 | Rodoviário | pendente | |
+| 03 | Rodoviário | pronta | 2026-12-18 |
 | 04 | Outros modais | pendente | |
 | 05 | Autorizar | pendente | |
 | 06 | Cancelar e encerrar | pendente | |
@@ -35,6 +35,12 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 - `src/mdfe/index.ts` exporta os tipos e `gerarMDFe`; `entradas.test.ts` atualizado.
 - `test/mdfe/apoio.ts`: `referencia()`. `test/mdfe/gerarCabecalho.test.ts`: 14 testes; cabeçalho e corpo gerados iguais aos trechos de `MDFe-referencia.xml`, válidos no XSD.
 
+### Parte 03: modal rodoviário (2026-12-18)
+
+- `src/mdfe/modelModais.ts` (tipos do `rodo`; `Aereo`, `Aquav` e `Ferrov` vazios até a 04) e `src/mdfe/modais.ts` (`gerarInfModal`, `gerarInfPag`). `gerarMDFe` chama `gerarInfModal` e confere a chave do modal com `ide.modal`; `gerarInfModal` devolve já o `<infModal versaoModal="3.00">`. `index.ts` exporta os tipos do rodo e `gerarInfPag`.
+- `test/mdfe/apoio.ts`: `referencia()` com o modal rodoviário (o `REF` já tinha `vValePed`); `infModalDe` aceita XML com quebra de linha.
+- `test/mdfe/gerarRodo.test.ts`: 15 testes; `gerarMDFe(referencia())` igual a `REF`, e válido no XSD principal e no do rodoviário.
+
 ## Testes reais em homologação
 
 Nenhum ainda (a parte 05 faz o status real).
@@ -49,6 +55,13 @@ Nenhum ainda (a parte 05 faz o status real).
 - **`qtdRat` de `infUnidCarga` opcional** (writer 1819; XSD 2201).
 - **`doc` não completa CNPJ/CPF com zeros** (`ACBrXmlWriter.pas:155`).
 - **`procEmi` só `'0'`** (PAA fora do escopo).
+- **`valePed` só com `categCombVeic` some junto com o `infANTT`** (mantido do ACBr: só `RNTRC`, `infCIOT`, `valePed/disp`, `infContratante` e `infPag` disparam o grupo). Com o `infANTT` já existente por outro motivo, `valePed` com `categCombVeic` e sem `disp` lança `ErroDFe` (o ACBr emite e o XSD recusa).
+- **`tpValePed` só `01` e `04`** (o XSD); o ACBr aceita também `02` e `03`.
+- **`infModal` x `ide.modal` é conferido** (o ACBr só olha o `ide.modal`); mais de um modal no objeto lança.
+- **`prop` do veículo exige CNPJ ou CPF** quando sai (por `xNome` ou `RNTRC`): o XSD o pede; o ACBr o omitiria e o XSD recusaria.
+- **Mais de 3 `veicReboque` ou mais de 10 `condutor` lançam `ErroDFe`**, porque é o `maxOccurs` do XSD; o ACBr só alerta (`:1184`, `:1133`). Sem `condutor` e com `Comp` vazio também lançam (`minOccurs` 1 do XSD).
+- **`infCIOT` sem CNPJ nem CPF lança** (`CIOT` é opcional; o documento é choice obrigatório no XSD).
+- **`infContratante`/`infPag` sem documento nem `idEstrangeiro` lançam** (choice obrigatório no XSD; o ACBr geraria sem ele).
 - Não são desvios: distribuição no SVRS (o `DefinirURL` para o `AN` está comentado no ACBr) e `cUF` no header de todo serviço.
 
 ## Pendências
