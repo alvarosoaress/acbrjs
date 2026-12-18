@@ -74,11 +74,15 @@ export const servidor = createServer(async (req, res) => {
     if (dacte) {
       if (typeof dados.xml !== 'string') throw new ErroDFe('validacao', `Informe xml (o ${modelo57 ? 'cteProc ou cteSimpProc' : 'cteOSProc'})`);
       // Com XML puro no corpo, as opções vêm na query (?cancelado=1&sistema=...). XML de outro modelo volta 422.
-      const pdf = await (modelo57 ? cte57.gerarDACTE : gerarDACTE)(dados.xml, {
+      const opcoes = {
         logo: dados.logo,
         cancelado: Boolean(dados.cancelado) || url.searchParams.get('cancelado') === '1',
         sistema: dados.sistema ?? url.searchParams.get('sistema') ?? undefined,
-      });
+      };
+      // Só o 57 tem A5; leiaute desconhecido volta 422 (ErroDFe de validação).
+      const pdf = modelo57
+        ? await cte57.gerarDACTE(dados.xml, { ...opcoes, leiaute: dados.leiaute ?? url.searchParams.get('leiaute') ?? undefined })
+        : await gerarDACTE(dados.xml, opcoes);
       return res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="dacte.pdf"' }).end(pdf);
     }
     if (typeof certificado !== 'string' || typeof senha !== 'string') {

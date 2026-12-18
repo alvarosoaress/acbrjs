@@ -5,6 +5,7 @@
  * dacteLayout.ts e as bandas comuns com o OS em dacteBase.ts.
  */
 import { documentoDACTE } from './dacteLayout.ts';
+import { documentoDACTEA5 } from './dacteA5.ts';
 import { chaveContingenciaCTe } from './contingencia.ts';
 import {
   AUTORIZADO, DECLARACAO_RECIBO, MODAIS, TIPOS_CTE, icms, linhasEmitente, observacao, protocolo, usoExclusivo,
@@ -12,9 +13,10 @@ import {
 import { ErroDFe } from '../comum/erros.ts';
 import { gerarPdf } from '../comum/pdf.ts';
 import { naThread } from '../comum/threads.ts';
+import { lerTag } from '../comum/xml.ts';
 import {
   cep, cnpjCpf, comoArray, dataHora, formatarChave, formatarFone, formatarNumero, inteiro, lerRaiz, normalizarLogo,
-  numero, soNumeros, texto, valor, type No,
+  numero, quebraLinhas, soNumeros, texto, valor, type No,
 } from '../comum/pdfDados.ts';
 
 export interface OpcoesDACTE {
@@ -24,7 +26,7 @@ export interface OpcoesDACTE {
   cancelado?: boolean;
   /** Texto do rodapé, à direita (a ACBr imprime o nome do sistema). */
   sistema?: string;
-  /** `'a5'` entra na parte 15 do plano; por ora só `'retrato'` (A4). */
+  /** `'retrato'` (A4, padrão) ou `'a5'` (A5 em paisagem, só o CT-e 57 normal, complementar e substituto). */
   leiaute?: 'retrato' | 'a5';
   /** EPEC (`tpEmis` 4) já aceita: as observações dizem "EPEC regularmente recebida…" (`EPECEnviado` do ACBr). */
   epecEnviado?: boolean;
@@ -275,11 +277,81 @@ function chaveDeContingencia(xml: string, tpEmis: string, prot: No): string | nu
   return chaveContingenciaCTe(tpEmis === '5' ? xml.replace('<tpEmis>5</tpEmis>', '<tpEmis>2</tpEmis>') : xml);
 }
 
+/* --------------------------- A5 (TfrmDACTeRLRetratoA5) --------------------------- */
+
+const TOMADORES = ['REMETENTE', 'EXPEDIDOR', 'RECEBEDOR', 'DESTINATARIO'];
+const A5_57 = 'A5 só existe para o CT-e 57';
+
+/** Uma coluna do registro de documentos do A5: tipo, CNPJ/CPF ou chave, série e número. */
+export interface DocumentoA5 { tipo: string; cnpj: string; documento: string }
+
+// Itens do A5: NF, NF-e, outros e documentos anteriores, nesta ordem (sem DC-e, NFC-e, CF-e SAT nem multimodal, como o ACBr).
+function documentosA5(inf: No): (DocumentoA5 | null)[][] {
+  const norm = inf.infCTeNorm ?? {};
+  const infDoc = norm.infDoc ?? {};
+  const remetente = cnpjCpf(inf.rem?.CNPJ ?? inf.rem?.CPF);
+  const lista: DocumentoA5[] = [];
+  for (const nf of comoArray(infDoc.infNF)) lista.push({ tipo: 'NF', cnpj: remetente, documento: `${texto(nf.serie)}-${texto(nf.nDoc)}` });
+  for (const d of comoArray(infDoc.infNFe)) lista.push({ tipo: `NF-E ${texto(d.chave).slice(25, 34)}`, cnpj: formatarChave(d.chave), documento: '' });
+  for (const o of comoArray(infDoc.infOutros)) {
+    const nDoc = texto(o.nDoc);
+    const tp = texto(o.tpDoc);
+    // tpDoc 59 e 65 não têm caso no A5: o registro sai em branco.
+    if (tp === '00') lista.push({ tipo: 'DECLAR', cnpj: remetente, documento: `Declaração Doc.: ${nDoc}` });
+    else if (tp === '10') lista.push({ tipo: 'DUTO', cnpj: remetente, documento: `Dutoviário Doc.: ${nDoc}` });
+    else if (tp === '99') lista.push({ tipo: 'Outros', cnpj: remetente, documento: `${texto(o.descOutros).trim().slice(0, 20)} Doc.: ${nDoc}` });
+    else lista.push({ tipo: '', cnpj: '', documento: '' });
+  }
+  for (const emi of comoArray(norm.docAnt?.emiDocAnt)) {
+    const emitente = cnpjCpf(emi.CNPJ ?? emi.CPF);
+    const ids = comoArray(emi.idDocAnt);
+    for (const id of ids) {
+      for (const pap of comoArray(id.idDocAntPap)) {
+        lista.push({ tipo: DOC_ANTERIOR[texto(pap.tpDoc)] ?? '', cnpj: emitente, documento: `${texto(pap.serie)}-${texto(pap.nDoc)}` });
+      }
+    }
+    for (const id of ids) for (const ele of comoArray(id.idDocAntEle)) lista.push({ tipo: 'CT-E', cnpj: formatarChave(ele.chCTe), documento: '' });
+  }
+  const registros: (DocumentoA5 | null)[][] = [];
+  for (let i = 0; i < lista.length; i += 2) registros.push([lista[i]!, lista[i + 1] ?? null]);
+  return registros;
+}
+
+/** O que o A5 lê do XML e o A4 não: série com 3 dígitos, tomador no cabeçalho, documentos, observações e tarja. */
+function dadosA5(inf: No, prot: No) {
+  const ide = inf.ide ?? {};
+  const tpEmis = texto(ide.tpEmis);
+  const cStat = inteiro(prot.cStat);
+  const campo = (o: No) => `${quebraLinhas(o?.$?.xCampo)}: ${quebraLinhas(o?.xTexto)}`;
+  const observacao = [...quebraLinhas(inf.compl?.xObs).split('\n'), ...comoArray(inf.compl?.ObsCont).map(campo)];
+  if (['2', '5'].includes(tpEmis) && !AUTORIZADO.includes(cStat)) observacao.push(CONTINGENCIA);
+  if (tpEmis === '4') observacao.push('DACTE em Contingência - DPEC regularmente recebida pela Receita Federal do Brasil');
+  // A tarja: homologação; senão cancelado, denegado ou não enviado.
+  const mensagem = texto(ide.tpAmb) === '2'
+    ? 'AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL'
+    : cStat === 101 ? 'CT-e CANCELADO' : cStat === 110 ? 'CT-e DENEGADO' : cStat === 0 ? 'CT-E NÃO ENVIADO PARA SEFAZ' : null;
+  // Volumes: o memo tem uma linha só; a primeira é o tpMed do primeiro volume.
+  const volume = comoArray(inf.infCTeNorm?.infCarga?.infQ).find((i) => ['03', '04', '05'].includes(texto(i.cUnid)));
+  return {
+    serie: String(inteiro(ide.serie)).padStart(3, '0'),
+    tomadorServico: texto(ide.toma4?.xNome) ? 'OUTROS' : TOMADORES[inteiro(ide.toma3?.toma)] ?? '',
+    documentos: documentosA5(inf),
+    volume: volume ? texto(volume.tpMed) : '',
+    observacao,
+    obsFisco: comoArray(inf.compl?.ObsFisco).map(campo),
+    mensagem,
+  };
+}
+
 export type DadosDACTE57 = ReturnType<typeof montarDados>;
 
 /** Modelo já formatado que o layout desenha. Exportado para teste. */
 export function montarDados(xml: string, opcoes: OpcoesDACTE = {}) {
-  if (opcoes.leiaute === 'a5') throw new ErroDFe('validacao', 'O DACTE A5 entra na parte 15 do plano');
+  if (opcoes.leiaute !== undefined && opcoes.leiaute !== 'retrato' && opcoes.leiaute !== 'a5') {
+    throw new ErroDFe('validacao', `leiaute desconhecido: ${opcoes.leiaute} (use 'retrato' ou 'a5')`);
+  }
+  const a5 = opcoes.leiaute === 'a5';
+  if (a5 && lerTag(xml, 'mod') !== '57') throw new ErroDFe('validacao', A5_57);
   const { inf, supl, prot } = lerXml(xml);
   const ide = inf.ide ?? {};
   const emit = inf.emit ?? {};
@@ -294,6 +366,7 @@ export function montarDados(xml: string, opcoes: OpcoesDACTE = {}) {
   const globalizado = texto(ide.indGlobalizado) === '1';
   const modal = texto(ide.modal);
   const simplificado = tpCTe === 5 || tpCTe === 6;
+  if (a5 && simplificado) throw new ErroDFe('validacao', A5_57);
   const comCarga = [0, 3, 5, 6].includes(tpCTe);
   const componentes = simplificado ? comoArray(inf.det).flatMap((d) => comoArray(d.Comp)).slice(0, 12) : comoArray(vPrest.Comp);
   const total = simplificado ? { vTPrest: inf.total?.vTPrest, vRec: inf.total?.vTRec } : vPrest;
@@ -373,15 +446,17 @@ export function montarDados(xml: string, opcoes: OpcoesDACTE = {}) {
       : null,
     usoExclusivo: usoExclusivo(inf),
     sistema: opcoes.sistema ?? '',
+    a5: dadosA5(inf, prot),
   };
 }
 
-/** PDF do DACTE do CT-e modelo 57 (A4 retrato) a partir do `cteProc`/`cteSimpProc` ou do `CTe`/`CTeSimp` assinado. Roda numa worker thread. */
+/** PDF do DACTE do CT-e modelo 57 (A4 retrato ou, com `leiaute: 'a5'`, A5 em paisagem) a partir do `cteProc`/`cteSimpProc` ou do `CTe`/`CTeSimp` assinado. Roda numa worker thread. */
 export function gerarDACTE(xml: string, opcoes: OpcoesDACTE = {}): Promise<Buffer> {
   return naThread(import.meta.url, 'desenharDACTE', [xml, opcoes]);
 }
 
 /** O mesmo que `gerarDACTE`, na thread atual. É o que a worker thread roda. */
 export async function desenharDACTE(xml: string, opcoes: OpcoesDACTE = {}): Promise<Buffer> {
-  return gerarPdf(documentoDACTE(montarDados(xml, opcoes)));
+  const dados = montarDados(xml, opcoes);
+  return gerarPdf(opcoes.leiaute === 'a5' ? documentoDACTEA5(dados) : documentoDACTE(dados));
 }

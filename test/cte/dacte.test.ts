@@ -79,9 +79,8 @@ test('DACTE 57: recusa o que não é CT-e normal, complementar ou substituto do 
   recusa(REF.replace('<mod>57</mod>', '<mod>67</mod>'));
   recusa(REF.replace('<tpCTe>0</tpCTe>', '<tpCTe>2</tpCTe>'));
   recusa('<CTe');
-  recusa(REF, { leiaute: 'a5' });
-  await assert.rejects(() => desenharDACTE(REF, { leiaute: 'a5' }), ErroDFe);
-
+  recusa(REF, { leiaute: 'paisagem' });
+  await assert.rejects(() => desenharDACTE(REF.replace('<mod>57</mod>', '<mod>67</mod>'), { leiaute: 'a5' }), ErroDFe);
 });
 
 test('DACTE 57: complementar tem recibo e cabeçalho, sem carga, documentos nem modal', () => {

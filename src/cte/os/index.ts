@@ -16,3 +16,4 @@ export {
   type PedidoDistribuicaoCTe, type DistribuicaoCTe, type DocumentoCTe, type ResumoCTe, type ResumoEventoCTe,
 } from '../distribuicao.ts';
 export { consultarCadastro, gerarConsCad, lerCadastro, type PedidoCadastro, type Cadastro, type InfCad } from '../cadastro.ts';
+export { gerarPDFEvento, type OpcoesPDFEvento } from '../pdfEvento.ts';

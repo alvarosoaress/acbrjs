@@ -109,3 +109,19 @@ test('/cte/dacte devolve o PDF do 57 sem certificado e recusa o XML do OS com 42
   assert.equal((await os.json()).tipo, 'validacao');
   assert.equal((await fetch(url, { method: 'POST', body: '{}' })).status, 422);
 });
+
+test('/cte/dacte com leiaute=a5 (JSON ou query) devolve o A5; leiaute desconhecido volta 422', async (t) => {
+  await new Promise<void>((ok) => servidor.listen(0, ok));
+  t.after(() => servidor.close());
+  const url = `http://localhost:${(servidor.address() as AddressInfo).port}/cte/dacte`;
+  const largura = async (r: Response) => {
+    assert.equal(r.status, 200);
+    const pdf = Buffer.from(await r.arrayBuffer()).toString('latin1');
+    return Math.round(Number(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(pdf)![2]));
+  };
+  assert.equal(await largura(await fetch(url, { method: 'POST', body: JSON.stringify({ xml: REF, leiaute: 'a5' }) })), 420);
+  assert.equal(await largura(await fetch(`${url}?leiaute=a5`, { method: 'POST', body: REF })), 420);
+  assert.equal(await largura(await fetch(url, { method: 'POST', body: REF })), 842);
+  const ruim = await fetch(`${url}?leiaute=paisagem`, { method: 'POST', body: REF });
+  assert.equal(ruim.status, 422);
+});

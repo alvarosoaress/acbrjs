@@ -128,7 +128,7 @@ function bandaModal(modal: NonNullable<DadosDACTE57['modal']>): No {
 }
 
 const ALTURA_RECIBO_AEREO = 116;
-const TEXTO_RECIBO_AEREO = 'O Transporte coberto por este conhecimento se rege pelo código Brasileiro de Aeronáutica (Lei 7.565 de ' +
+export const TEXTO_RECIBO_AEREO = 'O Transporte coberto por este conhecimento se rege pelo código Brasileiro de Aeronáutica (Lei 7.565 de ' +
   '19/12/1986), especificamente pelas regras relativas a responsabilidade Civil prevista nos artigos 193, 241, 244, 262 e 264, ' +
   'de cujo teor o Expedidor / Remetente declara concordar e ter plena ciência. O Expedidor / Remetente aceita como corretas ' +
   'todas as especificações impressas, manuscritas, datilografadas ou carimbadas neste conhecimento, certificando que os artigos ' +
@@ -239,7 +239,7 @@ const bandaFluxo = (f: NonNullable<DadosDACTE57['fluxo']>): No => banda(44, {
 });
 
 // rlb_12_ModAereo (97 px).
-function bandaModalAereo(a: NonNullable<DadosDACTE57['modalAereo']>): No {
+export function bandaModalAereo(a: NonNullable<DadosDACTE57['modalAereo']>): No {
   return banda(97, {
     vetores: [
       horizontal(14), horizontal(38), horizontal(48, 0, 260), horizontal(70),

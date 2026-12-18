@@ -38,3 +38,4 @@ export {
 export { consultarCadastro, gerarConsCad, lerCadastro, type PedidoCadastro, type Cadastro, type InfCad } from './cadastro.ts';
 export type * from './model.ts';
 export type * from './simp/model.ts';
+export { gerarPDFEvento, type OpcoesPDFEvento } from './pdfEvento.ts';
