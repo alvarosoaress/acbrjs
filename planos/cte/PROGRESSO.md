@@ -20,7 +20,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 12 | Distribuição e cadastro | pronta | 2026-12-17 |
 | 13 | DACTE retrato | pronta (PDFs aprovados no olho pelo usuário em 2026-12-17) | 2026-12-17 |
 | 14 | DACTE dos modais | pronta (PDFs aprovados no olho pelo usuário em 2026-12-17, com os da 13 regenerados) | 2026-12-17 |
-| 15 | DACTE A5 e PDF de evento | — | |
+| 15 | DACTE A5 e PDF de evento | pronta (PDFs aprovados no olho pelo usuário em 2026-12-17; A5 mantém 3 registros por página e leva para a página seguinte o que não cabe na 1ª) | 2026-12-17 |
 | 16 | Acabamento | — | |
 
 ## O que cada parte entregou
