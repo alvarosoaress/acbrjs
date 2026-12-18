@@ -88,4 +88,6 @@ test('recusa XML que não é CT-e OS (raiz ou modelo da chave)', async () => {
     await assert.rejects(autorizar(ruim, { cert: CERT }), (e) => e instanceof ErroDFe && e.tipo === 'validacao');
   }
   assert.equal(pedidos.length, 0);
+  await autorizar(`<?xml version="1.0" encoding="UTF-8"?>${x}`, { cert: CERT }).catch(() => {});
+  assert.equal(pedidos.length, 1, 'a declaração XML não faz o OS ser recusado');
 });

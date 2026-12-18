@@ -41,7 +41,7 @@ export interface Autorizacao {
 }
 
 function exigirModelo67(xml: string): void {
-  if (!xml.trimStart().startsWith('<CTeOS ')) throw new ErroDFe('validacao', 'Só o CT-e OS (raiz <CTeOS>) vai por esta função');
+  if (!/^\s*(<\?xml[^>]*\?>\s*)?<CTeOS /.test(xml)) throw new ErroDFe('validacao', 'Só o CT-e OS (raiz <CTeOS>) vai por esta função');
   const chave = chaveDoXML(xml);
   if (chave.slice(20, 22) !== '67') throw new ErroDFe('validacao', `Chave não é de CT-e OS (modelo 67): modelo ${chave.slice(20, 22)}`);
 }

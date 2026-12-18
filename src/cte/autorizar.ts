@@ -77,7 +77,7 @@ export async function autorizar(cte: CTe | string, cfg: ConfigEnvio): Promise<Au
 
 /** Recusa, antes de qualquer envio, o que não é `<CTe>` de modelo 57 (CT-e OS, Simplificado ou outro documento). */
 function exigirModelo57(xml: string): void {
-  if (!xml.trimStart().startsWith('<CTe ')) throw new ErroDFe('validacao', 'Só o CT-e modelo 57 (raiz <CTe>) vai por esta função');
+  if (!/^\s*(<\?xml[^>]*\?>\s*)?<CTe /.test(xml)) throw new ErroDFe('validacao', 'Só o CT-e modelo 57 (raiz <CTe>) vai por esta função');
   const chave = chaveDoXML(xml);
   if (chave.slice(20, 22) !== '57') throw new ErroDFe('validacao', `Chave não é de CT-e modelo 57: modelo ${chave.slice(20, 22)}`);
 }
