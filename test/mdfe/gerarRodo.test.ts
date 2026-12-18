@@ -141,7 +141,6 @@ test('modal x ide.modal', () => {
   m.ide.modal = '2';
   assert.throws(() => gerarMDFe(m), erro(/modal/));
   assert.throws(() => gerarInfModal({ rodo: rodoRef(), aereo: {} } as never), erro(/modal/));
-  assert.throws(() => gerarInfModal({ aereo: {} }), erro(/parte 04/));
 });
 
 test('infCIOT só com CNPJ; condutor e Comp ao menos 1', async () => {

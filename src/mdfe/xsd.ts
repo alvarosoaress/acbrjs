@@ -1,7 +1,8 @@
 import { validarXSD } from '../comum/xsd.ts';
 
-// A parte 04 acrescenta aereo, aquav e ferrov.
-const XSD_DO_MODAL: Record<string, string> = { rodo: 'mdfeModalRodoviario' };
+const XSD_DO_MODAL: Record<string, string> = {
+  rodo: 'mdfeModalRodoviario', aereo: 'mdfeModalAereo', aquav: 'mdfeModalAquaviario', ferrov: 'mdfeModalFerroviario',
+};
 
 /** Valida o `<infModal>` do XML no XSD do modal, que o XSD principal não verifica (`xs:any`). */
 export async function validarInfModal(xml: string): Promise<string[]> {

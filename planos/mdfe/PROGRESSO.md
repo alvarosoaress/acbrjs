@@ -9,7 +9,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 | 01 | Base | pronta | 2026-12-18 |
 | 02 | Modelo e cabeçalho | pronta | 2026-12-18 |
 | 03 | Rodoviário | pronta | 2026-12-18 |
-| 04 | Outros modais | pendente | |
+| 04 | Outros modais | pronta | 2026-12-18 |
 | 05 | Autorizar | pendente | |
 | 06 | Cancelar e encerrar | pendente | |
 | 07 | Eventos de pagamento | pendente | |
@@ -41,6 +41,11 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 - `test/mdfe/apoio.ts`: `referencia()` com o modal rodoviário (o `REF` já tinha `vValePed`); `infModalDe` aceita XML com quebra de linha.
 - `test/mdfe/gerarRodo.test.ts`: 15 testes; `gerarMDFe(referencia())` igual a `REF`, e válido no XSD principal e no do rodoviário.
 
+### Parte 04: modais aéreo, aquaviário e ferroviário (2026-12-18)
+
+- `src/mdfe/modelModais.ts` (`Aereo`, `Aquav`, `Ferrov` reais), `src/mdfe/modais.ts` (`gerarAereo`, `gerarAquav`, `gerarFerrov` internos; `gerarInfModal(m, uf?)`), `src/mdfe/gerar.ts` (passa `ufDoCodigo(ide.cUF)`) e `src/mdfe/xsd.ts` (tabela dos 4 XSD de modal). Os gates de `infMDFeTransp` (só `ide.modal` 3) e `infEntregaParcial` (só modal 2, com `qtdTotal` ou `qtdParcial` diferente de 0) já estavam na parte 02 e passaram a ter teste.
+- Referências à mão: `test/mdfe/MDFe-aereo.xml`, `MDFe-aquav.xml`, `MDFe-ferrov.xml` (uma linha, cópia de `MDFe-referencia.xml` com `modal` e `infModal` trocados); `test/mdfe/gerarModais.test.ts` (16 testes), cada modal igual à referência e válido no XSD principal e no do modal.
+
 ## Testes reais em homologação
 
 Nenhum ainda (a parte 05 faz o status real).
@@ -62,6 +67,12 @@ Nenhum ainda (a parte 05 faz o status real).
 - **Mais de 3 `veicReboque` ou mais de 10 `condutor` lançam `ErroDFe`**, porque é o `maxOccurs` do XSD; o ACBr só alerta (`:1184`, `:1133`). Sem `condutor` e com `Comp` vazio também lançam (`minOccurs` 1 do XSD).
 - **`infCIOT` sem CNPJ nem CPF lança** (`CIOT` é opcional; o documento é choice obrigatório no XSD).
 - **`infContratante`/`infPag` sem documento nem `idEstrangeiro` lançam** (choice obrigatório no XSD; o ACBr geraria sem ele).
+- **`dVoo` obrigatório no aéreo.** O ACBr o trata como opcional (`:1264`); o XSD o exige.
+- **`ferrov` sem `vag` lança `ErroDFe`.** O ACBr gera `ferrov` só com `trem` (`:1460-1471`); o XSD exige um `vag`.
+- **Listas do aquaviário acima do limite lançam:** `infTermCarreg` e `infTermDescarreg` até 5, `infEmbComb` até 30 (`maxOccurs` do XSD; o ACBr só alerta, `:1367`, `:1389`, `:1412`). `infUnidCargaVazia` e `infUnidTranspVazia` são unbounded: sem limite. `vag` não tem limite (o 990 do ACBr é só alerta; o XSD é unbounded).
+- **`tpNav` ausente não sai.** Sem atribuir, o ACBr parece emitir `<tpNav>0</tpNav>`: `TTipoNavegacao = (tnInterior, tnCabotagem, tnNenhum)` (`ACBrDFe.Conversao.pas:494`, strings `'0'`, `'1'`, `''`) e `tnInterior` é o valor zero do campo. Aqui `tpNav` é opcional e ausente omite a tag.
+- **`xPref` de 14 caracteres:** o ACBr alerta (`:1480`, 14 a 14); o XSD aceita de 1 a 10 e é ele quem reprova (`validarXSD`). Não limitamos no gerador.
+- **`dhTrem` sem a UF lança `ErroDFe`** (`gerarInfModal` direto, sem `uf`); `gerarMDFe` sempre passa a UF de `ide.cUF`.
 - Não são desvios: distribuição no SVRS (o `DefinirURL` para o `AN` está comentado no ACBr) e `cUF` no header de todo serviço.
 
 ## Pendências

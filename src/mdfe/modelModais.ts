@@ -1,4 +1,4 @@
-// Modal do MDF-e (mdfeModalRodoviario_v3.00.xsd). A parte 04 troca `Aereo`, `Aquav` e `Ferrov` pelos tipos reais.
+// Modais do MDF-e (mdfeModal{Rodoviario,Aereo,Aquaviario,Ferroviario}_v3.00.xsd).
 import type { DataISO, UF } from './model.ts';
 
 export interface PropVeic {
@@ -92,8 +92,43 @@ export interface Rodo {
   lacRodo?: string[];
 }
 
-export interface Aereo {} // parte 04
-export interface Aquav {} // parte 04
-export interface Ferrov {} // parte 04
+export interface Aereo {
+  nac: string;
+  matr: string;
+  nVoo: string;
+  cAerEmb: string;
+  cAerDes: string;
+  /** `AAAA-MM-DD`. */
+  dVoo: DataISO;
+}
+
+export interface Aquav {
+  irin: string;
+  tpEmb: string;
+  cEmbar: string;
+  xEmbar: string;
+  /** Padrão do XSD `[1-9][0-9]{0,9}`. */
+  nViag: string;
+  cPrtEmb: string;
+  cPrtDest: string;
+  prtTrans?: string;
+  tpNav?: '0' | '1';
+  /** Até 5. */
+  infTermCarreg?: { cTermCarreg: string; xTermCarreg: string }[];
+  /** Até 5. */
+  infTermDescarreg?: { cTermDescarreg: string; xTermDescarreg: string }[];
+  /** Até 30. */
+  infEmbComb?: { cEmbComb: string; xBalsa: string }[];
+  infUnidCargaVazia?: { idUnidCargaVazia: string; tpUnidCargaVazia: '1' | '2' | '3' | '4' }[];
+  infUnidTranspVazia?: { idUnidTranspVazia: string; tpUnidTranspVazia: '1' | '2' }[];
+  MMSI?: string;
+}
+
+export interface Ferrov {
+  /** `dhTrem` sai no fuso da UF de `ide.cUF`. */
+  trem: { xPref: string; dhTrem?: Date; xOri: string; xDest: string; qVag: number };
+  /** Ao menos um. */
+  vag: { pesoBC: number; pesoR: number; tpVag?: string; serie: string; nVag: number; nSeq?: number; TU: number }[];
+}
 
 export type InfModal = { rodo: Rodo } | { aereo: Aereo } | { aquav: Aquav } | { ferrov: Ferrov };

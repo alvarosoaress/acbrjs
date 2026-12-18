@@ -1,5 +1,5 @@
 import { ErroDFe } from '../comum/erros.ts';
-import { gerarChave, gerarCodigo } from '../comum/util.ts';
+import { gerarChave, gerarCodigo, ufDoCodigo } from '../comum/util.ts';
 import { grupo } from '../comum/xml.ts';
 import { gerarCabecalho } from './cabecalho.ts';
 import { gerarCorpo } from './corpo.ts';
@@ -28,7 +28,7 @@ export function gerarMDFe(m: MDFe): string {
   return grupo('MDFe', [
     grupo('infMDFe', [
       gerarCabecalho(m, cMDF, chave.slice(-1)),
-      gerarInfModal(m.infModal),
+      gerarInfModal(m.infModal, ufDoCodigo(m.ide.cUF)),
       gerarCorpo(m),
     ], { Id: `MDFe${chave}`, versao: '3.00' }),
   ], { xmlns: 'http://www.portalfiscal.inf.br/mdfe' });

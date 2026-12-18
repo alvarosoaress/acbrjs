@@ -1,8 +1,9 @@
 // infModal do MDF-e (ACBrMDFe.XmlWriter.pas:628-1245).
 import { ErroDFe } from '../comum/erros.ts';
 import { grupo, tag } from '../comum/xml.ts';
-import { digitos, doc, limite, OB, OB2, V2 } from './grupos.ts';
-import type { InfANTT, InfContratante, InfPag, PropVeic, Rodo, VeicReboque, VeicTracao, InfModal } from './modelModais.ts';
+import { dataHoraUF, type UF } from '../comum/util.ts';
+import { digitos, doc, limite, OB, OB2, V2, V3 } from './grupos.ts';
+import type { Aereo, Aquav, Ferrov, InfANTT, InfContratante, InfModal, InfPag, PropVeic, Rodo, VeicReboque, VeicTracao } from './modelModais.ts';
 
 /** O `IE` do proprietário é a única tag fora de `tag()`: vazio sai `<IE/>` (o XSD aceita). */
 const ieProp = (v: string | undefined) => v?.trim() === 'ISENTO' ? tag('IE', 'ISENTO') : v ? tag('IE', digitos(v), OB) : '<IE/>';
@@ -125,10 +126,50 @@ function rodo(r: Rodo): string {
   ]);
 }
 
-/** `<infModal versaoModal="3.00">` com o modal informado (só um). */
-export function gerarInfModal(m: InfModal): string {
+/** Os cinco campos e `dVoo` são obrigatórios: o ACBr trata `dVoo` como opcional e o XSD o exige. */
+const aereo = (a: Aereo) => grupo('aereo', [
+  tag('nac', a.nac, OB), tag('matr', a.matr, OB), tag('nVoo', a.nVoo, OB),
+  tag('cAerEmb', a.cAerEmb, OB), tag('cAerDes', a.cAerDes, OB), tag('dVoo', a.dVoo, OB),
+]);
+
+function aquav(a: Aquav): string {
+  limite('infTermCarreg', a.infTermCarreg, 0, 5);
+  limite('infTermDescarreg', a.infTermDescarreg, 0, 5);
+  limite('infEmbComb', a.infEmbComb, 0, 30);
+  return grupo('aquav', [
+    tag('irin', a.irin, OB), tag('tpEmb', a.tpEmb, OB), tag('cEmbar', a.cEmbar, OB), tag('xEmbar', a.xEmbar, OB),
+    tag('nViag', a.nViag, OB), tag('cPrtEmb', a.cPrtEmb, OB), tag('cPrtDest', a.cPrtDest, OB),
+    tag('prtTrans', a.prtTrans), tag('tpNav', a.tpNav),
+    ...(a.infTermCarreg ?? []).map((t) => grupo('infTermCarreg', [tag('cTermCarreg', t.cTermCarreg, OB), tag('xTermCarreg', t.xTermCarreg, OB)])),
+    ...(a.infTermDescarreg ?? []).map((t) => grupo('infTermDescarreg', [tag('cTermDescarreg', t.cTermDescarreg, OB), tag('xTermDescarreg', t.xTermDescarreg, OB)])),
+    ...(a.infEmbComb ?? []).map((e) => grupo('infEmbComb', [tag('cEmbComb', e.cEmbComb, OB), tag('xBalsa', e.xBalsa, OB)])),
+    ...(a.infUnidCargaVazia ?? []).map((u) => grupo('infUnidCargaVazia', [tag('idUnidCargaVazia', u.idUnidCargaVazia, OB), tag('tpUnidCargaVazia', u.tpUnidCargaVazia, OB)])),
+    ...(a.infUnidTranspVazia ?? []).map((u) => grupo('infUnidTranspVazia', [tag('idUnidTranspVazia', u.idUnidTranspVazia, OB), tag('tpUnidTranspVazia', u.tpUnidTranspVazia, OB)])),
+    tag('MMSI', a.MMSI),
+  ]);
+}
+
+function ferrov(f: Ferrov, uf: UF | undefined): string {
+  limite('vag', f.vag, 1, Infinity); // o ACBr gera só o `trem`; o XSD exige um `vag`
+  if (f.trem.dhTrem && !uf) throw new ErroDFe('validacao', 'dhTrem exige a UF (fuso): passe-a a gerarInfModal');
+  return grupo('ferrov', [
+    grupo('trem', [
+      tag('xPref', f.trem.xPref, OB),
+      tag('dhTrem', f.trem.dhTrem && dataHoraUF(f.trem.dhTrem, uf!)),
+      tag('xOri', f.trem.xOri, OB), tag('xDest', f.trem.xDest, OB), tag('qVag', f.trem.qVag, OB),
+    ]),
+    ...f.vag.map((v) => grupo('vag', [
+      tag('pesoBC', v.pesoBC, { ...V3, obrigatorio: true }), tag('pesoR', v.pesoR, { ...V3, obrigatorio: true }),
+      tag('tpVag', v.tpVag), tag('serie', v.serie, OB), tag('nVag', v.nVag, OB), tag('nSeq', v.nSeq),
+      tag('TU', v.TU, { ...V3, obrigatorio: true }),
+    ])),
+  ]);
+}
+
+/** `<infModal versaoModal="3.00">` com o modal informado (só um). `uf` (a de `ide.cUF`) só serve ao `dhTrem` do ferroviário. */
+export function gerarInfModal(m: InfModal, uf?: UF): string {
   const chaves = Object.keys(m);
   if (chaves.length !== 1) throw new ErroDFe('validacao', `infModal: informe um só modal; tem ${chaves.join(', ') || 'nenhum'}`);
-  if (!('rodo' in m)) throw new ErroDFe('validacao', `modal ${chaves[0]} entra na parte 04`);
-  return grupo('infModal', [rodo(m.rodo)], { versaoModal: '3.00' });
+  const corpo = 'rodo' in m ? rodo(m.rodo) : 'aereo' in m ? aereo(m.aereo) : 'aquav' in m ? aquav(m.aquav) : ferrov(m.ferrov, uf);
+  return grupo('infModal', [corpo], { versaoModal: '3.00' });
 }
