@@ -6,13 +6,14 @@ import { ErroDFe } from './erros.ts';
 type Ini = Map<string, Map<string, string>>;
 
 /** Prefixo das seções do .ini (`<modelo>_<UF>_<P|H>`) e o arquivo de cada um. */
-export type Modelo = 'CTe' | 'CTeOS' | 'NFe' | 'BPe' | 'BPeTM';
+export type Modelo = 'CTe' | 'CTeOS' | 'NFe' | 'BPe' | 'BPeTM' | 'MDFe';
 const ARQUIVO: Record<Modelo, string> = {
   CTe: 'ACBrCTeServicos.ini',
   CTeOS: 'ACBrCTeServicos.ini',
   NFe: 'ACBrNFeServicos.ini',
   BPe: 'ACBrBPeServicos.ini',
   BPeTM: 'ACBrBPeServicos.ini',
+  MDFe: 'ACBrMDFeServicos.ini',
 };
 
 /** UF ou autorizador sem UF: ambiente nacional (`AN`), SEFAZ virtual do RS (`SVRS`) e as de contingência (`SVC-*`). */

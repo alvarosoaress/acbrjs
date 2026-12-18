@@ -32,6 +32,10 @@
     "./nfse": {
       "types": "./dist/nfse/index.d.ts",
       "default": "./dist/nfse/index.js"
+    },
+    "./mdfe": {
+      "types": "./dist/mdfe/index.d.ts",
+      "default": "./dist/mdfe/index.js"
     }
   },
   "files": [

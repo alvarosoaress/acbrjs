@@ -26,6 +26,28 @@ test('chaves do .ini ignoram maiúsculas', () => {
   assert.equal(lerChave('CTe', 'SP', '2', 'url-qrcode'), lerChave('CTe', 'SP', '2', 'URL-QRCode'));
 });
 
+test('envelope sem cabecalho é igual ao de antes', () => {
+  const corpo = '<cteDadosMsg xmlns="http://www.portalfiscal.inf.br/cte/wsdl/CTeStatusServicoV4"><x/></cteDadosMsg>';
+  for (const p of ['soap12', 'soap'] as const) {
+    assert.equal(
+      envelope('cte', 'CTeStatusServicoV4', '<x/>', p),
+      `<${p}:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" ` +
+        `xmlns:${p}="http://www.w3.org/2003/05/soap-envelope"><${p}:Body>${corpo}</${p}:Body></${p}:Envelope>`,
+    );
+  }
+});
+
+test('envelope do MDF-e com cabecalho', () => {
+  const ns = 'http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeStatusServico';
+  assert.equal(
+    envelope('mdfe', 'MDFeStatusServico', '<x/>', 'soap12', undefined, '<versaoDados>3.00</versaoDados>'),
+    '<soap12:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" ' +
+      'xmlns:soap12="http://www.w3.org/2003/05/soap-envelope"><soap12:Header>' +
+      `<mdfeCabecMsg xmlns="${ns}"><versaoDados>3.00</versaoDados></mdfeCabecMsg></soap12:Header><soap12:Body>` +
+      `<mdfeDadosMsg xmlns="${ns}"><x/></mdfeDadosMsg></soap12:Body></soap12:Envelope>`,
+  );
+});
+
 test('envelope SOAP 1.2 sem header e leitura do Result', () => {
   assert.equal(
     envelope('cte', 'CTeStatusServicoV4', '<x/>'),

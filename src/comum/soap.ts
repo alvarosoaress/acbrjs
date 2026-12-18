@@ -6,7 +6,7 @@ import { ErroDFe } from './erros.ts';
 import { vagas } from './vagas.ts';
 
 /** Documento: define o namespace do WSDL e o elemento `<doc>DadosMsg`. */
-export type Doc = 'cte' | 'nfe' | 'bpe';
+export type Doc = 'cte' | 'nfe' | 'bpe' | 'mdfe';
 
 const nsWsdl = (doc: Doc, servico: string) => `http://www.portalfiscal.inf.br/${doc}/wsdl/${servico}`;
 
@@ -25,6 +25,8 @@ export interface Chamada {
   prefixo?: 'soap12' | 'soap';
   /** Põe `<doc>DadosMsg` dentro de um elemento com o nome da ação, como pede a distribuição DF-e. */
   embrulhar?: boolean;
+  /** Conteúdo interno do header SOAP (`<doc>CabecMsg`), ex.: `<cUF>…</cUF><versaoDados>…</versaoDados>`. Sem ele, o envelope não tem header. */
+  cabecalho?: string;
 }
 
 // Boa parte das SEFAZ (SP, SVRS, PR, MT…) usa a raiz ICP-Brasil v10, que não vem no Node nem no
@@ -37,10 +39,10 @@ const SERPRO_AR46 = readFileSync(new URL('../../data/serpro-ar46-ov-tls-ca-2025.
 const CAS = [...getCACertificates('default'), ...getCACertificates('system'), ICP_BRASIL_V10, SERPRO_AR46];
 
 /**
- * Envelope SOAP 1.2 sem header, como o ACBr monta para a versão 4.00.
+ * Envelope SOAP 1.2, sem header como o ACBr monta para a versão 4.00; com `cabecalho`, o header `<doc>CabecMsg`.
  * Com `acao`, o corpo vai em `<acao xmlns="…"><docDadosMsg>…</docDadosMsg></acao>`.
  */
-export function envelope(doc: Doc, servico: string, corpo: string, p: 'soap12' | 'soap' = 'soap12', acao?: string): string {
+export function envelope(doc: Doc, servico: string, corpo: string, p: 'soap12' | 'soap' = 'soap12', acao?: string, cabecalho?: string): string {
   const ns = `xmlns="${nsWsdl(doc, servico)}"`;
   const dados = acao
     ? `<${acao} ${ns}><${doc}DadosMsg>${corpo}</${doc}DadosMsg></${acao}>`
@@ -48,6 +50,7 @@ export function envelope(doc: Doc, servico: string, corpo: string, p: 'soap12' |
   return (
     `<${p}:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ` +
     `xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:${p}="http://www.w3.org/2003/05/soap-envelope">` +
+    (cabecalho ? `<${p}:Header><${doc}CabecMsg ${ns}>${cabecalho}</${doc}CabecMsg></${p}:Header>` : '') +
     `<${p}:Body>${dados}</${p}:Body></${p}:Envelope>`
   );
 }
@@ -92,7 +95,7 @@ async function enviar(c: Chamada): Promise<string> {
       'Content-Type': 'application/soap+xml; charset=utf-8',
       SOAPAction: `"${nsWsdl(c.doc, c.servico)}/${c.acao}"`,
     },
-    corpo: envelope(c.doc, c.servico, c.corpo, c.prefixo, c.embrulhar ? c.acao : undefined),
+    corpo: envelope(c.doc, c.servico, c.corpo, c.prefixo, c.embrulhar ? c.acao : undefined, c.cabecalho),
     timeoutMs: c.timeoutMs,
   });
   if (status !== 200) throw new ErroDFe('sefaz', `HTTP ${status} em ${c.url}: ${texto.slice(0, 500)}`);
