@@ -21,7 +21,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 | 13 | DACTE retrato | pronta (PDFs aprovados no olho pelo usuário em 2026-12-17) | 2026-12-17 |
 | 14 | DACTE dos modais | pronta (PDFs aprovados no olho pelo usuário em 2026-12-17, com os da 13 regenerados) | 2026-12-17 |
 | 15 | DACTE A5 e PDF de evento | pronta (PDFs aprovados no olho pelo usuário em 2026-12-17; A5 mantém 3 registros por página e leva para a página seguinte o que não cabe na 1ª) | 2026-12-17 |
-| 16 | Acabamento | — | |
+| 16 | Acabamento | pronta (3.0.0 pronta para publicar; espera o `/publicar` do usuário) | 2026-12-17 |
 
 ## O que cada parte entregou
 
@@ -136,7 +136,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `src/servidor.ts`: só a mensagem de `/cte/dacte` (`cteProc ou cteSimpProc`); a rota já servia.
 - `test/cte/dacteApoio.ts` (`comModal`, `comTipo`, `comFluxo`, `CHAVE_SUBSTITUIDA`) e 13 testes novos (o da FOLHA grava o que o rodapé devolve durante o layout do pdfmake: o `footer` roda antes do `pageBreakBefore`, que por isso não serve para marcar as páginas com cabeçalho) em `test/cte/dacte.test.ts`. Do teste da parte 13: o Simplificado saiu da lista de recusas; `comNFe` tira os `veicNovos` do `REF`, senão a nova banda faz a 1ª página transbordar e a contagem de páginas muda.
 - Contagem: antes 406 (369 passam, 37 pulados); depois 419 (382 passam, 37 pulados, 0 falhas). `typecheck` e `build` limpos.
-- PDFs para aprovação em `saida/`: `dacte57-aereo.pdf` (com fluxo e perigosos; 2 folhas, a 2ª é transbordo sem cabeçalho), `dacte57-aquaviario.pdf`, `dacte57-ferroviario.pdf`, `dacte57-dutoviario.pdf`, `dacte57-multimodal.pdf`, `dacte57-veiculos.pdf`, `dacte57-complementar.pdf`, `dacte57-substituto.pdf`, `dacte-simplificado.pdf` (o `cteSimpProc` autorizado em homologação) e `dacte-simplificado-substituto.pdf`. **Aprovação pendente**, inclusive se ferroviário, dutoviário e multimodal sem banda estão bons.
+- PDFs em `saida/`: `dacte57-aereo.pdf` (com fluxo e perigosos; 2 folhas, a 2ª é transbordo sem cabeçalho), `dacte57-aquaviario.pdf`, `dacte57-ferroviario.pdf`, `dacte57-dutoviario.pdf`, `dacte57-multimodal.pdf`, `dacte57-veiculos.pdf`, `dacte57-complementar.pdf`, `dacte57-substituto.pdf`, `dacte-simplificado.pdf` (o `cteSimpProc` autorizado em homologação) e `dacte-simplificado-substituto.pdf`. Aprovados no olho pelo usuário em 2026-12-17, com ferroviário, dutoviário e multimodal sem banda de modal, como o ACBr.
 
 ### Parte 15: DACTE A5 e PDF de evento do CT-e (2026-12-17)
 
@@ -147,7 +147,30 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 - `src/servidor.ts`: `/cte/dacte` aceita `leiaute` no JSON ou na query; leiaute desconhecido volta 422.
 - Testes: `test/cte/dacteA5.test.ts` (6), `test/cte/pdfEvento.test.ts` (7) e 1 em `test/cte/servidor.test.ts`; o teste de recusa de `dacte.test.ts` trocou o A5 (agora aceito) por leiaute desconhecido e A5 do modelo 67.
 - Contagem: antes 419 (382 passam, 37 pulados); depois 433 (396 passam, 37 pulados, 0 falhas). `typecheck` e `build` limpos.
-- PDFs para aprovação em `saida/`: `dacte57-a5.pdf` (2 folhas), `dacte57-a5-aereo.pdf` (2), `dacte57-a5-docs.pdf` (7 NF-e, 3 folhas), `evento-cte-cce.pdf`, `evento-cte-cancelamento.pdf`, `evento-cte-epec.pdf`, `evento-cte-comprovante.pdf`, `evento-cteos-cancelamento.pdf` (1 folha cada). **Aprovação pendente.**
+- PDFs para aprovação em `saida/`: `dacte57-a5.pdf` (2 folhas), `dacte57-a5-aereo.pdf` (2), `dacte57-a5-docs.pdf` (7 NF-e, 3 folhas), `evento-cte-cce.pdf`, `evento-cte-cancelamento.pdf`, `evento-cte-epec.pdf`, `evento-cte-comprovante.pdf`, `evento-cteos-cancelamento.pdf` (1 folha cada). Aprovados no olho pelo usuário em 2026-12-17. O A5 mantém 3 registros de documentos por página e leva para a página seguinte o que não cabe na 1ª (decisões do usuário; ver §Desvios).
+
+### Parte 16: acabamento e 3.0.0 (2026-12-17)
+
+- `test/cte/entradas.test.ts`: cada entrada confere a lista exata dos nomes de valor (`Object.keys` ordenado). `acbrjs/cteos`: os 13 da parte 01, a distribuição e o cadastro (parte 12) e `gerarPDFEvento` (15), 20 nomes. `acbrjs/cte`: os 56 das partes 01 a 15. Nenhum nome faltou exportar; nenhum código mudou.
+- Documentação: `CLAUDE.md` (o que é, estado, estrutura, fluxo do 57 e do Simplificado, regra 16 de import entre `src/cte/` e `src/cte/os/`, diagnóstico, "nunca", glossário, perguntas em aberto), `src/CLAUDE.md` (todos os módulos de `src/cte/`, `src/cte/simp/` e `src/comum/distribuicao.ts`, tabela de serviços do 57, servidor), `test/CLAUDE.md` (`test/cte/` e os testes reais `CTE_*`), `schemas/CLAUDE.md` (45 XSD em `schemas/cte/`, `evEPECCTe`), `data/CLAUDE.md` (chaves do `.ini` do 57), `README.md` (CT-e 57 de ponta a ponta, eventos e distribuição, `/cte/*`, contingência, resultados) e a skill `/atualizar-acbr` (escopo do 57).
+- Os exemplos do CT-e no `README.md` (OS, 57, eventos e distribuição, contingência do OS) passaram no `tsc` com os imports apontados para `src/` (fora do repositório); não foram enviados à SEFAZ.
+- `CHANGELOG.md`: `## [Não publicado]` virou `## [3.0.0] - 2026-12-17`, com `### Quebras` (passo a passo da migração do OS e das variáveis), `### Novidades` e `### Correções`. `package.json`: a descrição cita o CT-e.
+- Contagem: 433 testes (396 passam, 37 pulados, 0 falhas), igual à parte 15 (o `entradas.test.ts` continua com 3 testes). `typecheck` e `build` limpos; `dist/cte/index.js`, `dist/cte/os/index.js` e os `.d.ts` existem (56 e 20 nomes). `npm pack --dry-run`: 356 arquivos, os 45 XSD de `schemas/cte/`, nada de `test/` nem de `saida/`.
+- A publicação (`npm version major`, `npm publish`, `git push --follow-tags`, release) fica com o usuário (`/publicar`).
+
+## CT-e emitidos em homologação
+
+MG, série 888, titular do certificado de testes como emitente. Chave e protocolo de cada um ficam em `saida/` (ignorada pelo git), não aqui.
+
+| Data | O quê | Resultado |
+|---|---|---|
+| 2026-12-17 | CT-e normal rodoviário (parte 06) | 100 |
+| 2026-12-17 | Offline transmitido depois, SVC-SP, EPEC + CT-e (parte 07) | 100, 100 (status do SVC-SP: 114), evento 135 e 100 |
+| 2026-12-17 | Eventos de entrega: comprovante, insucesso e cancelamentos (parte 08) | 135 nos quatro |
+| 2026-12-17 | GTV, multimodal, vinculação de pagamento (parte 09) | 135, 679, 1003 |
+| 2026-12-17 | CT-e com o titular como tomador; desacordo e cancelamento; crédito presumido (parte 10) | 100; 135 e 135; 513 |
+| 2026-12-17 | CT-e Simplificado (parte 11) | 100 |
+| 2026-12-17 | Distribuição (`ultNSU` 0) e cadastro (parte 12) | 137, 111 |
 
 ## Desvios
 
@@ -233,14 +256,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/cte/00-visao-geral.md`
 
 ## Pendências
 
-- Parte 15: os PDFs de `saida/` (A5 e eventos) esperam a aprovação do usuário no olho.
-
-- Parte 14: os PDFs de `saida/` esperam a aprovação do usuário no olho, inclusive a decisão sobre ferroviário, dutoviário e multimodal sem banda de modal. A parte 15 não começa antes.
-
-- Parte 12: os testes reais da distribuição (`CTE_DISTRIBUICAO=1`) e do cadastro (`CTE_CADASTRO=1`) esperam a aprovação do usuário; 656 na distribuição é falha externa.
-- Parte 11: a emissão real do CT-e Simplificado (`CTE_SIMP_EMITIR=1`) espera a aprovação do usuário.
-- Parte 10: o teste real dos eventos do tomador (`CTE_EVENTOS_TOMADOR=1`) emite um CT-e e espera a aprovação do usuário. Pendente também: confirmar 610110/610111 no MOC do CT-e OS.
-- Parte 09: o teste real dos eventos do emitente (`CTE_EVENTOS_EMITENTE=1`) espera a aprovação do usuário.
-- Confirmar no MOC do CT-e OS os eventos 110170 (GTV, talvez no transporte de valores, `tpServ` 7) e 110300 (vinculação de pagamento).
-- Parte 08: o teste real dos eventos de entrega (`CTE_EVENTOS_ENTREGA=1`) espera a aprovação do usuário.
-- Parte 07: os 3 testes reais de contingência (offline, SVC-SP, EPEC) esperam a aprovação do usuário; ver a seção da parte 07.
+- **Publicar a 3.0.0:** o usuário roda `/publicar` (ou autoriza `npm version major`, `npm publish`, `git push --follow-tags` e o release). Nada foi publicado.
+- **Eventos sem registro real** (fechados com envio simulado): registro multimodal (679: o CT-e de teste é rodoviário; precisa de um CT-e modal 06), vinculação de pagamento (1003: o CT-e de teste não tem o grupo de pagamento citado) e apropriação de crédito presumido e estorno (513 "UF nao atendida pela SVC-RS": o `CTe_SVRS` do `.ini`, destino do ACBr, é o mesmo host do SVC-RS). Externas.
+- **MOC do CT-e OS:** confirmar se o OS aceita os eventos 110170 (GTV, talvez no transporte de valores, `tpServ` 7), 110300 (vinculação de pagamento) e 610110/610111 (desacordo). Hoje só saem de `acbrjs/cte`.
+- **EPEC:** o XSD marca o `tpEmis` 4 como "em desativação"; funcionou em MG homologação em 2026-12-17.

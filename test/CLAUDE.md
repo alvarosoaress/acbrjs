@@ -16,15 +16,30 @@ Ver [`CLAUDE.md raiz`](../CLAUDE.md) (Regras de ouro #10 e #12) e [`src/CLAUDE.m
 | `apoio.ts` | Não é teste. Só o genérico, usado por todos os documentos: `validar` (= `validarXSD`; o nome do XSD leva a pasta, `'cte/cteOS_v4.00.xsd'`), `pfxDeTeste(senha)` (PFX autoassinado 3DES, válido de 2024-01-01 a 2030-01-01), `titular(cert)` e `reservada(chave)`. O de cada documento fica na pasta dele |
 | `util.test.ts` | Chave e cDV da referência, fuso por UF, módulo 11, `gerarCodigo`, `dec`, `limparTexto` |
 | `soap.test.ts` | `urlServico` com `Usar=` e versões; envelope; `extrairResultado`; erro de conexão; fila por certificado; CAs embutidas |
-| `servidor.test.ts` | API HTTP do OS: rotas, JSON, certificado, trava `CTEOS_PRODUCAO`, recusa de chave que não seja de modelo 67, `/dacte` |
+| `servidor.test.ts` | API HTTP do OS: rotas, JSON, certificado, trava `CTEOS_PRODUCAO`, recusa de chave que não seja de modelo 67, `/dacte`. As rotas `/cte/*` estão em `cte/servidor.test.ts` |
 | `threads.test.ts` | PDF na worker thread: volta Buffer, leva o logo, devolve `ErroDFe` com `tipo` e não trava o event loop (comparado com `desenharDACTE`) |
 
-### `cte/` (família CT-e)
+### `cte/` (família CT-e e modelo 57)
+
+Os testes importam de `../../src/cte/` (o 57 e a família) e de `../../src/cte/simp/`. O envio simulado usa `simularSefaz` de `../nfe/apoio.ts`.
 
 | Arquivo | O que cobre |
 |---|---|
+| `apoio.ts` | `ref(nome)` e `REF` (o XML completo do ACBr sem `<?xml?>`, `infCTeSupl` e `Signature`), `referencia()` (o objeto do `REF`), `comAssinatura`, `validar`, `infModalDe`, `referenciaSimp()` (o objeto de `CTeSimp-referencia.xml`), `cteReal`/`cteRealTomador`/`cteSimpReal` (os CT-e dos testes reais), `CHAVE_NFE_FICTICIA` |
+| `dacteApoio.ts` | `comModal`, `comTipo`, `comFluxo`, `CHAVE_SUBSTITUIDA`: variações do `REF` para o DACTE |
+| `XMLCompleto_CTe_400.xml` e os outros 19 `XML*_CTe_400.xml` | XML do ACBr (completo, complementar, 7 de ICMS, 5 de documentos, 6 de modal). **Contrato** do gerador |
+| `CTeSimp-referencia.xml` | Escrito à mão pelo writer e pelo XSD, a partir do demo do ACBr (o ACBr não tem XML do Simplificado). **Contrato** do `gerarCTeSimp` |
+| `entradas.test.ts` | Cada entrada exporta exatamente a lista de nomes de valor do teste: `acbrjs` só o comum, `acbrjs/cteos` os 13 do OS mais distribuição, cadastro e PDF de evento, `acbrjs/cte` o 57, o Simplificado e a família. Nome novo sem estar na lista falha |
 | `servicos.test.ts` | `urlServico('CTe', …)` igual a `urlServico('CTeOS', …)` em status, consulta e evento, nas 27 UFs, SVRS e SVC, nos dois ambientes |
-| `entradas.test.ts` | O que cada entrada exporta: `acbrjs` só o comum, `acbrjs/cteos` os 13 nomes do OS, `acbrjs/cte` só a família |
+| `base.test.ts` | XSD do XML completo e dos modais do ACBr; chave de `referencia()` |
+| `gerarCabecalho.test.ts`, `gerarCarga.test.ts`, `gerarModais.test.ts` | Igualdade com o ACBr (completo, `imp`, complementar, `infModal`), XSD, `toma3`/`toma4`, exterior, homologação, *choices* do XSD, muitos `infNFe` |
+| `autorizar.test.ts` | `lerRetorno`, `cteProc` no XSD, XML assinado reenviado, recusa de outro modelo, `verificar`; status e emissão reais |
+| `contingencia.test.ts` | `tpEmis` 2, 4, 7 e 8 no XSD, `sign`, SVC, `chaveContingenciaCTe`, EPEC; reais |
+| `entrega.test.ts`, `eventosEmitente.test.ts`, `eventosTomador.test.ts` | Os eventos no XSD de cada `detEvento`, envio simulado e destino; reais |
+| `simp.test.ts`, `simpAutorizar.test.ts` | Simplificado: igualdade com a referência, XSD, regras; `cteSimpProc`; emissão real |
+| `distribuicao.test.ts`, `cadastro.test.ts` | Pedido, leitura do retorno, envio simulado; reais |
+| `dacte.test.ts`, `dacteA5.test.ts`, `pdfEvento.test.ts` | `montarDados`, páginas de continuação e FOLHA, modais, A5, os 11 eventos com leiaute; PDFs em `saida/` |
+| `servidor.test.ts` | Rotas `/cte/*`: trava `CTE_PRODUCAO`, `tpAmb` do XML, recusa de chave e XML de outro modelo, `/cte/dacte` com `leiaute` |
 
 ### `cteos/` (CT-e OS)
 
@@ -41,7 +56,7 @@ Os testes importam de `../../src/cte/os/` (o OS) ou `../../src/cte/` (a família
 | `evento.test.ts` | Evento de cancelamento (Id, CNPJ, cOrgao, XSD do evento e do `evCancCTe`); CC-e (Id, `nroItemAlterado`, XSD do `evCCeCTe`); `procEventoCTe` no XSD; `lerConsulta`; prefixo do MT; consulta e cancelamento reais (opcionais) |
 | `avisos.test.ts` | Validadores de CNPJ, CPF, município e chave; `verificar`; `ErroDFe` com `tipo` |
 | `contingencia.test.ts` | Comum (chave de contingência, `sign`, seções SVC, regra de `dhCont`/`xJust`); CT-e OS 2, 7 e 8 no XSD, QR com `sign`, envio ao SVC, DACTE offline; reais com `CTEOS_CONTINGENCIA=1` |
-| `dacte.test.ts` | `montarDados` e PDF do DACTE OS |
+| `dacte.test.ts` | `montarDados` e PDF do DACTE OS; o `documentoDACTE` do `REF` igual a `dacte.snapshot.json` (contrato da extração do `dacteBase.ts`) |
 
 ### `nfe/` (NF-e)
 
@@ -85,7 +100,23 @@ Os testes importam de `../../src/cte/os/` (o OS) ou `../../src/cte/` (a família
 
 ## Testes reais em homologação
 
-Cada documento lê só as próprias variáveis, sem recuo para as de outro; sem a variável, o teste é pulado. `CTEOS_*` é do CT-e OS; `CTE_*` fica para o CT-e modelo 57 (a partir da parte 06 de `planos/cte/`).
+Cada documento lê só as próprias variáveis, sem recuo para as de outro; sem a variável, o teste é pulado. `CTEOS_*` é do CT-e OS; `CTE_*`, do CT-e modelo 57.
+
+CT-e modelo 57 (`test/cte/`), todos com `CTE_PFX` e `CTE_PFX_SENHA`. Rode com `node --env-file=.env --test --test-name-pattern=real …`:
+
+| Teste | Liga com | Efeito na SEFAZ |
+|---|---|---|
+| Status (`autorizar.test.ts`) | só o certificado, opcional `CTE_UF` (padrão MG) | Consulta, sem efeito |
+| Emissão (`autorizar.test.ts`) | `CTE_EMITIR=1`, `CTE_UF`, `CTE_IE`, `CTE_CMUN`, `CTE_XMUN` | **Cria um CT-e** e grava o `cteProc` em `saida/` |
+| Contingência (`contingencia.test.ts`) | `CTE_CONTINGENCIA=1` + o cadastro da emissão | **Cria 3 CT-e** (offline, SVC-SP, EPEC + evento) |
+| Entrega (`entrega.test.ts`) | `CTE_EVENTOS_ENTREGA=1`, `CTE_CHAVE`, `CTE_NPROT` | **Registra 4 eventos** (comprovante, insucesso e os cancelamentos) |
+| Emitente (`eventosEmitente.test.ts`) | `CTE_EVENTOS_EMITENTE=1`, `CTE_CHAVE`, `CTE_NPROT` | **Registra** GTV; multimodal e vinculação voltam 679 e 1003 com o CT-e rodoviário de teste |
+| Tomador (`eventosTomador.test.ts`) | `CTE_EVENTOS_TOMADOR=1` + o cadastro da emissão | **Cria um CT-e** com o titular como tomador e registra os eventos dele (crédito presumido: 513) |
+| Simplificado (`simpAutorizar.test.ts`) | `CTE_SIMP_EMITIR=1` + o cadastro da emissão, opcional `CTE_SIMP_NFE` | **Cria um CT-e Simplificado** |
+| Distribuição (`distribuicao.test.ts`) | `CTE_DISTRIBUICAO=1` | Uma consulta; repetir sem esperar 1 h leva ao 656 |
+| Cadastro (`cadastro.test.ts`) | `CTE_CADASTRO=1` | Consulta, sem efeito |
+
+O cancelamento e a CC-e são da família: o teste real deles está no OS (`CTEOS_CANCELAR`).
 
 CT-e OS (`test/cteos/`):
 
@@ -169,5 +200,5 @@ Use `--test-name-pattern` para rodar um teste real isolado.
 
 ### Depois de alterar
 
-- [ ] `npm test` sem variáveis de ambiente: os reais ficam pulados (26 em 2026-12-10), o resto passa.
+- [ ] `npm test` sem variáveis de ambiente: os reais ficam pulados (37 em 2026-12-17), o resto passa.
 - [ ] `npm run typecheck` (os testes entram no `tsconfig`).

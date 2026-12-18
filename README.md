@@ -8,15 +8,16 @@ Emissão de documentos fiscais em Node.js, sem ACBr:
 
 | Documento | Entrada | Cobre |
 |---|---|---|
-| CT-e OS (modelo 67, 4.00) | `acbrjs/cteos` | autorização, status, consulta, cancelamento, carta de correção, DACTE OS em PDF |
+| CT-e (modelo 57, 4.00) | `acbrjs/cte` | os 6 modais, normal, complementar e substituto, CT-e Simplificado, autorização, status, consulta, cancelamento, carta de correção, eventos de entrega, do emitente e do tomador, distribuição por NSU e por chave, consulta de cadastro, DACTE retrato e A5 em PDF, PDF de evento |
+| CT-e OS (modelo 67, 4.00) | `acbrjs/cteos` | autorização, status, consulta, cancelamento, carta de correção, distribuição, consulta de cadastro, DACTE OS e PDF de evento |
 | NF-e (modelo 55, 4.00) | `acbrjs/nfe` | autorização, status, consulta, cancelamento, carta de correção, inutilização, manifestação do destinatário, importação por NSU, DANFE retrato em PDF (leiaute da reforma tributária), PDF de evento |
 | BP-e TM (modelo 63, 1.00) | `acbrjs/bpe` | autorização, status, consulta, cancelamento, DABPe TM em PDF |
 | NFS-e Padrão Nacional (DPS 1.01; 1.02 na produção restrita) | `acbrjs/nfse` | emissão, consultas (NFS-e, DPS, eventos), cancelamento, substituição, distribuição por NSU, DANFSe em PDF |
 
 Fica de fora:
 
-- contingência fora da tabela de [Contingência](#contingência) (CT-e EPEC e FS-DA, NFC-e, NFS-e);
-- CT-e: modais além do rodoviário;
+- contingência fora da tabela de [Contingência](#contingência) (CT-e FS-DA, NFC-e, NFS-e);
+- CT-e: anulação (`tpCTe` 2, fora do layout 4.00), inutilização (descontinuada), GTV-e, eventos do fisco e, no OS, modais além do `rodoOS`;
 - NF-e: NFC-e (65), consulta de cadastro e os grupos de veículo, medicamento, arma, combustível, importação, exportação e ISSQN;
 - BP-e: o BP-e de passagem (não TM), outros eventos além do cancelamento, compra governamental e CSRT;
 - NFS-e: outros provedores municipais, intermediário, obra, evento, comércio exterior, locação, pedágio, deduções, benefício municipal, exigibilidade suspensa, parâmetros municipais, DANFSe da ADN e outros eventos.
@@ -41,9 +42,9 @@ O `acbrjs` é só a parte fiscal. Regras de negócio de cada emitente ficam numa
 
 O pacote exporta o JS compilado em `dist/`, porque o Node não executa `.ts` dentro de `node_modules`. Usando um checkout local (`"acbrjs": "file:../acbrjs"`), rode `npm run build` nele depois de cada mudança.
 
-## Exemplo de ponta a ponta
+## CT-e OS de ponta a ponta
 
-Cada documento sai só do próprio subcaminho (o CT-e OS, de `acbrjs/cteos`; a NF-e, de `acbrjs/nfe`), porque os nomes das funções se repetem. A raiz `acbrjs` traz só o comum: `lerCertificado`, `assinar`, `validarXSD`, `ErroDFe`…
+Cada documento sai só do próprio subcaminho (o CT-e OS, de `acbrjs/cteos`; o CT-e modelo 57, de `acbrjs/cte`; a NF-e, de `acbrjs/nfe`), porque os nomes das funções se repetem. A raiz `acbrjs` traz só o comum: `lerCertificado`, `assinar`, `validarXSD`, `ErroDFe`…
 
 Este exemplo usa homologação (`tpAmb: '2'`).
 
@@ -115,6 +116,128 @@ try {
   throw e;
 }
 ```
+
+- `distribuicaoDFe`, `consultarCadastro` e `gerarPDFEvento` também saem de `acbrjs/cteos`, iguais aos do CT-e modelo 57 (abaixo).
+
+## CT-e (modelo 57) de ponta a ponta
+
+O CT-e de cargas sai de `acbrjs/cte`. A família (status, consulta, cancelamento, carta de correção) é a mesma do OS; a autorização vai ao `CTeRecepcaoSincV4` e devolve o `cteProc`.
+
+```ts
+import { readFileSync, writeFileSync } from 'node:fs';
+import { ErroDFe, lerCertificado } from 'acbrjs';
+import { autorizar, cancelar, consultar, gerarDACTE, gerarPDFEvento, statusServico, type CTe } from 'acbrjs/cte';
+
+const cert = lerCertificado(readFileSync('certificado.pfx'), 'senha');
+
+const status = await statusServico('MG', '2', cert);
+if (!status.emOperacao) throw new Error(`SEFAZ: ${status.cStat} ${status.xMotivo}`);
+
+const mun = { cMun: '3106200', xMun: 'BELO HORIZONTE', UF: 'MG' as const };
+const parte = { CPF: '11144477735', xNome: 'CLIENTE', ender: { xLgr: 'RUA B', nro: '2', xBairro: 'CENTRO', ...mun } };
+const cte: CTe = {
+  ide: {
+    cUF: 31, CFOP: '5353', natOp: 'PRESTACAO DE SERVICO DE TRANSPORTE', serie: 888, nCT: 1, dhEmi: new Date(),
+    tpImp: '1', tpEmis: '1', tpAmb: '2', tpCTe: '0', procEmi: '0', verProc: 'meu-sistema 1.0',
+    cMunEnv: mun.cMun, xMunEnv: mun.xMun, UFEnv: 'MG', modal: '01', tpServ: '0',
+    cMunIni: mun.cMun, xMunIni: mun.xMun, UFIni: 'MG', cMunFim: mun.cMun, xMunFim: mun.xMun, UFFim: 'MG',
+    retira: '1', indIEToma: '9', toma: { toma: '0' }, // o tomador é o remetente (toma3)
+  },
+  emit: {
+    CNPJ: '11222333000181', IE: '12345678901', xNome: 'TRANSPORTADORA LTDA',
+    enderEmit: { xLgr: 'RUA A', nro: '1', xBairro: 'CENTRO', ...mun }, CRT: '3',
+  },
+  rem: parte,
+  dest: parte,
+  vPrest: { vTPrest: 100, vRec: 100, Comp: [{ xNome: 'FRETE', vComp: 100 }] },
+  imp: {
+    ICMS: { tipo: 'ICMS45', CST: '40' },
+    IBSCBS: {
+      CST: '000', cClassTrib: '000001',
+      gIBSCBS: {
+        vBC: 100, gIBSUF: { pIBSUF: 0.1, vIBSUF: 0.1 }, gIBSMun: { pIBSMun: 0, vIBSMun: 0 }, vIBS: 0.1,
+        gCBS: { pCBS: 0.9, vCBS: 0.9 },
+      },
+    },
+    vTotDFe: 100,
+  },
+  infCTeNorm: {
+    infCarga: { vCarga: 100, proPred: 'MERCADORIA', infQ: [{ cUnid: '01', tpMed: 'PESO BRUTO', qCarga: 10 }] },
+    infDoc: { infNFe: [{ chave: '35261211444777000161550010000000011876543211' }] },
+    infModal: { rodo: { RNTRC: 'ISENTO' } },
+  },
+};
+
+try {
+  const r = await autorizar(cte, { cert, validarXSD: true });
+  if (r.avisos.length) console.warn(r.avisos);
+  if (!r.autorizado) throw new Error(`Rejeitado: ${r.cStat} ${r.xMotivo}`);
+  // Guarde r.xmlProc (cteProc), r.chave e r.nProt.
+
+  writeFileSync(`${r.chave}.pdf`, await gerarDACTE(r.xmlProc!, { logo: readFileSync('logo.png') }));
+  const a5 = await gerarDACTE(r.xmlProc!, { leiaute: 'a5' }); // A5 em paisagem
+
+  const c = await consultar(r.chave, '2', cert); // c.cStat 100: autorizado
+
+  const canc = await cancelar({ chave: r.chave, nProt: r.nProt!, xJust: 'Frete nao realizado ao cliente', tpAmb: '2' }, cert);
+  if (!canc.sucesso) throw new Error(`Cancelamento rejeitado: ${canc.cStat} ${canc.xMotivo}`);
+  // Guarde canc.xmlProc (procEventoCTe) e imprima o evento:
+  const pdfEvento = await gerarPDFEvento(canc.xmlProc!, { cte: r.xmlProc! });
+} catch (e) {
+  if (e instanceof ErroDFe && (e.tipo === 'tempo' || e.tipo === 'conexao')) {
+    // O CT-e pode ter sido autorizado mesmo sem resposta. Consulte a chave antes de reenviar.
+  }
+  throw e;
+}
+```
+
+- O tomador sai de `ide.toma`: `toma` 0 a 3 gera o `toma3` (remetente, expedidor, recebedor ou destinatário); `toma` 4, o `toma4`, com os dados do tomador.
+- O modal vai em `infCTeNorm.infModal` (`rodo`, `aereo`, `aquav`, `ferrov`, `duto` ou `multimodal`) e tem de bater com `ide.modal`. `validarCTe` valida o CT-e e o XSD do modal.
+- `tpCTe` `'1'` (complementar) leva `infCteComp` no lugar de `infCTeNorm`; `'3'` (substituto), `infCTeNorm.infCteSub`.
+- Em homologação, o `xNome` de remetente, expedidor, recebedor e destinatário sai como `CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL`, como no ACBr.
+- **DACTE:** `gerarDACTE(xml, { logo?, cancelado?, sistema?, leiaute?, epecEnviado? })`, de `cteProc`, `cteSimpProc` ou do CT-e sem protocolo. Retrato A4 com os documentos originários em páginas de continuação; `leiaute: 'a5'` só no 57 normal, complementar e substituto.
+- **PDF de evento:** `gerarPDFEvento(procEventoCTe, { cte?, sistema? })`, para CC-e, cancelamento, EPEC, entrega, insucesso, multimodal, GTV e desacordo (com os cancelamentos). Também em `acbrjs/cteos`.
+- **CT-e Simplificado** (`<CTeSimp>`, `tpCTe` 5 e 6): `autorizarSimp(cteSimp, { cert })` devolve o `cteSimpProc`; `gerarCTeSimp`, `validarCTeSimp` e `gerarAssinadoSimp` como os do 57.
+
+### Eventos e distribuição
+
+Cada evento tem a sua função, que gera, assina e envia o `eventoCTe` (`gerarEvento…` só gera). Sucesso é `sucesso` (cStat 134, 135 ou 136), com o `procEventoCTe` em `xmlProc`.
+
+| Função | Evento | Quem envia |
+|---|---|---|
+| `cartaCorrecao`, `cancelar` | 110110, 110111 | emitente |
+| `enviarEPEC` | 110113, a partir do CT-e com `tpEmis` 4 | emitente |
+| `comprovanteEntrega`, `cancelarComprovanteEntrega` | 110180, 110181 | emitente |
+| `insucessoEntrega`, `cancelarInsucessoEntrega` | 110190, 110191 | emitente |
+| `registroMultimodal`, `informacoesGTV` | 110160, 110170 | emitente |
+| `vincularPagamento`, `cancelarVinculacaoPagamento` | 110300, 110301 | emitente |
+| `prestacaoEmDesacordo`, `cancelarPrestacaoEmDesacordo` | 610110, 610111 | tomador |
+| `apropriarCreditoPresumido`, `estornarApropriacaoCreditoPresumido` | 211110, 211111 (vão ao SVRS) | tomador |
+
+```ts
+import { readFileSync } from 'node:fs';
+import { comprovanteEntrega, distribuicaoDFe, hashEntrega } from 'acbrjs/cte';
+
+// chave e nProt do CT-e autorizado; hashEntrega é o SHA-1 da chave com a imagem do comprovante.
+const foto = readFileSync('canhoto.jpg');
+const ev = await comprovanteEntrega({
+  chave, nProt, tpAmb: '2',
+  dhEntrega: new Date(), nDoc: '12345678909', xNome: 'RECEBEDOR',
+  hashEntrega: hashEntrega(chave, foto), dhHashEntrega: new Date(),
+}, cert);
+if (!ev.sucesso) throw new Error(`Evento rejeitado: ${ev.cStat} ${ev.xMotivo}`);
+// Guarde ev.xmlProc (procEventoCTe).
+
+const r = await distribuicaoDFe({ tpAmb: '2', cnpjCpf: '11222333000181', ultNSU: ultimoGuardado }, cert);
+// Guarde r.ultNSU para a próxima consulta.
+for (const d of r.documentos) {
+  if (d.tipo === 'procCTe') console.log(d.chave, d.resumo.vTPrest); // d.xml é o cteProc completo
+}
+```
+
+- A distribuição vem do Ambiente Nacional. Peça um só entre `ultNSU`, `nsu` e `chave`. Com `ultNSU` igual a `maxNSU`, ou cStat 137, espere 1 hora: consultar antes dá 656, como na NF-e.
+- `consultarCadastro({ uf, tpAmb, cnpj?, cpf?, ie? }, cert)` consulta o cadastro de contribuintes da UF.
+- Os eventos do tomador põem no evento o CNPJ ou CPF de quem assina, não o do emitente.
 
 ## NF-e de ponta a ponta
 
@@ -411,7 +534,7 @@ npm start   # porta 3000; mude com PORT
 
 Todas as rotas são `POST` com JSON e levam `certificado` (o `.pfx` em base64) e `senha`. O certificado é aberto a cada pedido e não fica guardado.
 
-Produção fica bloqueada por padrão: todo `tpAmb` diferente de `'2'` volta com 422. Para liberar, defina `CTEOS_PRODUCAO=1` no ambiente do servidor ou no `.env` (o `npm start` lê o `.env`).
+Produção fica bloqueada por padrão: todo `tpAmb` diferente de `'2'` volta com 422. Para liberar, defina `CTEOS_PRODUCAO=1` (rotas do OS) ou `CTE_PRODUCAO=1` (rotas `/cte/*`, do modelo 57) no ambiente do servidor ou no `.env` (o `npm start` lê o `.env`). Uma trava não libera a outra.
 
 | Rota | Campos além do certificado |
 |---|---|
@@ -419,13 +542,17 @@ Produção fica bloqueada por padrão: todo `tpAmb` diferente de `'2'` volta com
 | `/autorizar` | `cte` (o objeto `CTeOS`, datas `dh*` em ISO 8601), `validarXSD?`, `timeoutMs?` |
 | `/consultar` | `chave`, `tpAmb` |
 | `/cancelar` | `chave`, `nProt`, `xJust`, `tpAmb`, `nSeqEvento?`, `dhEvento?` |
+| `/cte/status`, `/cte/consultar`, `/cte/cancelar` | Os mesmos campos das rotas do OS |
+| `/cte/autorizar` | `cte` (o objeto `CTe` do modelo 57 ou o XML já assinado), `validarXSD?`, `timeoutMs?` |
 
-`/consultar` e `/cancelar` recusam com 422 a chave que não seja de CT-e OS (modelo 67, posições 21-22).
+`/consultar` e `/cancelar` recusam com 422 a chave que não seja de CT-e OS (modelo 67, posições 21-22); `/cte/consultar` e `/cte/cancelar`, a que não seja de modelo 57. Com `cte` em XML, vale o `tpAmb` do XML para a trava. Eventos, Simplificado, distribuição e cadastro não têm rota.
 
 `/dacte` devolve o PDF do DACTE OS (`application/pdf`) e não pede certificado. O corpo é o `cteOSProc`:
 
 - XML puro, com as opções na query: `?cancelado=1&sistema=...`;
 - ou JSON: `{ xml, logo?, cancelado?, sistema? }`, com `logo` PNG ou JPEG em base64.
+
+`/cte/dacte` faz o mesmo com o `cteProc` ou o `cteSimpProc` do modelo 57 e aceita também `leiaute` (`retrato` ou `a5`), no JSON ou na query. XML de outro modelo ou leiaute desconhecido voltam 422.
 
 Rejeição da SEFAZ volta com HTTP 200 e o resultado da função. `ErroDFe` volta como `{ tipo, erro }`: `certificado` 400, `validacao` 422, `conexao` e `sefaz` 502, `tempo` 504. A collection do Insomnia está em `insomnia.json`.
 
@@ -437,6 +564,8 @@ O `tpEmis` do documento escolhe a contingência:
 |---|---|---|
 | CT-e OS | `2` offline | UF, quando ela voltar. QR Code com `sign`; `dhCont` e `xJust` obrigatórios |
 | CT-e OS | `7` SVC-RS, `8` SVC-SP | O SVC, na hora. Sem `dhCont` e `xJust` (a SEFAZ rejeita com 586) |
+| CT-e 57 | `2` offline, `7` SVC-RS, `8` SVC-SP | Como no OS |
+| CT-e 57 | `4` EPEC | O evento 110113 (`enviarEPEC(xml, cert, { xJust })`); o CT-e à UF, depois. QR Code com `sign` |
 | NF-e | `2` FS-IA, `5` FS-DA | UF, quando ela voltar. DANFE com o 2º código de barras |
 | NF-e | `4` EPEC | O evento ao Ambiente Nacional (`enviarEPEC`); a nota à UF, depois |
 | NF-e | `6` SVC-AN, `7` SVC-RS | O SVC, na hora |
@@ -472,7 +601,7 @@ Consulta, cancelamento e carta de correção continuam na UF. Com `svc` (o últi
 
 Rejeição da SEFAZ não é exceção. Ela volta no resultado com `cStat` e `xMotivo`:
 
-| Função | CT-e OS | NF-e | BP-e TM |
+| Função | CT-e e CT-e OS | NF-e | BP-e TM |
 |---|---|---|---|
 | `statusServico` | `emOperacao` (cStat 107) | igual | igual |
 | `autorizar` (`autorizarTM` no BP-e) | `autorizado` (cStat 100 ou 150 no protocolo) | 100, 120 ou 150 | igual |
@@ -480,7 +609,8 @@ Rejeição da SEFAZ não é exceção. Ela volta no resultado com `cStat` e `xMo
 | `cancelar`, `cartaCorrecao` | `sucesso` (cStat 134, 135 ou 136) | `sucesso` (cStat 135, 136 ou 155) | `sucesso` (cStat 135 ou 136), sem carta de correção |
 | `inutilizar` | — | `sucesso` (cStat 102) | — |
 | `manifestar` | — | `sucesso` (cStat 135 ou 136) | — |
-| `distribuicaoDFe` | — | cStat 138 com documentos, 137 sem | — |
+| `distribuicaoDFe` | cStat 138 com documentos, 137 sem | igual | — |
+| `consultarCadastro` | cStat 111 (um cadastro) ou 112 (vários) | — | — |
 
 Os demais problemas lançam `ErroDFe` (o antigo `ErroCTe` continua exportado como apelido), cujo campo `tipo` diz o que houve:
 
@@ -510,7 +640,7 @@ npm test
 npm run typecheck
 ```
 
-Os testes sem rede comparam o XML com o do ACBr, validam no XSD e verificam a assinatura. Os testes reais só rodam com variáveis de ambiente; veja os comentários em `test/soap.test.ts`, `test/autorizar.test.ts` e `test/evento.test.ts` (CT-e), em `test/nfe/*.test.ts` (NF-e), em `test/bpe/*.test.ts` (BP-e TM) e em `test/nfse/*.test.ts` (NFS-e).
+Os testes sem rede comparam o XML com o do ACBr, validam no XSD e verificam a assinatura. Os testes reais só rodam com variáveis de ambiente; veja os comentários em `test/cte/*.test.ts` (CT-e modelo 57), em `test/cteos/*.test.ts` (CT-e OS), em `test/nfe/*.test.ts` (NF-e), em `test/bpe/*.test.ts` (BP-e TM) e em `test/nfse/*.test.ts` (NFS-e).
 
 
 ## Licença e origem

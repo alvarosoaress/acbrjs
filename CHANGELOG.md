@@ -2,18 +2,37 @@
 
 Mudanças do pacote `acbrjs` por versão. Quebras de compatibilidade vêm primeiro, com o que fazer para migrar. Até a 1.0.0, o histórico está só no `git log`.
 
-## [Não publicado]
+## [3.0.0] - 2026-12-17
+
+Entra o CT-e de cargas (modelo 57), em `acbrjs/cte`. O CT-e OS ganha subcaminho próprio, `acbrjs/cteos`.
 
 ### Quebras
 
-- CT-e OS: sai da raiz `acbrjs` e de `acbrjs/cte` e passa para `acbrjs/cteos`, com os mesmos nomes (`gerarCTeOS`, `autorizar`, `gerarDACTE`, `validarCTeOS`…). Troque `from 'acbrjs'` ou `from 'acbrjs/cte'` por `from 'acbrjs/cteos'` nos imports do OS. O comum (`lerCertificado`, `assinar`, `validarXSD`, `ErroDFe`/`ErroCTe`, `lerTag`, `UF`…) continua em `acbrjs`. `acbrjs/cte` fica com os serviços da família (status, consulta, cancelamento, CC-e, QR Code) e recebe o CT-e modelo 57.
-- Servidor HTTP: a trava de produção das rotas do OS passa de `CTE_PRODUCAO` para `CTEOS_PRODUCAO`. Renomeie a variável no ambiente do servidor.
-- Servidor HTTP: `/consultar` e `/cancelar` recusam com 422 a chave que não seja de CT-e OS (modelo 67).
+Para migrar o CT-e OS:
+
+1. Troque nos imports do OS `from 'acbrjs'` e `from 'acbrjs/cte'` por `from 'acbrjs/cteos'`. Os nomes são os mesmos (`gerarCTeOS`, `autorizar`, `consultar`, `cancelar`, `cartaCorrecao`, `statusServico`, `gerarDACTE`, `validarCTeOS`, `verificar`…), e os tipos também (`CTeOS`, `Autorizacao`, `ConfigEnvio`…). O `tsc` aponta cada import esquecido, porque `CTeOS` e o `CTe` do modelo 57 são tipos diferentes.
+2. O comum continua em `acbrjs`: `lerCertificado`, `assinar`, `validarXSD`, `ErroDFe`/`ErroCTe`, `lerTag`, `UF`, `dataHoraUF`, `ufDoCodigo`, `codigoDaUF`. A raiz deixa de exportar qualquer função de CT-e.
+3. `acbrjs/cte` passa a ser o modelo 57: `autorizar`, `gerarAssinado`, `verificar` e `gerarDACTE` de lá recebem um `CTe` (modelo 57), não um `CTeOS`.
+4. Servidor HTTP: a trava de produção das rotas do OS passa de `CTE_PRODUCAO` para `CTEOS_PRODUCAO`. Renomeie a variável no ambiente do servidor. `CTE_PRODUCAO` agora libera só as rotas `/cte/*`, do modelo 57.
+5. Servidor HTTP: `/consultar` e `/cancelar` recusam com 422 a chave que não seja de CT-e OS (modelo 67).
+
+Para quem roda os testes reais deste repositório: cada documento lê só as próprias variáveis, sem recuo para as de outro. As do OS passam de `CTE_*` para `CTEOS_*` (`CTEOS_PFX`, `CTEOS_PFX_SENHA`, `CTEOS_UF`, `CTEOS_IE`, `CTEOS_CMUN`, `CTEOS_XMUN`, `CTEOS_EMITIR`, `CTEOS_CANCELAR`, `CTEOS_CHAVE`, `CTEOS_NPROT`, `CTEOS_CONTINGENCIA`); `CTE_*` passa a ser do modelo 57; a NF-e ganha `NFE_PFX` e `NFE_PFX_SENHA`; o BP-e deixa de recuar para `CTE_PFX`.
 
 ### Novidades
 
-- Servidor HTTP: `/autorizar` (OS) e `/cte/autorizar` aceitam o XML já assinado em `cte`. A trava de produção segue o `tpAmb` do documento enviado (do XML ou de `cte.ide.tpAmb`) e ignora o `tpAmb` do corpo; antes, o XML em string era sempre bloqueado.
-- Servidor HTTP: rotas `/cte/status`, `/cte/autorizar`, `/cte/consultar` e `/cte/cancelar` para o CT-e modelo 57, com a trava `CTE_PRODUCAO`.
+- CT-e modelo 57 (layout 4.00) em `acbrjs/cte`: `gerarCTe`, `validarCTe` (CT-e e XSD do modal), `verificar`, `autorizar` (`CTeRecepcaoSincV4`, devolve o `cteProc`) e `gerarAssinado`. Normal, complementar e substituto; tomador em `toma3` ou `toma4`; os 6 modais: rodoviário, aéreo, aquaviário, ferroviário, dutoviário e multimodal.
+- CT-e Simplificado (`<CTeSimp>`, `tpCTe` 5 e 6): `gerarCTeSimp`, `validarCTeSimp`, `autorizarSimp` (devolve o `cteSimpProc`), `gerarAssinadoSimp`, `verificarSimp`.
+- Contingência do modelo 57: offline (`tpEmis` 2), SVC-RS e SVC-SP (7, 8) e EPEC (4): `enviarEPEC` e `gerarEPEC` tiram o evento 110113 do próprio CT-e. `chaveContingenciaCTe` dá a chave de contingência do DACTE.
+- Eventos do modelo 57, cada um com a sua função (e `gerarEvento…` para só gerar): comprovante e insucesso de entrega e os cancelamentos (`comprovanteEntrega`, `insucessoEntrega`, `hashEntrega`…), registro multimodal, informações da GTV, vinculação de pagamento e o cancelamento, prestação em desacordo e o cancelamento, apropriação de crédito presumido e o estorno. Os do tomador levam o CNPJ ou CPF de quem assina.
+- Distribuição DF-e do CT-e (`distribuicaoDFe`, por `ultNSU`, NSU ou chave) e consulta de cadastro (`consultarCadastro`), em `acbrjs/cte` e em `acbrjs/cteos`.
+- DACTE do modelo 57 (`gerarDACTE`): retrato A4 com todos os modais, perigosos, fluxo da carga, veículos novos, complementar, substituto e Simplificado, e os documentos originários em páginas de continuação; `leiaute: 'a5'` para o A5 em paisagem; `epecEnviado` para o EPEC já aceito.
+- PDF de evento do CT-e (`gerarPDFEvento`), para o 57 e o OS: CC-e, cancelamento, EPEC, entrega, insucesso, multimodal, GTV, desacordo e os cancelamentos. Com `cte`, imprime também os quadros do documento, do emitente e do tomador.
+- Servidor HTTP: rotas `/cte/status`, `/cte/autorizar`, `/cte/consultar`, `/cte/cancelar` e `/cte/dacte` (com `leiaute`) para o modelo 57, com a trava `CTE_PRODUCAO`. `/cte/consultar` e `/cte/cancelar` recusam com 422 a chave que não seja de modelo 57.
+- Servidor HTTP: `/autorizar` (OS) e `/cte/autorizar` aceitam o XML já assinado em `cte`.
+
+### Correções
+
+- Servidor HTTP: com o XML assinado em `cte`, a trava de produção segue o `tpAmb` do XML e ignora o do corpo. Antes, o XML em string era sempre tratado como produção e bloqueado.
 
 ## [2.0.0] - 2026-12-16
 

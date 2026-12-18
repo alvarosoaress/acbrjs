@@ -27,6 +27,7 @@ CTeOS_TO_H ──Usar=──▶ CTe_TO_H ──Usar=──▶ CTe_SVRS_H ──�
 - **Nomes de chave ignoram maiúsculas**, como no INI do Delphi; `src/comum/servicos.ts` guarda tudo em minúsculas.
 - **Valores com espaço no fim** existem (`URL-QRCode=…/qrCode `); o leitor apara.
 - **Versão por fallback**: sem `_4.00`, vale a maior versão menor que a pedida (ex.: `_3.00`). Uma URL `_4.00` ausente pode levar silenciosamente ao serviço 3.00, que não aceita o layout 4.00.
+- **CT-e modelo 57**: autorização em `CTeRecepcaoSinc_4.00` e `CTeRecepcaoSimp_4.00` da seção `CTe_<UF>`; EPEC em `RecepcaoEventoAN`; crédito presumido no `RecepcaoEvento` de `CTe_SVRS_*`; distribuição em `CTeDistribuicaoDFe_1.00` de `CTe_AN_*`; cadastro em `CTeConsultaCadastro_3.00` (a única versão; quando ela existe vazia, `urlServico` segue o `Usar=`). Em várias seções `CTeRecepcaoSinc_3.00` existe vazia: a versão pedida é sempre a 4.00.
 - **A URL do QR Code fica na seção do CT-e** (`CTe_*`), não na do OS. No BP-e, `URL-QRCode` e `URL-ConsultaBPe` ficam em `BPe_<UF>`, e o DABPe as lê de lá.
 
 ## Como modificar com segurança

@@ -6,17 +6,19 @@ Biblioteca Node.js + TypeScript que **emite CT-e OS** (Conhecimento de Transport
 
 Cobre **autorização**, **status do serviço**, **consulta**, **cancelamento**, **carta de correção** (`cartaCorrecao`) e o **DACTE OS em PDF** (`gerarDACTE`).
 
+Emite também o **CT-e de cargas** (modelo 57, layout 4.00, raiz `<CTe>`), portado do ACBrCTe, na entrada `acbrjs/cte`: normal, complementar e substituto, os 6 modais (rodoviário, aéreo, aquaviário, ferroviário, dutoviário, multimodal), o **CT-e Simplificado** (`<CTeSimp>`, `tpCTe` 5 e 6, sufixo `Simp`), os 14 eventos do ACBr no 4.00 (CC-e, cancelamento, EPEC, entrega, insucesso, multimodal, GTV, vinculação de pagamento, desacordo, crédito presumido e os cancelamentos), **distribuição DF-e** por NSU e por chave, **consulta de cadastro**, o **DACTE** retrato A4 e A5 (`gerarDACTE`, `leiaute: 'a5'`) e o **PDF de evento** (`gerarPDFEvento`, também do OS). Distribuição, cadastro e PDF de evento também saem de `acbrjs/cteos`.
+
 Também emite **NF-e** (modelo 55, layout 4.00), portada do ACBrNFe, na entrada `acbrjs/nfe`: os mesmos serviços, mais **inutilização**, **manifestação do destinatário**, **importação por NSU** (`distribuicaoDFe`), o **DANFE retrato** com várias páginas (`gerarDANFE`) e o **PDF de evento** (`gerarPDFEvento`; `imprimir`: o DANFE sem evento, senão o primeiro evento da nota, como o ACBr), no leiaute da reforma tributária por padrão. Fora: NFC-e, consulta de cadastro e os grupos de veículo, medicamento, arma, combustível, importação, exportação e ISSQN.
 
 E emite o **BP-e TM** (Bilhete de Passagem Eletrônico de Transporte Metropolitano, modelo 63, layout 1.00), portado do ACBrBPe, na entrada `acbrjs/bpe`: autorização (`autorizarTM`), status, consulta, cancelamento e o **DABPe TM** em PDF (`gerarDABPeTM`, layout próprio). Fora: o BP-e de passagem, outros eventos, compra governamental e CSRT.
 
 E emite a **NFS-e do Padrão Nacional** (DPS 1.01 em produção, 1.02 na produção restrita), portada do provedor `PadraoNacional` do ACBrNFSeX, na entrada `acbrjs/nfse`: emissão (`emitir`), consultas (`consultar`, `consultarDPS`, `consultarEventos`), cancelamento, substituição (DPS com `subst`), distribuição por NSU na ADN e o **DANFSe** em PDF (`gerarDANFSe`). **Só o Padrão Nacional, para sempre**: nenhum outro provedor municipal, nem camada de provedor. Grupos fora do escopo em `planos/nfse/PROGRESSO.md` §Futuras implementações.
 
-**É a biblioteca fiscal; regra de cliente fica fora.** Cada cliente tem uma camada de regras que depende deste pacote e importa de `acbrjs`. Cada documento fiscal tem as suas camadas. Fica de fora no CT-e: DACTE de eventos (cancelamento), modais além do rodoviário (`rodoOS`) e o EPEC e a FS-DA (o XSD do OS não aceita).
+**É a biblioteca fiscal; regra de cliente fica fora.** Cada cliente tem uma camada de regras que depende deste pacote e importa de `acbrjs`. Cada documento fiscal tem as suas camadas. Fica de fora no CT-e OS: modais além do rodoviário (`rodoOS`) e o EPEC e a FS-DA (o XSD do OS não aceita). No 57: anulação (`tpCTe` 2, saiu do 4.00), inutilização (descontinuada), FS-DA, `tpEmis` 3, GTV-e (modelo 64) e os eventos do fisco.
 
-**Contingência** nos três: CT-e OS offline (`tpEmis` 2) e SVC (7, 8); NF-e FS-IA (2), EPEC (4, `enviarEPEC`), FS-DA (5) e SVC (6, 7); BP-e TM offline (2). O `tpEmis` escolhe o servidor da autorização; `autorizar` aceita o XML já assinado, para transmitir depois a mesma chave. Plano e histórico em `planos/contingencia/`.
+**Contingência** nos quatro: CT-e OS offline (`tpEmis` 2) e SVC (7, 8); CT-e 57 offline (2), EPEC (4, `enviarEPEC`) e SVC (7, 8); NF-e FS-IA (2), EPEC (4, `enviarEPEC`), FS-DA (5) e SVC (6, 7); BP-e TM offline (2). O `tpEmis` escolhe o servidor da autorização; `autorizar` aceita o XML já assinado, para transmitir depois a mesma chave. Plano e histórico em `planos/contingencia/`.
 
-Estado: as 8 partes de `PLANO.md` estão prontas. O critério de pronto foi atingido em 2026-11-11: um CT-e OS foi emitido, consultado e cancelado em homologação (MG, série 888) só pelo código Node. O histórico de cada parte e os desvios do ACBr estão em `PROGRESSO.md`. A NF-e atingiu o mesmo critério em 2026-11-12, com DANFE do `nfeProc`; plano e histórico em `planos/nfe/`. O BP-e TM, em 2026-11-16, com DABPe aprovado no olho; plano e histórico em `planos/bpetm/`. A NFS-e, em 2026-12-04: emitida e cancelada na produção restrita (série 888), DANFSe aprovado no olho; plano e histórico em `planos/nfse/`.
+Estado: as 8 partes de `PLANO.md` estão prontas. O critério de pronto foi atingido em 2026-11-11: um CT-e OS foi emitido, consultado e cancelado em homologação (MG, série 888) só pelo código Node. O histórico de cada parte e os desvios do ACBr estão em `PROGRESSO.md`. A NF-e atingiu o mesmo critério em 2026-11-12, com DANFE do `nfeProc`; plano e histórico em `planos/nfe/`. O BP-e TM, em 2026-11-16, com DABPe aprovado no olho; plano e histórico em `planos/bpetm/`. A NFS-e, em 2026-12-04: emitida e cancelada na produção restrita (série 888), DANFSe aprovado no olho; plano e histórico em `planos/nfse/`. O CT-e modelo 57, em 2026-12-17: normal, Simplificado, offline, SVC e EPEC autorizados em MG homologação (série 888), eventos registrados, DACTE A4, A5 e PDF de evento aprovados no olho; plano, desvios e pendências em `planos/cte/`. Sai na 3.0.0, com o OS em `acbrjs/cteos`.
 
 ## Stack tecnológica
 
@@ -54,7 +56,7 @@ CTEOS_PFX=caminho/do/certificado.pfx CTEOS_PFX_SENHA=<senha> npm test   # + cert
 
 A senha do certificado de testes **não** fica no repositório. Peça ao usuário.
 
-Cada documento lê só as próprias variáveis, sem recuo para as de outro: `CTEOS_*` (CT-e OS), `CTE_*` (CT-e modelo 57, a partir da parte 06 de `planos/cte/`), `NFE_*` (com `NFE_PFX`/`NFE_PFX_SENHA`), `BPETM_PFX`/`BPE_*` e `NFSE_*`. Sem a variável, o teste real é pulado.
+Cada documento lê só as próprias variáveis, sem recuo para as de outro: `CTEOS_*` (CT-e OS), `CTE_*` (CT-e modelo 57), `NFE_*` (com `NFE_PFX`/`NFE_PFX_SENHA`), `BPETM_PFX`/`BPE_*` e `NFSE_*`. Sem a variável, o teste real é pulado.
 
 O BP-e TM lê o próprio certificado do `.env` (`BPETM_PFX`, `BPETM_PFX_SENHA`). A emissão real pede também `BPE_IE`, `BPE_TAR`, `BPE_CMUN`, `BPE_XMUN` e `BPE_CEP`; consulta e cancelamento, `BPE_CHAVE` e `BPE_NPROT`. Detalhes em [`test/CLAUDE.md`](test/CLAUDE.md).
 
@@ -68,7 +70,7 @@ A NFS-e lê do `.env` `NFSE_PFX`, `NFSE_PFX_SENHA` e `NFSE_IM` (alguns municípi
 
 O pacote é publicado como **`acbrjs`** no npm público. Pré-requisito, uma vez por máquina: `npm login` e `gh auth login` (GitHub CLI). Commits em português brasileiro. `/publicar` roda os passos abaixo com conferência e aceite.
 
-1. `npm test` e `npm run typecheck` verdes. Enquanto o plano do CT-e modelo 57 (`planos/cte/`) não chega à parte 16, nada é publicado: a separação do OS quebra a API e sai na 3.0.0.
+1. `npm test` e `npm run typecheck` verdes. A primeira publicação depois do plano do CT-e modelo 57 (`planos/cte/`) é a 3.0.0 (`major`): a separação do OS quebra a API.
 2. `CHANGELOG.md`: uma seção `## [x.y.z] - AAAA-MM-DD` no topo, com `### Quebras` (o que fazer para migrar) antes de `### Novidades` e `### Correções`. Comportamento visto por quem usa, não refatoração. Commite antes do passo 3.
 3. `npm version patch` — `minor` para funcionalidade nova, `major` se quebrar a API pública. Cria commit e tag.
 4. `npm publish` — o `prepare` roda o build antes; só `dist/`, `schemas/`, `data/`, `CHANGELOG.md`, `LICENSE` e `README.md` vão no pacote.
@@ -88,18 +90,20 @@ O pacote é publicado como **`acbrjs`** no npm público. Pré-requisito, uma vez
 | Pasta / arquivo | Responsabilidade |
 |---|---|
 | `src/comum/` | O que vale para qualquer documento: certificado, assinatura, montador de XML, utilitários, `ErroDFe`, SOAP, leitura do `.ini`, XSD. Não importa nada de `src/<documento>/` |
-| `src/cte/` | Família CT-e (modelos 57 e 67): tipos e grupos comuns, status, consulta, eventos (`evento.ts`, cancelamento, CC-e), QR Code. `cte/index.ts` é a entrada `acbrjs/cte` (o modelo 57 entra a partir da parte 02 de `planos/cte/`). Nunca importa de `cte/os/` |
+| `src/cte/` | Família CT-e (modelos 57 e 67: tipos e grupos comuns, status, consulta, eventos, QR Code, distribuição, cadastro, PDF de evento, bandas comuns do DACTE) e o modelo 57 (modelo, gerador, modais, autorização, contingência, EPEC, eventos de entrega, do emitente e do tomador, DACTE A4 e A5). `cte/index.ts` é a entrada `acbrjs/cte`. Nunca importa de `cte/os/` |
+| `src/cte/simp/` | CT-e Simplificado (`<CTeSimp>`): modelo, gerador, XSD, autorização. Exportado por `acbrjs/cte` |
 | `src/cte/os/` | CT-e OS: modelo, gerador, autorização, avisos, XSD, DACTE. `cte/os/index.ts` é a entrada `acbrjs/cteos`. Importa de `src/cte/` só os módulos da família |
 | `src/nfe/` | NF-e: modelo, gerador, serviços, eventos, inutilização, manifestação, distribuição, avisos, DANFE. `nfe/index.ts` é a entrada `acbrjs/nfe` |
 | `src/bpe/` | BP-e TM: modelo, gerador, serviços, cancelamento, DABPe. `bpe/index.ts` é a entrada `acbrjs/bpe` |
 | `src/nfse/` | NFS-e Padrão Nacional: modelo, gerador da DPS, emissão, consultas, cancelamento, distribuição, DANFSe. `nfse/index.ts` é a entrada `acbrjs/nfse` |
 | `src/index.ts` | Entrada `acbrjs`: só o comum. Cada documento entra só como subcaminho (`acbrjs/cteos`, `acbrjs/nfe`…), porque os nomes dos serviços se repetem. Mapa em [`src/CLAUDE.md`](src/CLAUDE.md) |
 | `dist/` | Saída do `npm run build` (`tsconfig.build.json`). Ignorado; não edite |
-| `test/` | Testes `node:test`, uma pasta por documento (`cteos/` com o XML de referência do OS, `cte/`, `nfe/`, `bpe/`, `nfse/`) e `apoio.ts` genérico (certificado de teste, `titular`, XSD). Ver [`test/CLAUDE.md`](test/CLAUDE.md) |
-| `schemas/<documento>/` | XSD oficiais, uma pasta por documento (`cte/`: 19 XSD 4.00; `nfe/`: 51; `bpe/`: 30 XSD 1.00; `nfse/`: 10 XSD 1.01 de produção, mais 10 XSD 1.02 em `nfse/homologacao/`). **Read-only**. Ver [`schemas/CLAUDE.md`](schemas/CLAUDE.md) |
+| `test/` | Testes `node:test`, uma pasta por documento (`cte/` com os XML de referência do 57 e a referência escrita à mão do Simplificado, `cteos/` com o XML de referência do OS, `nfe/`, `bpe/`, `nfse/`) e `apoio.ts` genérico (certificado de teste, `titular`, XSD). Ver [`test/CLAUDE.md`](test/CLAUDE.md) |
+| `schemas/<documento>/` | XSD oficiais, uma pasta por documento (`cte/`: 45 XSD 4.00, do 57, do Simplificado, do OS e dos eventos; `nfe/`: 51; `bpe/`: 30 XSD 1.00; `nfse/`: 10 XSD 1.01 de produção, mais 10 XSD 1.02 em `nfse/homologacao/`). **Read-only**. Ver [`schemas/CLAUDE.md`](schemas/CLAUDE.md) |
 | `data/ACBrCTeServicos.ini`, `data/ACBrNFeServicos.ini`, `data/ACBrBPeServicos.ini` | URLs dos webservices por UF e ambiente, copiados do ACBr sem alteração. Ver [`data/CLAUDE.md`](data/CLAUDE.md). A NFS-e não usa `.ini`: as URLs ficam em `src/nfse/servicos.ts` |
 | `data/logo-nfs-e-horizontal.png` | Logo da NFS-e do DANFSe, do ACBr |
 | `saida/` | `cteOSProc`, `nfeProc` e NFS-e gravados pelos testes de emissão real, e os PDF conferidos no olho. Ignorado pelo git |
+| `planos/cte/` | Plano do CT-e modelo 57 em 16 partes, `PROGRESSO.md` com desvios do ACBr, testes reais e pendências |
 | `planos/nfe/` | Plano da NF-e em partes, `PROGRESSO.md` com desvios do ACBr, notas emitidas e pendências |
 | `planos/bpetm/` | O mesmo para o BP-e TM |
 | `planos/nfse/` | O mesmo para a NFS-e |
@@ -129,6 +133,17 @@ statusServico(uf) ──consStatServCTe──▶ CTeStatusServicoV4 ──▶ cS
 ```
 
 A URL de cada serviço sai do `.ini`: a seção `CTeOS_<UF>_<P|H>` redireciona com `Usar=` para `CTe_<UF>_<P|H>`, que pode redirecionar de novo (por exemplo, para `CTe_SVRS_H`).
+
+Autorização do CT-e modelo 57 (`autorizar` em `src/cte/autorizar.ts`). Mesmo caminho do OS, com outro serviço e outro documento final:
+
+```
+objeto CTe ──gerarCTe──▶ XML sem assinatura (toma3/toma4, infCTeNorm ou infCteComp, infModal do modal)
+   ──assinar('infCte')──▶ ──adicionarQRCode (sign com tpEmis 2 e 4)──▶ ──validarCTe (opcional: CT-e + XSD do modal)──▶
+   gzip + base64 ──▶ CTeRecepcaoSincV4 (seção CTe_*, tpEmis 7/8 ao SVC) ──▶ retCTe + protCTe ──▶ { autorizado, xmlProc (cteProc) }
+objeto CTeSimp ──gerarCTeSimp──▶ … ──▶ CTeRecepcaoSimpV4 ──▶ retCTeSimp ──▶ { autorizado, xmlProc (cteSimpProc) }   (autorizarSimp)
+```
+
+Os eventos do 57 usam `gerarEvento`/`enviarEvento` de `src/cte/evento.ts`. Vão à UF da chave; o EPEC (110113) vai a `RecepcaoEventoAN` e o crédito presumido (211110, 211111) ao `CTe_SVRS`. Os do tomador (610110, 211110 e os cancelamentos) levam o CNPJ/CPF do autor, não o do emitente. A distribuição DF-e vai a `CTe_AN` (`CTeDistribuicaoDFe`, `distDFeInt` 1.00); o cadastro, a `CTe_<UF>` (`CTeConsultaCadastro`, namespace da NF-e).
 
 Autorização da NF-e (`autorizar` em `src/nfe/autorizar.ts`). Sem QR Code e sem gzip:
 
@@ -185,6 +200,8 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 
     Testes offline usam dados fictícios com DV válido: CNPJ `11222333000181` e `11444777000161`. Testes reais tiram o emitente do certificado (`titular`) e o cadastro do `.env`. **Precisa de uma nota emitida pela biblioteca?** Procure em `saida/`, ignorada pelo git: cada XML traz chave, protocolo e emitente. As que não podem ser canceladas nem inutilizadas estão em `saida/reservadas.txt`, uma chave por linha. Antes de commitar, rode `git diff --cached` e procure esses dados.
 
+16. **`src/cte/os/` importa de `src/cte/` só os módulos da família** (`tipos`, `grupos`, `qrcode`, `status`, `consultar`, `evento`, `cancelar`, `cce`, `distribuicao`, `cadastro`, `pdfEvento`, `dacteBase`), nunca o que é do 57 (`model`, `gerar`, `autorizar`, `dacte`…). `src/cte/` nunca importa de `src/cte/os/`. O 57 sai de `acbrjs/cte`, o OS de `acbrjs/cteos`.
+
 ## Guia de diagnóstico por sintoma
 
 | Sintoma | Onde investigar |
@@ -232,13 +249,23 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 | CT-e: cStat 586 (dhCont/xJust fora do offline) | No SVC (`tpEmis` 7, 8) o CT-e não leva `dhCont`/`xJust`; `gerarCTeOS` já recusa |
 | CT-e: cStat 853 (`sign` não informado) | QR Code da contingência sem `sign`. `gerarAssinado`/`adicionarQRCode` precisam do `cert` |
 | CT-e/NF-e: 114 no status do SVC | O SVC não está ativado para a UF. Mande à UF ou espere a ativação |
+| CT-e 57: `ErroDFe` com o modal | A chave de `infModal` (`rodo`, `aereo`…) tem de bater com `ide.modal`, e só uma. `infDoc`, `infUnidCarga`/`infUnidTransp` e `idDocAnt` são *choice* no XSD: mais de uma lista lança erro |
+| CT-e 57: 513 "UF nao atendida pela SVC-RS" no crédito presumido | Visto em MG homologação: o `CTe_SVRS` do `.ini` (destino do ACBr para 211110/211111) é o mesmo host do SVC-RS. Pendência externa |
+| CT-e 57: 679 no registro multimodal | O CT-e não é do modal 06 (multimodal) |
+| CT-e 57: 1003 na vinculação de pagamento | O CT-e não tem o grupo de pagamento (`nPag`) que o evento cita |
+| CT-e 57: 637 no desacordo | `dhEvento` anterior ao `dhRecbto` do CT-e. Espere o protocolo antes de mandar o evento |
+| CT-e Simplificado: 867 | Falta `infRespTec`, exigido pela SEFAZ |
+| CT-e 57: 422 em `/cte/consultar`, `/cte/cancelar` ou `/cte/dacte` | Chave ou XML de outro modelo (o OS vai nas rotas sem `/cte`), ou `leiaute` desconhecido |
+| `A5 só existe para o CT-e 57` | `leiaute: 'a5'` com o OS ou o Simplificado. Só o 57 normal, complementar e substituto |
+| `gerarPDFEvento` lança `ErroDFe('validacao')` | Evento sem leiaute no ACBr (vinculação de pagamento, crédito presumido) |
 | `SyntaxError` ao rodar `.ts` | Sintaxe não apagável (`enum`, parameter property) ou Node abaixo de 22.18 |
 
 ## O que NUNCA fazer sem aprovação humana
 
 - Enviar qualquer coisa com **`tpAmb: '1'` (produção)** ou ligar `CTEOS_PRODUCAO=1` (ou `CTE_PRODUCAO=1`, nas rotas do modelo 57) no servidor. Gera documento fiscal com validade jurídica.
 - Usar o **certificado de testes** com série diferente de **888**.
-- Rodar `CTEOS_EMITIR=1`, `CTEOS_CANCELAR=1`, `CTEOS_CONTINGENCIA=1` ou os `CTE_*` de emissão, cancelamento e evento do modelo 57 em loop ou em CI: cada execução cria ou cancela um CT-e real na base de homologação da SEFAZ.
+- Rodar `CTEOS_EMITIR=1`, `CTEOS_CANCELAR=1`, `CTEOS_CONTINGENCIA=1` ou, no modelo 57, `CTE_EMITIR=1`, `CTE_CONTINGENCIA=1`, `CTE_SIMP_EMITIR=1`, `CTE_EVENTOS_ENTREGA=1`, `CTE_EVENTOS_EMITENTE=1`, `CTE_EVENTOS_TOMADOR=1`, `CTE_DISTRIBUICAO=1` ou `CTE_CADASTRO=1` em loop ou em CI: cada execução cria um CT-e ou registra um evento real na base de homologação da SEFAZ; a distribuição repetida dá 656.
+- CT-e: consultar a distribuição DF-e ou o cadastro em produção.
 - Gravar senha de certificado, `.pfx` ou PEM de chave no repositório, em log ou em memória persistente. `*.pfx` está no `.gitignore`.
 - Editar `schemas/*.xsd` ou `data/ACBrCTeServicos.ini` à mão. Atualização = copiar a versão nova inteira do ACBr ou do portal da SEFAZ.
 - Trocar algoritmo de assinatura, canonicalização ou digest (`src/comum/assinar.ts`). Eles são fixados pelo Manual do CT-e.
@@ -260,6 +287,7 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 | Endereços dos serviços, `Usar=`, versões | [`data/CLAUDE.md`](data/CLAUDE.md) |
 | Exemplo de uso de ponta a ponta, tabela de resultados e erros | [`README.md`](README.md) |
 | Desvios do ACBr, CT-e emitidos em homologação, pendências | [`PROGRESSO.md`](PROGRESSO.md) |
+| O mesmo para o CT-e modelo 57 | [`planos/cte/PROGRESSO.md`](planos/cte/PROGRESSO.md) |
 | O mesmo para a NF-e | [`planos/nfe/PROGRESSO.md`](planos/nfe/PROGRESSO.md) |
 | O mesmo para o BP-e TM | [`planos/bpetm/PROGRESSO.md`](planos/bpetm/PROGRESSO.md) |
 | O mesmo para a NFS-e | [`planos/nfse/PROGRESSO.md`](planos/nfse/PROGRESSO.md) |
@@ -273,6 +301,13 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 
 | Termo | Significado |
 |---|---|
+| **CT-e (modelo 57)** | CT-e de cargas. Raiz `<CTe>` (sem `versao`); o documento a guardar é o `cteProc` |
+| **CT-e Simplificado** | `<CTeSimp>`, também modelo 57 (`tpCTe` 5, ou 6 substituto): várias entregas (`det`) num CT-e só; o documento a guardar é o `cteSimpProc` |
+| **toma3 / toma4** | Tomador do 57: `toma3` aponta um dos participantes (0 remetente, 1 expedidor, 2 recebedor, 3 destinatário); `toma4` traz outro tomador com os dados dele. O modelo tem só `ide.toma`; o gerador escolhe a tag |
+| **infCTeNorm / infCteComp** | Grupo do CT-e normal e do substituto (carga, documentos, modal) / do complementar (chaves dos CT-e complementados) |
+| **docAnt** | Documentos de transporte anteriores (redespacho, subcontratação), em papel ou eletrônicos |
+| **Modais do 57** | `rodo`, `aereo`, `aquav`, `ferrov`, `duto` e `multimodal` em `infModal`, cada um com XSD próprio |
+| **EPEC do CT-e** | Contingência `tpEmis` 4: o evento 110113 vai a `RecepcaoEventoAN` com os dados do CT-e, que é transmitido depois. O XSD o marca "em desativação" |
 | **CT-e OS** | CT-e Outros Serviços, modelo 67: transporte de pessoas (`tpServ` 6), de valores (7) e excesso de bagagem (8). Raiz do XML: `<CTeOS>` |
 | **Chave de acesso** | 44 dígitos: cUF, AAMM, CNPJ, modelo, série, nCT, tpEmis, cCT e cDV. Gerada por `gerarChave` (`src/comum/util.ts`) |
 | **cCT / cDV** | Código numérico aleatório de 8 dígitos / dígito verificador módulo 11 da chave |
@@ -332,5 +367,6 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 - **NF-e sem teste real:** manifestação, distribuição, inutilização e carta de correção só passaram por envio simulado.
 - **NFS-e:** só um município foi testado de verdade. Outros municípios podem ter regras de cadastro (como a IM obrigatória) que só aparecem na primeira emissão. A produção (NT anterior) nunca recebeu DPS daqui.
 - **CT-e OS offline em MG homologação:** com o `sign` certo, a SEFAZ-MG devolve `cteRecepcaoOSResult` vazio depois de ~11 s e o CT-e não fica na base (217). Sem `sign`, 853; com SHA-256, 855; com o `sign` URL-codificado, 999. Nenhum CT-e offline foi autorizado ainda.
-- **SVC do CT-e e BP-e offline sem teste real:** o SVC-SP respondeu 114 (desabilitado para MG) em 2026-12-10; o BP-e real pede o cadastro do `.env` (`BPE_*`), ausente.
+- **SVC do CT-e OS e BP-e offline sem teste real:** o SVC-SP respondeu 114 (desabilitado para MG) em 2026-12-10; o BP-e real pede o cadastro do `.env` (`BPE_*`), ausente. No 57, em 2026-12-17, o status do SVC-SP deu 114, mas a autorização voltou 100.
+- **CT-e 57, eventos sem registro real:** registro multimodal (679: o CT-e de teste é rodoviário), vinculação de pagamento (1003: o CT-e de teste não tem o pagamento) e crédito presumido (513 no `CTe_SVRS`). Fechados com envio simulado. Não confirmado no MOC do OS se ele aceita os eventos de GTV, vinculação de pagamento e desacordo (hoje só no 57).
 - **NF-e, reforma tributária:** família monofásica (`gIBSCBSMono`, CST 620), `gCredPresIBSZFM` (CST 810) e `gALCZFMCBS` não foram portados.
