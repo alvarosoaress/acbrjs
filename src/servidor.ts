@@ -81,7 +81,8 @@ export const servidor = createServer(async (req, res) => {
       };
       // Só o 57 tem A5; leiaute desconhecido volta 422 (ErroDFe de validação).
       const pdf = modelo57
-        ? await cte57.gerarDACTE(dados.xml, { ...opcoes, leiaute: dados.leiaute ?? url.searchParams.get('leiaute') ?? undefined })
+        ? await cte57.gerarDACTE(dados.xml, { ...opcoes, leiaute: dados.leiaute ?? url.searchParams.get('leiaute') ?? undefined,
+            epecEnviado: Boolean(dados.epecEnviado) || url.searchParams.get('epecEnviado') === '1' })
         : await gerarDACTE(dados.xml, opcoes);
       return res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="dacte.pdf"' }).end(pdf);
     }

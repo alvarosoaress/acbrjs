@@ -125,3 +125,16 @@ test('/cte/dacte com leiaute=a5 (JSON ou query) devolve o A5; leiaute desconheci
   const ruim = await fetch(`${url}?leiaute=paisagem`, { method: 'POST', body: REF });
   assert.equal(ruim.status, 422);
 });
+
+test('/cte/dacte repassa epecEnviado (JSON ou query) ao DACTE', async (t) => {
+  await new Promise<void>((ok) => servidor.listen(0, ok));
+  t.after(() => servidor.close());
+  const url = `http://localhost:${(servidor.address() as AddressInfo).port}/cte/dacte`;
+  const epec = REF.replace('<tpEmis>1</tpEmis>', '<tpEmis>4</tpEmis>');
+  // O /ID do PDF muda a cada chamada, mas o tamanho não; a frase da EPEC o aumenta.
+  const tamanho = async (r: Response) => (await r.arrayBuffer()).byteLength;
+  const sem = await tamanho(await fetch(url, { method: 'POST', body: epec }));
+  assert.equal(await tamanho(await fetch(url, { method: 'POST', body: epec })), sem);
+  assert.ok(await tamanho(await fetch(url, { method: 'POST', body: JSON.stringify({ xml: epec, epecEnviado: true }) })) > sem);
+  assert.ok(await tamanho(await fetch(`${url}?epecEnviado=1`, { method: 'POST', body: epec })) > sem);
+});

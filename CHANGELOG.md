@@ -33,6 +33,8 @@ Para quem roda os testes reais deste repositório: cada documento lê só as pr�
 ### Correções
 
 - Servidor HTTP: com o XML assinado em `cte`, a trava de produção segue o `tpAmb` do XML e ignora o do corpo. Antes, o XML em string era sempre tratado como produção e bloqueado.
+- Servidor HTTP: `/cte/dacte` repassa `epecEnviado` (corpo JSON ou `?epecEnviado=1`) ao DACTE.
+- CT-e OS: `autorizar` recusa, com `ErroDFe` de validação, o XML em string que não é `<CTeOS>` ou cuja chave não é do modelo 67, como já faziam o 57 e o Simplificado.
 
 ## [2.0.0] - 2026-12-16
 

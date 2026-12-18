@@ -40,12 +40,19 @@ export interface Autorizacao {
   avisos: string[];
 }
 
+function exigirModelo67(xml: string): void {
+  if (!xml.trimStart().startsWith('<CTeOS ')) throw new ErroDFe('validacao', 'Só o CT-e OS (raiz <CTeOS>) vai por esta função');
+  const chave = chaveDoXML(xml);
+  if (chave.slice(20, 22) !== '67') throw new ErroDFe('validacao', `Chave não é de CT-e OS (modelo 67): modelo ${chave.slice(20, 22)}`);
+}
+
 /**
  * Gera, assina, envia e lê o retorno. Rejeição volta como resultado, não como exceção.
  * Recebe também o XML já assinado, com QR Code: na contingência offline o CT-e é gerado e impresso antes
  * e transmitido depois com a mesma chave. O tpEmis 7/8 vai ao SVC.
  */
 export async function autorizar(cte: CTeOS | string, cfg: ConfigEnvio): Promise<Autorizacao> {
+  if (typeof cte === 'string') exigirModelo67(cte);
   const xmlAssinado = typeof cte === 'string' ? cte : gerarAssinado(cte, cfg.cert);
   const tpAmb = lerTag(xmlAssinado, 'tpAmb') === '1' ? '1' : '2';
   const chave = chaveDoXML(xmlAssinado);

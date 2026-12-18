@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { lerRetorno, autorizar } from '../../src/cte/os/autorizar.ts';
@@ -6,8 +6,12 @@ import { assinar } from '../../src/comum/assinar.ts';
 import { lerCertificado } from '../../src/comum/certificado.ts';
 import { gerarCTeOS } from '../../src/cte/os/gerar.ts';
 import { adicionarQRCode, chaveDoXML } from '../../src/cte/qrcode.ts';
+import { ErroDFe } from '../../src/comum/erros.ts';
+import { restaurarSefaz, simularSefaz } from '../nfe/apoio.ts';
 import { pfxDeTeste, validar } from '../apoio.ts';
 import { cteReal, referencia } from './apoio.ts';
+
+afterEach(() => restaurarSefaz());
 
 const CERT = lerCertificado(pfxDeTeste('1234'), '1234', new Date('2026-11-11'));
 
@@ -70,4 +74,18 @@ test('emite CT-e OS em homologação', { skip: process.env.CTEOS_EMITIR !== '1' 
   assert.deepEqual(await validar(r.xmlProc!, 'cte/procCTeOS_v4.00.xsd'), []);
   mkdirSync(new URL('../../saida/', import.meta.url), { recursive: true });
   writeFileSync(new URL(`../saida/${r.chave}-procCTeOS.xml`, import.meta.url), r.xmlProc!);
+});
+
+test('recusa XML que não é CT-e OS (raiz ou modelo da chave)', async () => {
+  const x = assinadoDeTeste();
+  const chave = chaveDoXML(x);
+  const pedidos = simularSefaz('<retCTeOS/>');
+  const ruins = [
+    x.replace('<CTeOS ', '<CTe ').replace('</CTeOS>', '</CTe>'),
+    x.replace(`Id="CTe${chave}"`, `Id="CTe${chave.slice(0, 20)}57${chave.slice(22)}"`),
+  ];
+  for (const ruim of ruins) {
+    await assert.rejects(autorizar(ruim, { cert: CERT }), (e) => e instanceof ErroDFe && e.tipo === 'validacao');
+  }
+  assert.equal(pedidos.length, 0);
 });
