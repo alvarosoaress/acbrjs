@@ -345,13 +345,32 @@ test('DACTE 57: Simplificado offline sem protocolo traz a chave de contingência
   assert.equal(d.protocolo.barrasContingencia!.slice(17, 31), '00000000015000');
 });
 
+/** Para cada página, se o rodapé desenhou a FOLHA, gravado durante o layout do pdfmake. */
+async function folhasDesenhadas(xml: string) {
+  const def = documentoDACTE(montarDados(xml));
+  const footer = def.footer;
+  const folhas: boolean[] = [];
+  def.footer = (pagina: number, total: number, tamanho: { height: number }) => {
+    const r = footer(pagina, total, tamanho);
+    folhas[pagina - 1] = r !== null;
+    return r;
+  };
+  const total = paginasDoPdf(await gerarPdf(def));
+  assert.equal(folhas.length, total);
+  return folhas;
+}
+
 test('DACTE 57: FOLHA só nas páginas com cabeçalho, mesmo com a 1ª página transbordando', async () => {
   // Aéreo com fluxo, perigosos, veículos e 60 NF-e: a 1ª página não cabe e há uma continuação.
-  const xml = comFluxo(comModal('Aereo'))
+  const aereo = comFluxo(comModal('Aereo'))
     .replace(/<infDoc>.*<\/infDoc>/, `<infDoc>${`<infNFe><chave>${CHAVE_NFE}</chave></infNFe>`.repeat(60)}</infDoc>`);
-  const def = documentoDACTE(montarDados(xml));
-  const total = paginasDoPdf(await gerarPdf(def));
-  const comFolha = Array.from({ length: total }, (_, i) => def.footer(i + 1, total, { height: 842 }) !== null);
   // 1ª página, o transbordo (sem cabeçalho) e a continuação dos documentos.
-  assert.deepEqual(comFolha, [true, false, true]);
+  assert.deepEqual(await folhasDesenhadas(aereo), [true, false, true]);
+  // O REF como veio (com veículos novos) e 400 NF-e: 1ª, transbordo e 4 continuações.
+  const ref400 = REF
+    .replace(/<infDoc>.*<\/infDoc>/, `<infDoc>${`<infNFe><chave>${CHAVE_NFE}</chave></infNFe>`.repeat(400)}</infDoc>`)
+    .replace(/<docAnt>.*<\/docAnt>/, '');
+  assert.deepEqual(await folhasDesenhadas(ref400), [true, false, true, true, true, true]);
+  // Sem transbordo: FOLHA em todas.
+  assert.deepEqual(await folhasDesenhadas(comNFe(400)), [true, true, true, true, true]);
 });

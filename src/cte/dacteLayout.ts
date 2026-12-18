@@ -294,7 +294,7 @@ export function documentoDACTE(dados: DadosDACTE57): No {
   const content: No[] = [];
   if (dados.recibo) content.push(...bandaRecibo(dados.recibo));
   if (dados.reciboAereo) content.push(...bandaReciboAereo());
-  content.push({ ...cabecalho(dados), id: 'cabecalho' });
+  content.push(cabecalho(dados));
   content.push(dados.simplificado ? bandaDadosSimplificado(dados) : bandaDados(dados));
   if (dados.carga) content.push(bandaCarga(dados.carga));
   if (dados.complementados) content.push(bandaComplemento(dados.complementados));
@@ -312,21 +312,15 @@ export function documentoDACTE(dados: DadosDACTE57): No {
   content.push(bandaUsoExclusivo(dados.usoExclusivo));
   if (dados.sistema) content.push(bandaSistema(dados.sistema));
   for (const pagina of continuacoes) {
-    content.push({ stack: [{ ...cabecalho(dados), id: 'cabecalho' }, bandaDocumentos(dados.documentos!.titulos, pagina)], pageBreak: 'before' });
+    content.push({ stack: [cabecalho(dados), bandaDocumentos(dados.documentos!.titulos, pagina)], pageBreak: 'before' });
   }
 
   const recibo = dados.recibo ? ALTURA_RECIBO : dados.reciboAereo ? ALTURA_RECIBO_AEREO : 0;
   const topoCabecalho = MARGEM_SUPERIOR + (recibo ? pt(recibo + ALTURA_DIVISAO) : 0);
-  // FOLHA n/total só onde há cabeçalho: se a 1ª página transborda, a página do transbordo fica sem.
-  // O pageBreakBefore não quebra nada; só anota em que página cada cabeçalho caiu (o rodapé é desenhado depois).
-  const comCabecalho = new Set<number>([1]);
+  // FOLHA n/total só onde há cabeçalho: na 1ª página e nas continuações, cada uma com uma página (pageBreak
+  // 'before', 58 registros). Se a 1ª página transborda, as páginas do transbordo ficam entre elas, sem folha.
   const folha = rodapeFolha(topoCabecalho, MARGEM_SUPERIOR);
-  return {
-    ...documentoBase(dados.ide.numero, dados.ide.dataEmissao, content,
-      (pagina: number, total: number, tamanho: { height: number }) => (comCabecalho.has(pagina) ? folha(pagina, total, tamanho) : null)),
-    pageBreakBefore: (no: No) => {
-      if (no.id === 'cabecalho') comCabecalho.add(no.startPosition.pageNumber);
-      return false;
-    },
-  };
+  return documentoBase(dados.ide.numero, dados.ide.dataEmissao, content,
+    (pagina: number, total: number, tamanho: { height: number }) =>
+      (pagina === 1 || pagina > total - continuacoes.length ? folha(pagina, total, tamanho) : null));
 }
