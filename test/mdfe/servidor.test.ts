@@ -103,3 +103,22 @@ test('/mdfe/cancelar e /mdfe/encerrar: trava por dados.tpAmb e chave de outro mo
   }
   assert.equal(pedidos.length, 0);
 });
+
+test('/mdfe/nao-encerrados: trava por dados.tpAmb, CNPJ e CPF juntos e resposta', async (t) => {
+  const { post, certificado } = await iniciar(t);
+  const pedidos = simularSefaz('<retConsMDFeNaoEnc><cStat>111</cStat><xMotivo>Consulta com MDF-e</xMotivo><infMDFe><chMDFe>31261211222333000181580888000000001100000001</chMDFe><nProt>131260000000001</nProt></infMDFe></retConsMDFeNaoEnc>');
+  const base = { certificado, senha: '1234', uf: 'MG', CNPJ: '11222333000181' };
+  process.env.CTE_PRODUCAO = '1';
+  t.after(() => { delete process.env.CTE_PRODUCAO; });
+  const prod = await post('/mdfe/nao-encerrados', { ...base, tpAmb: '1', mdfe: REF });
+  assert.equal(prod.status, 422);
+  assert.match(prod.json.erro, /MDFE_PRODUCAO/);
+  const dois = await post('/mdfe/nao-encerrados', { ...base, tpAmb: '2', CPF: '11144477735' });
+  assert.equal(dois.status, 422);
+  assert.equal(pedidos.length, 0);
+  const ok = await post('/mdfe/nao-encerrados', { ...base, tpAmb: '2' });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.cStat, 111);
+  assert.equal(ok.json.mdfes.length, 1);
+  assert.match(pedidos[0]!.url, /MDFeConsNaoEnc/);
+});

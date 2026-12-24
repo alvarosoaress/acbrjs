@@ -13,7 +13,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 | 05 | Autorizar | pronta | 2026-12-18 |
 | 06 | Cancelar e encerrar | pronta | 2026-12-24 |
 | 07 | Eventos de pagamento | pronta | 2026-12-24 |
-| 08 | Não encerrados e distribuição | pendente | |
+| 08 | Não encerrados e distribuição | pronta | 2026-12-24 |
 | 09 | DAMDFE rodoviário | pendente | |
 | 10 | DAMDFE dos modais e PDF de evento | pendente | |
 | 11 | Acabamento | pendente | |
@@ -66,6 +66,13 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 - Desvio do plano: o plano mandava emitir o MDF-e do teste real sem `infPag`; a SEFAZ recusou a emissão (302), então o teste usa o `infANTT` do `mdfeReal`, com pagamento.
 - `test/mdfe/eventosPagamento.test.ts`: 7 sem rede e 1 real (`real: eventos de pagamento`, `MDFE_EVENTOS=1`), ainda não rodado: resultado e `cStat` de cada evento ficam para anotar aqui.
 
+### Parte 08: não encerrados e distribuição DF-e (2026-12-24)
+
+- `src/mdfe/naoEncerrados.ts`: `gerarConsNaoEnc`, `consultarNaoEncerrados`, `lerNaoEncerrados`. `src/mdfe/distribuicao.ts`: `gerarDistribuicaoMDFe`, `distribuicaoDFe`, `lerDistribuicaoMDFe` (por último NSU e por NSU). Os dois mandam `cUF` e `versaoDados` no header (a distribuição com `1.00`). `index.ts` e `entradas.test.ts` atualizados.
+- `src/servidor.ts`: `POST /mdfe/nao-encerrados`; o `tpAmb` da trava vem de `dados.tpAmb`. Distribuição sem rota.
+- Testes: `test/mdfe/naoEncerrados.test.ts` (3 sem rede, 1 real), `distribuicao.test.ts` (3 sem rede, 1 real), 1 a mais em `servidor.test.ts`. Os 2 reais (`real: não encerrados`; `real: distribuição por ultNSU 0`, `MDFE_DISTRIBUICAO=1`) ainda não rodados: `cStat`/`xMotivo` ficam para anotar na tabela abaixo.
+- Por chave fica fora do escopo (não é desvio): o ACBr não envia (`ACBrMDFe.pas:757-765`) e o XSD do MDF-e não tem `consChMDFe`.
+
 ## Testes reais em homologação
 
 MG, série 888, certificado e cadastro do CT-e 57 passados como `MDFE_*`, RNTRC e placa fictícios. Nenhum MDF-e ficou aberto.
@@ -78,6 +85,8 @@ MG, série 888, certificado e cadastro do CT-e 57 passados como `MDFE_*`, RNTRC 
 | `real: offline transmitido depois e encerrado` | `MDFE_CONTINGENCIA=1` | 100 (`tpEmis` 2, `sign` aceito), evento 135 |
 | `real: condutor e DF-e` | `MDFE_EVENTOS=1` | condutor 135; DF-e 708; encerramento 135 |
 | `real: eventos de pagamento` | `MDFE_EVENTOS=1` | alteração de pagamento 135; confirmação de serviço 748; pagamento da operação 723; encerramento 135 |
+| `real: não encerrados` | só o certificado | 112, nenhum MDF-e aberto depois das emissões acima |
+| `real: distribuição por ultNSU 0` | `MDFE_DISTRIBUICAO=1` | 137, nenhum documento |
 
 O que a SEFAZ-MG exigiu dos dados de teste (cada linha foi uma rejeição):
 
@@ -119,9 +128,12 @@ O que a SEFAZ-MG exigiu dos dados de teste (cada linha foi uma rejeição):
 - **`statusServico` não aceita `autorizador`**: o MDF-e não tem SVC.
 - **Eventos (parte 06).** `Id` do evento com `nSeqEvento` de 2 dígitos, como o ACBr, e `nSeqEvento` fora de 1 a 99 lança `ErroDFe`. Sucesso só 135 e 136 (o CT-e aceita 134). `xNome` do condutor de 2 a 60 (o XSD; o ACBr diz 1). `infDoc` do DF-e com menos de 1 lança, como o XSD (sem teto; o ACBr só alerta acima de 990). Sem prefixo `soap` do MT no evento (nenhum teste real fora de MG). `validarEventoMDFe` já cobre os 7 tpEvento; `descEvento` sem acento, como o ACBr.
 - **Eventos de pagamento (parte 07).** `alterarPagamento` aceita vários `infPag` (o ACBr copia só o primeiro, `WebServices:2268-2288`). `indAltoDesemp` no `infPag` do evento lança `ErroDFe` (o XSD de 110116 e 110118 não o tem; o ACBr nem lê o campo). `infPag` vazio lança (`minOccurs` 1) e não há teto (o XSD é unbounded; o 990 do ACBr é só alerta); `qtdViagens` e `nroViagem` fora de 1 a 99999 lançam.
+- **Não encerrados (parte 08).** O documento limpo precisa ter 14 (CNPJ) ou 11 (CPF) caracteres, e o campo informado tem de ser o do tamanho; outro tamanho, ou `CNPJ` e `CPF` juntos ou nenhum, lança `ErroDFe` (o ACBr emite `CPF` com qualquer tamanho; o XSD recusaria).
+- **Distribuição (parte 08).** Só um entre `ultNSU` e `nsu` (o ACBr não confere); documento vazio ou de mais de 14 caracteres lança.
 - Não são desvios: distribuição no SVRS (o `DefinirURL` para o `AN` está comentado no ACBr) e `cUF` no header de todo serviço.
 
 ## Pendências
 
 - **Pagamento da operação (110116) e confirmação de serviço (110117) sem registro real:** a 110116 voltou 723 ("O tipo do proprietário do MDF-e deve ser do tipo TAC Agregado") e a 110117, 748 ("Contratante não relacionado no MDFe"). As duas pedem outro emitente ou outro perfil de MDF-e. Fechadas com envio simulado.
 - **Inclusão de DF-e (110115) sem registro real:** voltou 708, porque só vale para MDF-e emitido com `indCarregaPosterior` 1. Fechada com envio simulado.
+- **Distribuição sem documento real:** a leitura dos `docZip` só passou por envio simulado (137 na consulta real).

@@ -15,3 +15,8 @@ export { consultar, lerConsulta, type Consulta } from './consultar.ts';
 export { adicionarQRCode, chaveDoXML, urlQRCode } from './qrcode.ts';
 export { cabecalhoSoap } from './soap.ts';
 export { statusServico, type Status } from './status.ts';
+export { consultarNaoEncerrados, gerarConsNaoEnc, lerNaoEncerrados, type NaoEncerrados, type PedidoNaoEncerrados } from './naoEncerrados.ts';
+export {
+  distribuicaoDFe, gerarDistribuicaoMDFe, lerDistribuicaoMDFe,
+  type DistribuicaoMDFe, type DocumentoMDFe, type PedidoDistribuicaoMDFe, type ResumoEventoMDFe, type ResumoMDFe,
+} from './distribuicao.ts';
