@@ -122,3 +122,23 @@ test('/mdfe/nao-encerrados: trava por dados.tpAmb, CNPJ e CPF juntos e resposta'
   assert.equal(ok.json.mdfes.length, 1);
   assert.match(pedidos[0]!.url, /MDFeConsNaoEnc/);
 });
+
+test('/mdfe/damdfe devolve o PDF sem certificado e recusa XML de outro documento com 422', async (t) => {
+  await new Promise<void>((ok) => servidor.listen(0, ok));
+  t.after(() => servidor.close());
+  const url = `http://localhost:${(servidor.address() as AddressInfo).port}/mdfe/damdfe`;
+  const pdf = async (r: Response) => Buffer.from(await r.arrayBuffer()).subarray(0, 5).toString();
+  const puro = await fetch(`${url}?sistema=X&cancelado=1&encerrado=1`, { method: 'POST', body: REF });
+  assert.equal(puro.status, 200);
+  assert.equal(puro.headers.get('content-type'), 'application/pdf');
+  assert.equal(await pdf(puro), '%PDF-');
+  const json = await fetch(url, { method: 'POST', body: JSON.stringify({ xml: REF, sistema: 'X' }) });
+  assert.equal(json.status, 200);
+  assert.equal(await pdf(json), '%PDF-');
+  assert.equal((await fetch(url, { method: 'POST', body: '{}' })).status, 422);
+  const cte = await fetch(url, { method: 'POST', body: '<cteProc><CTe><infCte Id="CTe1"><ide><mod>57</mod></ide></infCte></CTe></cteProc>' });
+  assert.equal(cte.status, 422);
+  assert.equal((await cte.json()).tipo, 'validacao');
+  // As rotas de DACTE seguem recusando o MDF-e.
+  assert.equal((await fetch(url.replace('/mdfe/damdfe', '/cte/dacte'), { method: 'POST', body: REF })).status, 422);
+});

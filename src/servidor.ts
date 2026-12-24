@@ -84,7 +84,8 @@ export const servidor = createServer(async (req, res) => {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(corpo));
 
   const url = new URL(req.url ?? '/', 'http://local');
-  const dacte = req.method === 'POST' && (url.pathname === '/dacte' || url.pathname === '/cte/dacte');
+  const dacte = req.method === 'POST' && (url.pathname === '/dacte' || url.pathname === '/cte/dacte' || url.pathname === '/mdfe/damdfe');
+  const damdfe = url.pathname === '/mdfe/damdfe';
   const rota = req.method === 'POST' ? rotas[url.pathname] ?? rotas57[url.pathname] ?? rotasMDFe[url.pathname] : undefined;
   const modeloMDFe = url.pathname in rotasMDFe;
   const modelo57 = url.pathname in rotas57 || url.pathname === '/cte/dacte';
@@ -93,13 +94,18 @@ export const servidor = createServer(async (req, res) => {
     const { certificado, senha, ...dados } = await lerCorpo(req);
     // Imprimir não fala com a SEFAZ: sem certificado e sem trava de produção.
     if (dacte) {
-      if (typeof dados.xml !== 'string') throw new ErroDFe('validacao', `Informe xml (o ${modelo57 ? 'cteProc ou cteSimpProc' : 'cteOSProc'})`);
+      if (typeof dados.xml !== 'string') throw new ErroDFe('validacao', `Informe xml (o ${damdfe ? 'mdfeProc' : modelo57 ? 'cteProc ou cteSimpProc' : 'cteOSProc'})`);
       // Com XML puro no corpo, as opções vêm na query (?cancelado=1&sistema=...). XML de outro modelo volta 422.
       const opcoes = {
         logo: dados.logo,
         cancelado: Boolean(dados.cancelado) || url.searchParams.get('cancelado') === '1',
         sistema: dados.sistema ?? url.searchParams.get('sistema') ?? undefined,
       };
+      if (damdfe) {
+        const encerrado = Boolean(dados.encerrado) || url.searchParams.get('encerrado') === '1';
+        const pdf = await mdfe.gerarDAMDFE(dados.xml, { ...opcoes, encerrado });
+        return res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="damdfe.pdf"' }).end(pdf);
+      }
       // Só o 57 tem A5; leiaute desconhecido volta 422 (ErroDFe de validação).
       const pdf = modelo57
         ? await cte57.gerarDACTE(dados.xml, { ...opcoes, leiaute: dados.leiaute ?? url.searchParams.get('leiaute') ?? undefined,

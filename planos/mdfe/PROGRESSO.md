@@ -14,7 +14,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 | 06 | Cancelar e encerrar | pronta | 2026-12-24 |
 | 07 | Eventos de pagamento | pronta | 2026-12-24 |
 | 08 | Não encerrados e distribuição | pronta | 2026-12-24 |
-| 09 | DAMDFE rodoviário | pendente | |
+| 09 | DAMDFE rodoviário | pronta (PDF aguarda aprovação no olho) | 2026-12-24 |
 | 10 | DAMDFE dos modais e PDF de evento | pendente | |
 | 11 | Acabamento | pendente | |
 
@@ -72,6 +72,16 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 - `src/servidor.ts`: `POST /mdfe/nao-encerrados`; o `tpAmb` da trava vem de `dados.tpAmb`. Distribuição sem rota.
 - Testes: `test/mdfe/naoEncerrados.test.ts` (3 sem rede, 1 real), `distribuicao.test.ts` (3 sem rede, 1 real), 1 a mais em `servidor.test.ts`. Os 2 reais (`real: não encerrados`; `real: distribuição por ultNSU 0`, `MDFE_DISTRIBUICAO=1`) ainda não rodados: `cStat`/`xMotivo` ficam para anotar na tabela abaixo.
 - Por chave fica fora do escopo (não é desvio): o ACBr não envia (`ACBrMDFe.pas:757-765`) e o XSD do MDF-e não tem `consChMDFe`.
+
+### Parte 09: DAMDFE rodoviário (2026-12-24)
+
+- `src/mdfe/damdfe.ts`: `OpcoesDAMDFE`, `montarDados`, `paginarDocumentos`, `gerarDAMDFE` (worker thread) e `desenharDAMDFE`. `src/mdfe/damdfeLayout.ts`: `documentoDAMDFE`, bandas do `TfrlDAMDFeRLRetrato` em px do `.dfm` (faixas azuis `clSkyBlue` e cinza `cl3DLight`, Arial como Helvetica). Só o modal rodoviário; os outros lançam `ErroDFe` até a parte 10.
+- FOLHA `nn/tt` e a observação (só na 1ª página, `btFooter` do Fortes) saem no `footer` do pdfmake, com `absolutePosition`.
+- `src/servidor.ts`: `POST /mdfe/damdfe` no ramo do `/dacte` (sem certificado e sem trava), com `logo`, `cancelado`, `encerrado` e `sistema` (JSON ou query). `/dacte` e `/cte/dacte` não mudaram.
+- `src/mdfe/index.ts` exporta `gerarDAMDFE`, `desenharDAMDFE` e `OpcoesDAMDFE`.
+- Constantes de paginação (em `damdfe.ts`): `LINHA` 13, `CUSTO_MUNICIPIO` 27, bandas 187, 128, 208, 46 e 152. **Diferem do plano:** o plano usa 7 mm de margem (1071 px úteis, do `.dfm`), mas o Fortes aplica `AjustarMargem` com as margens do ACBr (8 mm em cima e embaixo, como o DACTE), 1062 px úteis. A 1ª página sobra 341 px (24 linhas, 48 documentos, como no plano); cada continuação 829 px (**61 linhas, 122 documentos**, não 62 e 124). Os testes valem pelas constantes: 48, 49, 170 e 171 documentos dão 1, 2, 2 e 3 páginas.
+- PDF gravado em `saida/`: `damdfe-rodo`, `-docs-2paginas` (100 chaves), `-docs-3paginas` (173), `-homologacao`, `-cancelado`, `-encerrado`, `-contingencia` e `damdfe-real-*` (um por `mdfeProc` real de `saida/`). Aguardam aprovação no olho.
+- Testes novos: `test/mdfe/damdfe.test.ts` (9) e 1 em `servidor.test.ts`; `entradas.test.ts` com os 2 nomes novos.
 
 ## Testes reais em homologação
 
@@ -131,6 +141,7 @@ O que a SEFAZ-MG exigiu dos dados de teste (cada linha foi uma rejeição):
 - **Não encerrados (parte 08).** O documento limpo precisa ter 14 (CNPJ) ou 11 (CPF) caracteres, e o campo informado tem de ser o do tamanho; outro tamanho, ou `CNPJ` e `CPF` juntos ou nenhum, lança `ErroDFe` (o ACBr emite `CPF` com qualquer tamanho; o XSD recusaria).
 - **Distribuição (parte 08).** Só um entre `ultNSU` e `nsu` (o ACBr não confere); documento vazio ou de mais de 14 caracteres lança.
 - Não são desvios: distribuição no SVRS (o `DefinirURL` para o `AN` está comentado no ACBr) e `cUF` no header de todo serviço.
+- **DAMDFE (parte 09).** Margens de 8 mm (as do ACBr) em vez dos 7 mm do `.dfm`: 122 documentos por continuação, não 124 (ver a parte 09). Tarja de "não enviado": só `MDF-E NÃO ENVIADO PARA SEFAZ` (sem a de homologação), como o ACBr. `TRLDraw dkLine` (altura 9 px) é desenhado como traço horizontal no meio da caixa (o plano não diz; confira no olho). `rllMsg2` sai centralizada na caixa da `rllMsg1` (x 14, 718 px; o 322 do `.dfm` é só a posição no editor, o `Alignment` é `taCenter`). Desvio: um `xMotivo` longo (até 255 caracteres) quebra em linhas e a letra diminui de 27 px até caber entre y 75 e a linha da data da impressão (o Fortes deixaria o texto sair do quadro). As tarjas são desenhadas antes do texto da observação, que fica legível por cima do cinza (o Fortes põe os labels depois, na ordem do `.dfm`). `placa` segue o `FormatarPlaca` (3 + hífen + resto, maiúsculas, vale para 6 caracteres). XML sem `modal` lança `Modal não informado`. Memos de altura fixa (placas, condutores, vale, seguro) mostram 4 linhas de 13 px e a observação 8; o resto é cortado. "Consulte em:" mantém o host do `.dfm`. Nome do emitente com mais de uma linha invade o endereço (o memo de 19 px do Fortes também). `usuario`, `site`, `email` e logo expandido ficam fora.
 
 ## Pendências
 

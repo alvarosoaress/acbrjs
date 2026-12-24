@@ -20,3 +20,4 @@ export {
   distribuicaoDFe, gerarDistribuicaoMDFe, lerDistribuicaoMDFe,
   type DistribuicaoMDFe, type DocumentoMDFe, type PedidoDistribuicaoMDFe, type ResumoEventoMDFe, type ResumoMDFe,
 } from './distribuicao.ts';
+export { desenharDAMDFE, gerarDAMDFE, type OpcoesDAMDFE } from './damdfe.ts';
