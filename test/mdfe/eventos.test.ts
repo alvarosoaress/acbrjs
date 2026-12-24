@@ -1,6 +1,6 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { assinar } from '../../src/comum/assinar.ts';
 import { lerCertificado, type Certificado } from '../../src/comum/certificado.ts';
 import { ErroDFe } from '../../src/comum/erros.ts';
@@ -16,7 +16,7 @@ import { chaveDoXML } from '../../src/mdfe/qrcode.ts';
 import { validarEventoMDFe } from '../../src/mdfe/xsd.ts';
 import { pfxDeTeste, validar } from '../apoio.ts';
 import { restaurarSefaz, simularSefaz } from '../nfe/apoio.ts';
-import { aguardarAutorizado, mdfeReal, REF } from './apoio.ts';
+import { aguardarAutorizado, emitir, fechar, gravar, mdfeReal, REF } from './apoio.ts';
 
 const CERT = lerCertificado(pfxDeTeste('1234'), '1234', new Date('2026-11-11'));
 const CHAVE = chaveDoXML(REF);
@@ -131,63 +131,6 @@ test('cStat de sucesso: 135 e 136; 134 e 573 não', () => {
 function certReal() {
   return lerCertificado(readFileSync(process.env.MDFE_PFX!), process.env.MDFE_PFX_SENHA!);
 }
-const SAIDA = new URL('../../saida/', import.meta.url);
-
-function gravar(nome: string, conteudo: string) {
-  mkdirSync(SAIDA, { recursive: true });
-  writeFileSync(new URL(nome, SAIDA), conteudo);
-}
-
-function dados(chave: string, m: ReturnType<typeof mdfeReal>) {
-  const d = m.infDoc.infMunDescarga[0]!;
-  // cUF e cMun da descarga (demo do ACBr): pode ser de outra UF que a do emitente.
-  return { chave, tpAmb: '2' as const, cUF: d.cMunDescarga.slice(0, 2), cMun: d.cMunDescarga };
-}
-
-/** Emite e devolve chave e protocolo logo após autorizado: quem chama fecha o MDF-e em finally. */
-async function emitir(cert: Certificado, m: ReturnType<typeof mdfeReal>, xml?: string) {
-  // Regra 8: a chave sai do XML antes do envio; se autorizar lançar (tempo/conexão) ou não autorizar, ela pode ter chegado à SEFAZ.
-  const assinado = xml ?? gerarAssinado(m, cert);
-  const chaveEnviada = chaveDoXML(assinado);
-  let a;
-  try {
-    a = await autorizar(assinado, { cert });
-  } catch (e) {
-    registrarAberto(chaveEnviada);
-    throw e;
-  }
-  console.log('autorizar', a.cStat, a.xMotivo);
-  if (!a.autorizado) console.log(a.xmlRetorno); // rejeição não deixa MDF-e aberto
-  assert.equal(a.autorizado, true, `${a.cStat} ${a.xMotivo}`);
-  gravar(`${a.chave}-procMDFe.xml`, a.xmlProc!);
-  return { chave: a.chave, nProt: a.nProt! };
-}
-
-function registrarAberto(chave: string) {
-  mkdirSync(SAIDA, { recursive: true });
-  appendFileSync(new URL('mdfe-abertos.txt', SAIDA), chave + '\n');
-}
-
-/** Encerra; em insucesso ou exceção, registra em saida/mdfe-abertos.txt e falha o teste. */
-async function fechar(cert: Certificado, m: ReturnType<typeof mdfeReal>, chave: string, nProt: string) {
-  let r;
-  try {
-    assert.equal(await aguardarAutorizado(chave, cert), 100);
-    r = await encerrar({ ...dados(chave, m), nProt }, cert);
-  } catch (e) {
-    registrarAberto(chave);
-    throw e;
-  }
-  console.log('encerrar', r.cStat, r.xMotivo);
-  if (!r.sucesso) {
-    registrarAberto(chave);
-    console.log(r.xmlRetorno);
-    assert.fail(`MDF-e ${chave} ficou aberto: ${r.cStat} ${r.xMotivo}; registrado em saida/mdfe-abertos.txt`);
-  }
-  gravar(`${chave}-procEventoMDFe-encerramento.xml`, r.xmlProc!);
-  return r;
-}
-
 test('real: offline transmitido depois e encerrado', { skip: process.env.MDFE_CONTINGENCIA !== '1' || !process.env.MDFE_PFX }, async () => {
   const cert = certReal();
   const m = mdfeReal(cert, 21);

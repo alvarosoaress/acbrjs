@@ -22,5 +22,5 @@ export function doc(d: Documento): string {
 /** Quantidade de itens de uma lista entre `min` e `max` (o `maxOccurs` do XSD); fora disso, `ErroDFe`. */
 export function limite(nome: string, lista: unknown[] | undefined, min: number, max: number) {
   const n = lista?.length ?? 0;
-  if (n < min || n > max) throw new ErroDFe('validacao', `${nome}: de ${min} a ${max} itens; tem ${n}`);
+  if (n < min || n > max) throw new ErroDFe('validacao', `${nome}: ${max === Infinity ? `ao menos ${min}` : `de ${min} a ${max}`} itens; tem ${n}`);
 }

@@ -6,8 +6,8 @@ export { gerarMDFe } from './gerar.ts';
 export { validarEventoMDFe, validarMDFe } from './xsd.ts';
 export { enviarEvento, gerarEvento, lerRetornoEvento, protocolo, textoEvento, type PedidoEvento, type RetornoEvento } from './evento.ts';
 export {
-  cancelar, encerrar, gerarEventoCancelamento, gerarEventoEncerramento, gerarEventoInclusaoCondutor, gerarEventoInclusaoDFe,
-  incluirCondutor, incluirDFe, type PedidoCancelamento, type PedidoEncerramento, type PedidoInclusaoCondutor, type PedidoInclusaoDFe,
+  alterarPagamento, cancelar, confirmarServico, encerrar, gerarEventoAlteracaoPagamento, gerarEventoCancelamento, gerarEventoConfirmacaoServico, gerarEventoEncerramento, gerarEventoInclusaoCondutor, gerarEventoInclusaoDFe, gerarEventoPagamentoOperacao, incluirCondutor, incluirDFe, pagamentoOperacao,
+  type InfPagEvento, type PedidoAlteracaoPagamento, type PedidoCancelamento, type PedidoConfirmacaoServico, type PedidoEncerramento, type PedidoInclusaoCondutor, type PedidoInclusaoDFe, type PedidoPagamentoOperacao,
 } from './eventos.ts';
 export { autorizar, gerarAssinado, lerRetorno, type Autorizacao, type ConfigEnvio } from './autorizar.ts';
 export { verificar } from './avisos.ts';

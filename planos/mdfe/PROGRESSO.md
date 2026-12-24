@@ -12,7 +12,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 | 04 | Outros modais | pronta | 2026-12-18 |
 | 05 | Autorizar | pronta | 2026-12-18 |
 | 06 | Cancelar e encerrar | pronta | 2026-12-24 |
-| 07 | Eventos de pagamento | pendente | |
+| 07 | Eventos de pagamento | pronta | 2026-12-24 |
 | 08 | Não encerrados e distribuição | pendente | |
 | 09 | DAMDFE rodoviário | pendente | |
 | 10 | DAMDFE dos modais e PDF de evento | pendente | |
@@ -60,6 +60,12 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 - `src/servidor.ts`: rotas `/mdfe/cancelar` e `/mdfe/encerrar`; o `tpAmb` da trava vem só do corpo.
 - `test/mdfe/eventos.test.ts`: 8 sem rede e 4 reais. Todo teste real fecha o MDF-e em `finally`; o que não fechar vai para `saida/mdfe-abertos.txt`.
 
+### Parte 07: eventos de pagamento (2026-12-24)
+
+- `src/mdfe/eventos.ts`: `pagamentoOperacao` (110116), `confirmarServico` (110117), `alterarPagamento` (110118), as três `gerarEvento…`, os pedidos e `InfPagEvento`; o `infPag` vem de `gerarInfPag`. `index.ts` e `entradas.test.ts` atualizados. Sem rota HTTP.
+- Desvio do plano: o plano mandava emitir o MDF-e do teste real sem `infPag`; a SEFAZ recusou a emissão (302), então o teste usa o `infANTT` do `mdfeReal`, com pagamento.
+- `test/mdfe/eventosPagamento.test.ts`: 7 sem rede e 1 real (`real: eventos de pagamento`, `MDFE_EVENTOS=1`), ainda não rodado: resultado e `cStat` de cada evento ficam para anotar aqui.
+
 ## Testes reais em homologação
 
 MG, série 888, certificado e cadastro do CT-e 57 passados como `MDFE_*`, RNTRC e placa fictícios. Nenhum MDF-e ficou aberto.
@@ -71,6 +77,7 @@ MG, série 888, certificado e cadastro do CT-e 57 passados como `MDFE_*`, RNTRC 
 | `real: emite e cancela` | `MDFE_EMITIR=1` | 100, evento 135, consulta 101 |
 | `real: offline transmitido depois e encerrado` | `MDFE_CONTINGENCIA=1` | 100 (`tpEmis` 2, `sign` aceito), evento 135 |
 | `real: condutor e DF-e` | `MDFE_EVENTOS=1` | condutor 135; DF-e 708; encerramento 135 |
+| `real: eventos de pagamento` | `MDFE_EVENTOS=1` | alteração de pagamento 135; confirmação de serviço 748; pagamento da operação 723; encerramento 135 |
 
 O que a SEFAZ-MG exigiu dos dados de teste (cada linha foi uma rejeição):
 
@@ -78,6 +85,7 @@ O que a SEFAZ-MG exigiu dos dados de teste (cada linha foi uma rejeição):
 - 698: seguro da carga obrigatório (`seg`) no modal rodoviário de transportadora; `mdfeReal` mantém o `seg` e o `prodPred` de `referencia()` e põe um `infContratante` fictício.
 - 684: CIOT obrigatório para RNTRC informado; `mdfeReal` usa o `infANTT` completo de `referencia()` (infCIOT, valePed, infContratante, infPag, fictícios) com o `RNTRC` de `MDFE_RNTRC`.
 - 733: CNPJ do fornecedor do vale-pedágio inexistente na base da ANTT (a SEFAZ confere a base da ANTT); `mdfeReal` tira o `valePed` do `infANTT`.
+- 302: informações de pagamento obrigatórias para carga lotação (`infPag` no `infANTT`); o MDF-e do teste de eventos de pagamento não pode ir sem ele.
 - 601: o MDF-e rejeita CT-e de contingência ("Tipo de emissão inválido"); `cteDoEmitente` só considera `cteProc` com `tpEmis` 1 e `cStat` 100 no `protCTe`.
 
 ## Desvios
@@ -110,8 +118,10 @@ O que a SEFAZ-MG exigiu dos dados de teste (cada linha foi uma rejeição):
 - **`autorizar(string)` recusa antes de enviar** o que não começa por `<MDFe ` ou cuja chave não é de modelo 58, e corta a declaração XML; o ACBr não confere o modelo.
 - **`statusServico` não aceita `autorizador`**: o MDF-e não tem SVC.
 - **Eventos (parte 06).** `Id` do evento com `nSeqEvento` de 2 dígitos, como o ACBr, e `nSeqEvento` fora de 1 a 99 lança `ErroDFe`. Sucesso só 135 e 136 (o CT-e aceita 134). `xNome` do condutor de 2 a 60 (o XSD; o ACBr diz 1). `infDoc` do DF-e com menos de 1 lança, como o XSD (sem teto; o ACBr só alerta acima de 990). Sem prefixo `soap` do MT no evento (nenhum teste real fora de MG). `validarEventoMDFe` já cobre os 7 tpEvento; `descEvento` sem acento, como o ACBr.
+- **Eventos de pagamento (parte 07).** `alterarPagamento` aceita vários `infPag` (o ACBr copia só o primeiro, `WebServices:2268-2288`). `indAltoDesemp` no `infPag` do evento lança `ErroDFe` (o XSD de 110116 e 110118 não o tem; o ACBr nem lê o campo). `infPag` vazio lança (`minOccurs` 1) e não há teto (o XSD é unbounded; o 990 do ACBr é só alerta); `qtdViagens` e `nroViagem` fora de 1 a 99999 lançam.
 - Não são desvios: distribuição no SVRS (o `DefinirURL` para o `AN` está comentado no ACBr) e `cUF` no header de todo serviço.
 
 ## Pendências
 
+- **Pagamento da operação (110116) e confirmação de serviço (110117) sem registro real:** a 110116 voltou 723 ("O tipo do proprietário do MDF-e deve ser do tipo TAC Agregado") e a 110117, 748 ("Contratante não relacionado no MDFe"). As duas pedem outro emitente ou outro perfil de MDF-e. Fechadas com envio simulado.
 - **Inclusão de DF-e (110115) sem registro real:** voltou 708, porque só vale para MDF-e emitido com `indCarregaPosterior` 1. Fechada com envio simulado.

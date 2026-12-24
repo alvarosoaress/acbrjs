@@ -5,7 +5,9 @@ import { dataHoraUF, ufDoCodigo } from '../comum/util.ts';
 import { grupo, tag } from '../comum/xml.ts';
 import { limite, OB } from './grupos.ts';
 import { enviarEvento, gerarEvento, protocolo, textoEvento, type PedidoEvento, type RetornoEvento } from './evento.ts';
+import { gerarInfPag } from './modais.ts';
 import type { DataISO } from './model.ts';
+import type { InfPag } from './modelModais.ts';
 
 const exato = (nome: string, v: string, n: number) => {
   if (!new RegExp(`^\\d{${n}}$`).test(v)) throw new ErroDFe('validacao', `${nome} deve ter ${n} dígitos`);
@@ -88,3 +90,59 @@ export function gerarEventoInclusaoDFe(p: PedidoInclusaoDFe): string {
 
 export const incluirDFe = (p: PedidoInclusaoDFe, cert: Certificado, timeoutMs?: number): Promise<RetornoEvento> =>
   enviarEvento(gerarEventoInclusaoDFe(p), p.chave, p.tpAmb, cert, timeoutMs);
+
+// ---- Eventos de pagamento (110116, 110117, 110118) ----
+/** O `infPag` do `rodo` sem `indAltoDesemp`: os XSD dos eventos não o têm. */
+export type InfPagEvento = Omit<InfPag, 'indAltoDesemp'>;
+
+/** Pelo menos 1 (o XSD é unbounded; o 990 do ACBr é só alerta). Recusa `indAltoDesemp`, que o XSD do evento não tem. */
+function infPagEvento(lista: InfPagEvento[]): string {
+  limite('infPag', lista, 1, Infinity);
+  if (lista.some((x) => (x as InfPag).indAltoDesemp !== undefined)) throw new ErroDFe('validacao', 'indAltoDesemp não existe no evento de pagamento');
+  return gerarInfPag(lista);
+}
+
+const cinco = (nome: string, n: number) => {
+  if (!Number.isInteger(n) || n < 1 || n > 99999) throw new ErroDFe('validacao', `${nome} deve ser um inteiro de 1 a 99999`);
+  return String(n).padStart(5, '0');
+};
+
+export interface PedidoPagamentoOperacao extends PedidoEvento {
+  nProt: string;
+  infViagens: { qtdViagens: number; nroViagem: number };
+  infPag: InfPagEvento[];
+}
+
+export function gerarEventoPagamentoOperacao(p: PedidoPagamentoOperacao): string {
+  const det = grupo('evPagtoOperMDFe', [
+    tag('descEvento', 'Pagamento Operacao MDF-e', OB), tag('nProt', protocolo('nProt', p.nProt), OB),
+    grupo('infViagens', [tag('qtdViagens', cinco('qtdViagens', p.infViagens.qtdViagens), OB), tag('nroViagem', cinco('nroViagem', p.infViagens.nroViagem), OB)]),
+    infPagEvento(p.infPag),
+  ]);
+  return gerarEvento(p.chave, p.tpAmb, '110116', p.nSeqEvento ?? 1, det, p.dhEvento);
+}
+
+export const pagamentoOperacao = (p: PedidoPagamentoOperacao, cert: Certificado, timeoutMs?: number): Promise<RetornoEvento> =>
+  enviarEvento(gerarEventoPagamentoOperacao(p), p.chave, p.tpAmb, cert, timeoutMs);
+
+export interface PedidoConfirmacaoServico extends PedidoEvento { nProt: string }
+
+export function gerarEventoConfirmacaoServico(p: PedidoConfirmacaoServico): string {
+  const det = grupo('evConfirmaServMDFe', [tag('descEvento', 'Confirmacao Servico Transporte', OB), tag('nProt', protocolo('nProt', p.nProt), OB)]);
+  return gerarEvento(p.chave, p.tpAmb, '110117', p.nSeqEvento ?? 1, det, p.dhEvento);
+}
+
+export const confirmarServico = (p: PedidoConfirmacaoServico, cert: Certificado, timeoutMs?: number): Promise<RetornoEvento> =>
+  enviarEvento(gerarEventoConfirmacaoServico(p), p.chave, p.tpAmb, cert, timeoutMs);
+
+export interface PedidoAlteracaoPagamento extends PedidoEvento { nProt: string; infPag: InfPagEvento[] }
+
+export function gerarEventoAlteracaoPagamento(p: PedidoAlteracaoPagamento): string {
+  const det = grupo('evAlteracaoPagtoServMDFe', [
+    tag('descEvento', 'Alteracao Pagamento Servico MDFe', OB), tag('nProt', protocolo('nProt', p.nProt), OB), infPagEvento(p.infPag),
+  ]);
+  return gerarEvento(p.chave, p.tpAmb, '110118', p.nSeqEvento ?? 1, det, p.dhEvento);
+}
+
+export const alterarPagamento = (p: PedidoAlteracaoPagamento, cert: Certificado, timeoutMs?: number): Promise<RetornoEvento> =>
+  enviarEvento(gerarEventoAlteracaoPagamento(p), p.chave, p.tpAmb, cert, timeoutMs);
