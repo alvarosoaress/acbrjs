@@ -1,14 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { ErroDFe } from '../../src/comum/erros.ts';
 import { gerarPdf } from '../../src/comum/pdf.ts';
 import { formatarChave } from '../../src/comum/pdfDados.ts';
 import {
-  ALTURA_UTIL, LINHA, LIVRE_DEMAIS, LIVRE_PRIMEIRA, desenharDAMDFE, gerarDAMDFE, montarDados, paginarDocumentos,
+  ALTURA_MODAL, ALTURA_UTIL, LINHA, LIVRE_DEMAIS, LIVRE_PRIMEIRA, desenharDAMDFE, gerarDAMDFE, livresDoModal, montarDados, paginarDocumentos,
 } from '../../src/mdfe/damdfe.ts';
 import { documentoDAMDFE } from '../../src/mdfe/damdfeLayout.ts';
 import { chaveDoXML } from '../../src/mdfe/qrcode.ts';
-import { REF } from './apoio.ts';
+import { REF, ref } from './apoio.ts';
 
 /** `mdfeProc` com um `protMDFe` fictício; sem `cStat`, o MDF-e puro. */
 const proc = (xml: string, cStat = 100, nProt = '135260000000001', xMotivo = 'Autorizado o uso do MDF-e') =>
@@ -87,7 +88,7 @@ test('DAMDFE: recusa o que não é MDF-e modelo 58 rodoviário', () => {
   for (const xml of [cteProc, os, '<mdfeProc><MDFe', REF.replace('<mod>58</mod>', '<mod>57</mod>')]) {
     assert.throws(() => montarDados(xml), (e: unknown) => e instanceof ErroDFe && e.tipo === 'validacao');
   }
-  assert.throws(() => montarDados(REF.replace('<modal>1</modal>', '<modal>2</modal>')),
+  assert.throws(() => montarDados(REF.replace('<modal>1</modal>', '<modal>5</modal>')),
     (e: unknown) => e instanceof ErroDFe && e.tipo === 'validacao' && /modal/.test(e.message));
 });
 
@@ -193,9 +194,115 @@ test('DAMDFE: xMotivo longo fica inteiro na tarja, centralizado', () => {
   assert.equal(linhas.map((c: any) => c.text).join(' '), xMotivo, 'xMotivo inteiro no documento');
 });
 
+test('DAMDFE: modal herdado do Object (`constructor`) é recusado', () => {
+  assert.throws(() => montarDados(REF.replace('<modal>1</modal>', '<modal>constructor</modal>')), (e: unknown) => e instanceof ErroDFe && e.tipo === 'validacao');
+});
+
 test('DAMDFE: placa como FormatarPlaca e modal ausente', () => {
   const placas = (p: string) => montarDados(proc(REF.replaceAll('ABC1234', p))).rodo.placas[0];
   assert.equal(placas('ABC1234'), 'ABC-1234 - SP');
   assert.equal(placas('abc123'), 'ABC-123 - SP');
   assert.throws(() => montarDados(REF.replace('<modal>1</modal>', '')), (e: unknown) => e instanceof ErroDFe && e.tipo === 'validacao' && /Modal não informado/.test(e.message));
+});
+
+/* ------------------------------ outros modais ------------------------------ */
+
+const AEREO = ref('MDFe-aereo').replace(/>\s+</g, '><').trim();
+const AQUAV = ref('MDFe-aquav').replace(/>\s+</g, '><').trim();
+const FERROV = ref('MDFe-ferrov').replace(/>\s+</g, '><').trim();
+const MODAIS = { '2': AEREO, '3': AQUAV, '4': FERROV } as const;
+
+/** Troca o `infDoc` de um MDF-e por `n` CT-e em um município só. */
+const comN = (xml: string, n: number) => xml.replace(/<infDoc>.*<\/infDoc>/,
+  '<infDoc><infMunDescarga><cMunDescarga>2927408</cMunDescarga><xMunDescarga>SALVADOR</xMunDescarga>' +
+  `${`<infCTe><chCTe>${CHAVE_CTE}</chCTe></infCTe>`.repeat(n)}</infMunDescarga></infDoc>`);
+
+test('DAMDFE modais: alturas das bandas e título do cabeçalho', () => {
+  assert.deepEqual(ALTURA_MODAL, { '1': 208, '2': 54, '3': 121, '4': 60 });
+  const aereo = montarDados(proc(AEREO));
+  assert.equal(aereo.ide.modal, 'MODAL AÉREO DE CARGA');
+  assert.deepEqual(aereo.modal, { tipo: '2', altura: 54 });
+  const ferrov = montarDados(proc(FERROV));
+  assert.equal(ferrov.ide.modal, 'MODAL FERROVIÁRIO DE CARGA');
+  assert.deepEqual(ferrov.modal, { tipo: '4', altura: 60 });
+  assert.equal(montarDados(proc(REF)).modal.altura, 208);
+  assert.equal(montarDados(proc(REF)).modal.tipo, '1');
+});
+
+test('DAMDFE aquaviário: embarcação e terminais lidos do XML', () => {
+  const d = montarDados(proc(AQUAV));
+  assert.equal(d.ide.modal, 'MODAL AQUAVIÁRIO DE CARGA');
+  assert.equal(d.modal.tipo, '3');
+  assert.equal(d.modal.altura, 121);
+  assert.deepEqual(d.modal.embarcacao, { codigo: lido(AQUAV, 'cEmbar'), nome: lido(AQUAV, 'xEmbar') });
+  assert.deepEqual(d.modal.carregamento, [
+    { codigo: 'T0000001', nome: 'TERMINAL 1' }, { codigo: 'T0000002', nome: 'TERMINAL 2' },
+  ]);
+  assert.deepEqual(d.modal.descarregamento, [{ codigo: 'T0000003', nome: 'TERMINAL 3' }]);
+  assert.equal(montarDados(proc(AEREO)).modal.embarcacao, undefined);
+});
+
+test('DAMDFE aquaviário: mais de 4 terminais não aumentam a banda; só 4 linhas saem', () => {
+  const terminais = Array.from({ length: 6 }, (_, i) => `<infTermCarreg><cTermCarreg>TC00000${i + 1}</cTermCarreg><xTermCarreg>CARREGA ${i + 1}</xTermCarreg></infTermCarreg>`).join('');
+  const xml = AQUAV.replace(/<infTermCarreg>.*<\/infTermCarreg>(?=<infTermDescarreg>)/, terminais);
+  const d = montarDados(proc(xml));
+  assert.equal(d.modal.carregamento!.length, 6);
+  assert.equal(d.modal.altura, 121);
+  const json = JSON.stringify(documentoDAMDFE(d).content);
+  assert.ok(json.includes('TC000004') && !json.includes('TC000005'), 'o memo de 62 px corta na 4ª linha');
+  assert.ok(json.includes('NAVIO TESTE') && json.includes('Nome do Terminal de Descarregamento'));
+});
+
+test('DAMDFE modais: paginação com a banda repetida nas continuações', () => {
+  assert.equal(ALTURA_UTIL, 1062);
+  const esperado = { '1': [48, 122], '2': [72, 114], '3': [60, 104], '4': [70, 114] } as const;
+  for (const [modal, [primeira, demais]] of Object.entries(esperado)) {
+    const { primeira: lp, demais: ld } = livresDoModal(modal);
+    assert.equal(Math.floor((lp - 27) / LINHA) * 2, primeira, `1ª página, modal ${modal}`);
+    assert.equal(Math.floor((ld - 27) / LINHA) * 2, demais, `continuação, modal ${modal}`);
+  }
+  assert.deepEqual(livresDoModal('1'), { primeira: LIVRE_PRIMEIRA, demais: LIVRE_DEMAIS });
+  assert.equal(livresDoModal('2').demais, ALTURA_UTIL - (187 + 54 + 46));
+  assert.equal(livresDoModal('3').primeira, ALTURA_UTIL - (187 + 128 + 121 + 46 + 152));
+});
+
+test('DAMDFE modais: o PDF muda de página nos limites de cada modal', async () => {
+  const casos = [['2', 72, 114], ['3', 60, 104], ['4', 70, 114]] as const;
+  for (const [modal, primeira, demais] of casos) {
+    for (const [n, paginas] of [[primeira, 1], [primeira + 1, 2], [primeira + demais, 2], [primeira + demais + 1, 3]] as const) {
+      const dados = montarDados(proc(comN(MODAIS[modal], n)));
+      assert.equal(dados.documentos.length, paginas, `modal ${modal}, ${n} documentos`);
+      assert.equal(paginasDoPdf(await gerarPdf(documentoDAMDFE(dados))), paginas, `PDF, modal ${modal}, ${n} documentos`);
+    }
+  }
+});
+
+test('DAMDFE aquaviário: a banda do modal repete em toda página', () => {
+  const dados = montarDados(proc(comN(AQUAV, 60 + 104 + 1)));
+  assert.equal(dados.documentos.length, 3);
+  const json = JSON.stringify(documentoDAMDFE(dados).content);
+  assert.equal(json.split('Nome do Terminal de Carregamento').length - 1, 3);
+  // O rodoviário só na 1ª.
+  const rodo = JSON.stringify(documentoDAMDFE(montarDados(proc(comDocumentos(48 + 122 + 1)))).content);
+  assert.equal(rodo.split('Vale Pedágio').length - 1, 1);
+});
+
+test('DAMDFE modais: PDF de cada modal sai com %PDF-', async () => {
+  for (const xml of [AEREO, AQUAV, FERROV]) {
+    const pdf = await desenharDAMDFE(proc(xml));
+    assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+  }
+});
+
+test('DAMDFE modais: grava os PDF em saida/ para conferir no olho', async () => {
+  const pasta = new URL('../../saida/', import.meta.url);
+  mkdirSync(pasta, { recursive: true });
+  const grava = async (nome: string, xml: string) => writeFileSync(new URL(`${nome}.pdf`, pasta), await gerarDAMDFE(xml, { sistema: 'Sistema de teste' }));
+  await grava('damdfe-aereo', proc(AEREO));
+  await grava('damdfe-aquav', proc(AQUAV));
+  await grava('damdfe-ferrov', proc(FERROV));
+  await grava('damdfe-aquav-docs-2paginas', proc(comN(AQUAV, 140)));
+  // Terminais além da 4ª linha (cortados) e nomes longos na banda do aquaviário.
+  const terminais = Array.from({ length: 6 }, (_, i) => `<infTermCarreg><cTermCarreg>TC00000${i + 1}</cTermCarreg><xTermCarreg>TERMINAL DE CARREGAMENTO COM NOME BEM LONGO ${i + 1}</xTermCarreg></infTermCarreg>`).join('');
+  await grava('damdfe-aquav-terminais', proc(AQUAV.replace(/<infTermCarreg>.*<\/infTermCarreg>(?=<infTermDescarreg>)/, terminais)));
 });

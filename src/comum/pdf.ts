@@ -235,6 +235,7 @@ export function qrCode(x: number, y: number, largura: number, altura: number, co
 const FONTES = {
   Times: { normal: 'Times-Roman', bold: 'Times-Bold', italics: 'Times-Italic', bolditalics: 'Times-BoldItalic' },
   Helvetica: { normal: 'Helvetica', bold: 'Helvetica-Bold', italics: 'Helvetica-Oblique', bolditalics: 'Helvetica-BoldOblique' },
+  Courier: { normal: 'Courier', bold: 'Courier-Bold', italics: 'Courier-Oblique', bolditalics: 'Courier-BoldOblique' },
 };
 const NOMES_FONTES = new Set(Object.values(FONTES).flatMap((f) => Object.values(f)));
 pdfmake.setFonts(FONTES);
@@ -255,7 +256,7 @@ function medir(altura: number, familia: Familia) {
     const PDFDocument = exigir('pdfkit');
     medidor = new (PDFDocument.default ?? PDFDocument)({ autoFirstPage: false });
   }
-  medidor!.font(FONTES[familia === 'Courier' ? 'Times' : familia].normal);
+  medidor!.font(FONTES[familia].normal);
   medidor!.fontSize(fonte(altura));
   return medidor!;
 }

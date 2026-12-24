@@ -1,5 +1,5 @@
 /**
- * Desenho do DAMDFE do MDF-e rodoviário (retrato A4), porte do TfrlDAMDFeRLRetrato do ACBr (Fortes).
+ * Desenho do DAMDFE do MDF-e (retrato A4, os 4 modais), porte do TfrlDAMDFeRLRetrato do ACBr (Fortes).
  * Só desenha: os dados chegam formatados de damdfe.ts. Coordenadas em px do .dfm, relativas à banda.
  */
 import {
@@ -11,8 +11,8 @@ import {
   type Elemento, type Estilo, type No,
 } from '../comum/pdf.ts';
 
-const MARGEM_ESQUERDA = 6 * MM;
-const MARGEM_DIREITA = 595.28 - MARGEM_ESQUERDA - pt(LARGURA_BANDA);
+export const MARGEM_ESQUERDA = 6 * MM;
+export const MARGEM_DIREITA = 595.28 - MARGEM_ESQUERDA - pt(LARGURA_BANDA);
 const CINZA = '#808080';
 const AZUL = '#A6CAF0'; // clSkyBlue
 const CLARO = '#E3E3E3'; // cl3DLight
@@ -120,6 +120,32 @@ function rodoviario(d: DadosDAMDFE): No {
   });
 }
 
+// rlb_3_Aereo (54 px) e rlb_5_Ferrov (60 px): o Fortes não põe nenhum campo, só o espaço abaixo do título do modal.
+const emBranco = (altura: number): No => banda(altura, { bordas: null });
+
+// rlb_4_Aquav (121 px). Os memos têm 62 px: 4 linhas de 13 px, o resto é cortado.
+function aquaviario(d: DadosDAMDFE): No {
+  const m = d.modal;
+  const colunas = (x: number, largura: number, itens: { codigo: string; nome: string }[], campo: 'codigo' | 'nome') =>
+    memo(x, 45, largura, itens.map((i) => i[campo]), 9, 62);
+  return banda(m.altura, {
+    bordas: null,
+    vetores: [traco(0, 38, 369), traco(377, 38, 362)],
+    elementos: [
+      t(3, 3, 127, 'Código da Embarcação', 11, negrito), t(132, 2, 85, m.embarcacao?.codigo ?? '', 11, negrito),
+      t(379, 3, 120, 'Nome da Embarcação', 11, negrito), t(505, 2, 232, m.embarcacao?.nome ?? '', 11, negrito),
+      t(2, 24, 36, 'Código', 11), t(70, 24, 174, 'Nome do Terminal de Carregamento', 11),
+      t(379, 24, 36, 'Código', 11), t(451, 24, 192, 'Nome do Terminal de Descarregamento', 11),
+      ...colunas(3, 59, m.carregamento ?? [], 'codigo'), ...colunas(70, 291, m.carregamento ?? [], 'nome'),
+      ...colunas(377, 59, m.descarregamento ?? [], 'codigo'), ...colunas(449, 284, m.descarregamento ?? [], 'nome'),
+    ],
+  });
+}
+
+/** A banda do modal: a do rodoviário só na 1ª página; as outras repetem em toda página. */
+const bandaModal = (d: DadosDAMDFE): No =>
+  d.modal.tipo === '1' ? rodoviario(d) : d.modal.tipo === '3' ? aquaviario(d) : emBranco(d.modal.altura);
+
 // rlb_7_Documentos_Titulos (46 px).
 const titulos = (): No => banda(ALTURA_TITULOS, {
   bordas: null,
@@ -191,8 +217,9 @@ function tarja2(msg: string): Elemento[] {
  */
 export function documentoDAMDFE(dados: DadosDAMDFE): No {
   const [primeira, ...continuacoes] = dados.documentos;
-  const content: No[] = [cabecalho(dados), totais(dados), rodoviario(dados), titulos(), documentos(primeira ?? [])];
-  for (const pagina of continuacoes) content.push({ stack: [cabecalho(dados), titulos(), documentos(pagina)], pageBreak: 'before' });
+  const content: No[] = [cabecalho(dados), totais(dados), bandaModal(dados), titulos(), documentos(primeira ?? [])];
+  const repetida = dados.modal.tipo === '1' ? [] : [bandaModal(dados)];
+  for (const pagina of continuacoes) content.push({ stack: [cabecalho(dados), ...repetida, titulos(), documentos(pagina)], pageBreak: 'before' });
 
   const margemSuperior = MARGEM_PAGINA;
   const rodape = (pagina: number, total: number, tamanho: { height: number }) => {

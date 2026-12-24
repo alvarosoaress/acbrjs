@@ -1,5 +1,5 @@
 /**
- * DAMDFE do MDF-e rodoviário (A4 retrato) a partir do XML (`mdfeProc` ou `MDFe` sem protocolo).
+ * DAMDFE do MDF-e (A4 retrato, os 4 modais) a partir do XML (`mdfeProc` ou `MDFe` sem protocolo).
  *
  * Porte do TfrlDAMDFeRLRetrato do ACBr (Fortes). Aqui o XML vira um modelo já formatado; o desenho fica
  * em damdfeLayout.ts.
@@ -35,7 +35,9 @@ export const LINHA = 13;
 export const CUSTO_MUNICIPIO = 27;
 export const ALTURA_CABECALHO = 187;
 export const ALTURA_TOTAIS = 128;
-export const ALTURA_RODO = 208;
+/** Altura da banda de cada modal (rlb_2_Rodo, rlb_3_Aereo, rlb_4_Aquav, rlb_5_Ferrov). */
+export const ALTURA_MODAL = { '1': 208, '2': 54, '3': 121, '4': 60 } as const;
+export const ALTURA_RODO = ALTURA_MODAL['1'];
 export const ALTURA_TITULOS = 46;
 export const ALTURA_OBSERVACAO = 152;
 // Margens do ACBr (8 mm em cima e embaixo, `MargemSuperior`/`MargemInferior`), não os 7 mm do .dfm, que o
@@ -45,6 +47,18 @@ export const ALTURA_UTIL = Math.floor((841.89 - 2 * MARGEM_PAGINA) / 0.75);
 /** Altura livre para documentos na 1ª página e nas continuações (cabeçalho e títulos repetem). */
 export const LIVRE_PRIMEIRA = ALTURA_UTIL - (ALTURA_CABECALHO + ALTURA_TOTAIS + ALTURA_RODO + ALTURA_TITULOS + ALTURA_OBSERVACAO);
 export const LIVRE_DEMAIS = ALTURA_UTIL - (ALTURA_CABECALHO + ALTURA_TITULOS);
+
+/**
+ * Altura livre para documentos por modal. Só a banda do rodoviário some nas continuações; as de aéreo,
+ * aquaviário e ferroviário repetem em toda página e tiram espaço dos documentos (o ACBr não as esconde).
+ */
+export function livresDoModal(modal: string): { primeira: number; demais: number } {
+  const banda = ALTURA_MODAL[modal as keyof typeof ALTURA_MODAL] ?? 0;
+  return {
+    primeira: ALTURA_UTIL - (ALTURA_CABECALHO + ALTURA_TOTAIS + banda + ALTURA_TITULOS + ALTURA_OBSERVACAO),
+    demais: ALTURA_UTIL - (ALTURA_CABECALHO + (modal === '1' ? 0 : banda) + ALTURA_TITULOS),
+  };
+}
 
 /**
  * Reparte os documentos de cada município em páginas, dois por linha. Cobra 27 px a cada município em cada
@@ -84,7 +98,7 @@ function lerXml(xml: string) {
   if (!inf || texto(inf.ide?.mod) !== '58') throw new ErroDFe('validacao', 'O XML não é de um MDF-e modelo 58');
   const modal = texto(inf.ide?.modal);
   if (!modal) throw new ErroDFe('validacao', 'Modal não informado');
-  if (modal !== '1') throw new ErroDFe('validacao', `DAMDFE do modal ${modal} entra na parte 10`);
+  if (!Object.hasOwn(ALTURA_MODAL, modal)) throw new ErroDFe('validacao', `O modal ${modal} não existe no MDF-e (1 a 4)`);
   return { inf, supl: mdfe.infMDFeSupl ?? {}, prot: proc?.protMDFe?.infProt ?? {} };
 }
 
@@ -105,6 +119,25 @@ function emitente(emit: No): string[] {
     `${documento.length > 11 ? 'CNPJ' : 'CPF'}: ${cnpjCpf(documento)}   IE: ${texto(emit.IE)}`,
     `TEL.: ${formatarFone(e.fone)}`,
   ];
+}
+
+/** Os outros modais não imprimem a banda do rodoviário. */
+const SEM_RODO: ReturnType<typeof rodoviario> = {
+  placas: [], rntrc: [], cpf: [], condutores: [], vale: [], respSeguro: '', seguradoras: [], apolices: [],
+};
+
+const TITULO_MODAL: Record<string, string> = {
+  '1': 'MODAL RODOVIÁRIO DE CARGA', '2': 'MODAL AÉREO DE CARGA', '3': 'MODAL AQUAVIÁRIO DE CARGA', '4': 'MODAL FERROVIÁRIO DE CARGA',
+};
+
+/** Aquaviário: embarcação e terminais (a banda do aéreo e a do ferroviário não têm campo). */
+function aquaviario(inf: No) {
+  const aquav = inf.infModal?.aquav ?? {};
+  return {
+    embarcacao: { codigo: texto(aquav.cEmbar), nome: texto(aquav.xEmbar) },
+    carregamento: comoArray(aquav.infTermCarreg).map((t) => ({ codigo: texto(t.cTermCarreg), nome: texto(t.xTermCarreg) })),
+    descarregamento: comoArray(aquav.infTermDescarreg).map((t) => ({ codigo: texto(t.cTermDescarreg), nome: texto(t.xTermDescarreg) })),
+  };
 }
 
 function rodoviario(inf: No) {
@@ -155,6 +188,8 @@ export type DadosDAMDFE = ReturnType<typeof montarDados>;
 /** Modelo já formatado que o layout desenha. Exportado para teste. `agora` é a hora da impressão. */
 export function montarDados(xml: string, opcoes: OpcoesDAMDFE = {}, agora = new Date()) {
   const { inf, supl, prot } = lerXml(xml);
+  const tipo = texto(inf.ide?.modal) as keyof typeof ALTURA_MODAL;
+  const livres = livresDoModal(tipo);
   const ide = inf.ide ?? {};
   const tot = inf.tot ?? {};
   const chave = soNumeros(inf.$?.Id);
@@ -166,7 +201,7 @@ export function montarDados(xml: string, opcoes: OpcoesDAMDFE = {}, agora = new 
   return {
     emitente: { nome: texto(inf.emit?.xNome), linhas: emitente(inf.emit ?? {}), logo: normalizarLogo(opcoes.logo) },
     ide: {
-      modal: 'MODAL RODOVIÁRIO DE CARGA',
+      modal: TITULO_MODAL[tipo]!,
       modelo: texto(ide.mod),
       serie: String(inteiro(ide.serie)).padStart(3, '0'),
       numero: formatarNumero(ide.nMDF),
@@ -188,8 +223,12 @@ export function montarDados(xml: string, opcoes: OpcoesDAMDFE = {}, agora = new 
       rotuloPeso: texto(tot.cUnid) === '02' ? 'PESO TOTAL (Ton)' : 'PESO TOTAL (Kg)',
       peso: valor(tot.qCarga, 4),
     },
-    rodo: rodoviario(inf),
-    documentos: paginarDocumentos(municipios(inf), LIVRE_PRIMEIRA, LIVRE_DEMAIS),
+    modal: { tipo, altura: ALTURA_MODAL[tipo], ...(tipo === '3' ? aquaviario(inf) : {}) } as {
+      tipo: string; altura: number; embarcacao?: { codigo: string; nome: string };
+      carregamento?: { codigo: string; nome: string }[]; descarregamento?: { codigo: string; nome: string }[];
+    },
+    rodo: tipo === '1' ? rodoviario(inf) : SEM_RODO,
+    documentos: paginarDocumentos(municipios(inf), livres.primeira, livres.demais),
     observacao: quebraLinhas(inf.infAdic?.infCpl).split('\n'),
     mensagens: mensagens(prot, texto(ide.tpAmb), opcoes),
     impressao: `DATA / HORA DA IMPRESSÃO: ${pad2(agora.getDate())}/${pad2(agora.getMonth() + 1)}/${agora.getFullYear()} ` +
@@ -198,7 +237,7 @@ export function montarDados(xml: string, opcoes: OpcoesDAMDFE = {}, agora = new 
   };
 }
 
-/** PDF do DAMDFE rodoviário a partir do `mdfeProc` ou do `MDFe`. Roda numa worker thread. */
+/** PDF do DAMDFE a partir do `mdfeProc` ou do `MDFe`. Roda numa worker thread. */
 export function gerarDAMDFE(xml: string, opcoes: OpcoesDAMDFE = {}): Promise<Buffer> {
   return naThread(import.meta.url, 'desenharDAMDFE', [xml, opcoes]);
 }

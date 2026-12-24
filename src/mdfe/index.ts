@@ -21,3 +21,4 @@ export {
   type DistribuicaoMDFe, type DocumentoMDFe, type PedidoDistribuicaoMDFe, type ResumoEventoMDFe, type ResumoMDFe,
 } from './distribuicao.ts';
 export { desenharDAMDFE, gerarDAMDFE, type OpcoesDAMDFE } from './damdfe.ts';
+export { desenharPDFEvento, gerarPDFEvento, type OpcoesPDFEvento } from './pdfEvento.ts';
