@@ -8,7 +8,7 @@
       "_type": "workspace",
       "parentId": null,
       "name": "acbrjs",
-      "description": "API de CT-e OS. Todo POST, menos /dacte, leva o PFX em base64 (certificado) e a senha. Rejeição da SEFAZ volta com HTTP 200 e cStat; erros voltam com { tipo, erro }: certificado 400, validacao 422, conexao/sefaz 502, tempo 504.",
+      "description": "API de CT-e OS e de MDF-e (rotas /mdfe/*). Todo POST, menos /dacte e /mdfe/damdfe, leva o PFX em base64 (certificado) e a senha. Rejeição da SEFAZ volta com HTTP 200 e cStat; erros voltam com { tipo, erro }: certificado 400, validacao 422, conexao/sefaz 502, tempo 504.",
       "scope": "collection"
     },
     {
@@ -25,7 +25,12 @@
         "chave": "",
         "nCT": 1,
         "chave_cancelar": "",
-        "nProt_cancelar": ""
+        "nProt_cancelar": "",
+        "nMDF": 1,
+        "chave_mdfe": "",
+        "nProt_mdfe": "",
+        "cnpj": "11222333000181",
+        "cMun": "3106200"
       }
     },
     {
@@ -121,6 +126,139 @@
       "body": {
         "mimeType": "application/xml",
         "text": "{% response 'body', 'req_autorizar', 'b64::JC54bWxQcm9j::46b', 'never', 60 %}"
+      }
+    },
+    {
+      "_id": "req_mdfe_status",
+      "_type": "request",
+      "parentId": "wrk_cteos",
+      "name": "MDF-e: status do serviço",
+      "description": "Sucesso: emOperacao true (cStat 107).",
+      "method": "POST",
+      "url": "{{ _.base_url }}/mdfe/status",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"certificado\": \"{{ _.certificado }}\",\n  \"senha\": \"{{ _.senha }}\",\n  \"uf\": \"{{ _.uf }}\",\n  \"tpAmb\": \"{{ _.tpAmb }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_mdfe_autorizar",
+      "_type": "request",
+      "parentId": "wrk_cteos",
+      "name": "MDF-e: autorizar (emitir)",
+      "description": "Emite um MDF-e rodoviário de transportadora em homologação, série 888, com dados fictícios: troque o CNPJ, a IE, os CT-e citados e o cadastro pelos do emitente do certificado. Troque nMDF a cada envio. Aceita também o XML já assinado em mdfe (string). Sucesso: autorizado true (cStat 100); guarde chave, nProt e xmlProc (mdfeProc). Um MDF-e aberto bloqueia o próximo da mesma placa: encerre ou cancele depois.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/mdfe/autorizar",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"certificado\": \"{{ _.certificado }}\",\n  \"senha\": \"{{ _.senha }}\",\n  \"validarXSD\": true,\n  \"mdfe\": {\n    \"ide\": {\n      \"cUF\": 35,\n      \"tpAmb\": \"{{ _.tpAmb }}\",\n      \"tpEmit\": \"1\",\n      \"tpTransp\": \"1\",\n      \"serie\": 888,\n      \"nMDF\": {{ _.nMDF }},\n      \"modal\": \"1\",\n      \"dhEmi\": \"{% now 'iso-8601', '' %}\",\n      \"tpEmis\": \"1\",\n      \"procEmi\": \"0\",\n      \"verProc\": \"1.0\",\n      \"UFIni\": \"SP\",\n      \"UFFim\": \"BA\",\n      \"infMunCarrega\": [\n        {\n          \"cMunCarrega\": \"3503208\",\n          \"xMunCarrega\": \"ARARAQUARA\"\n        },\n        {\n          \"cMunCarrega\": \"3550308\",\n          \"xMunCarrega\": \"SAO PAULO\"\n        }\n      ],\n      \"infPercurso\": [\n        \"MG\"\n      ],\n      \"dhIniViagem\": \"{% now 'iso-8601', '' %}\",\n      \"indCanalVerde\": \"1\"\n    },\n    \"emit\": {\n      \"CNPJ\": \"11222333000181\",\n      \"IE\": \"111111111111\",\n      \"xNome\": \"EMPRESA DE TESTE LTDA\",\n      \"xFant\": \"EMPRESA TESTE\",\n      \"enderEmit\": {\n        \"xLgr\": \"RUA DE TESTE\",\n        \"nro\": \"100\",\n        \"xCpl\": \"SALA 1\",\n        \"xBairro\": \"CENTRO\",\n        \"cMun\": \"3550308\",\n        \"xMun\": \"SAO PAULO\",\n        \"CEP\": \"01001000\",\n        \"UF\": \"SP\",\n        \"fone\": \"1133334444\",\n        \"email\": \"endereco@provedor.com.br\"\n      }\n    },\n    \"infModal\": {\n      \"rodo\": {\n        \"infANTT\": {\n          \"RNTRC\": \"12345678\",\n          \"infCIOT\": [\n            {\n              \"CIOT\": \"123456789012\",\n              \"CNPJ\": \"11222333000181\"\n            }\n          ],\n          \"valePed\": {\n            \"disp\": [\n              {\n                \"CNPJForn\": \"11222333000181\",\n                \"CNPJPg\": \"11222333000181\",\n                \"nCompra\": \"789\",\n                \"vValePed\": 100\n              }\n            ]\n          },\n          \"infContratante\": [\n            {\n              \"xNome\": \"Nome do Contratante\",\n              \"CNPJ\": \"11222333000181\",\n              \"infContrato\": {\n                \"NroContrato\": \"1234\",\n                \"vContratoGlobal\": 5000\n              }\n            }\n          ],\n          \"infPag\": [\n            {\n              \"xNome\": \"Nome do Responsavel pelo Pagamento\",\n              \"CNPJ\": \"11222333000181\",\n              \"Comp\": [\n                {\n                  \"tpComp\": \"01\",\n                  \"vComp\": 250\n                },\n                {\n                  \"tpComp\": \"02\",\n                  \"vComp\": 250\n                },\n                {\n                  \"tpComp\": \"03\",\n                  \"vComp\": 250\n                },\n                {\n                  \"tpComp\": \"99\",\n                  \"vComp\": 250,\n                  \"xComp\": \"Outros custos do Frete\"\n                }\n              ],\n              \"vContrato\": 1000,\n              \"indPag\": \"1\",\n              \"infPrazo\": [\n                {\n                  \"nParcela\": 1,\n                  \"dVenc\": \"2027-01-10\",\n                  \"vParcela\": 500\n                },\n                {\n                  \"nParcela\": 2,\n                  \"dVenc\": \"2027-02-10\",\n                  \"vParcela\": 500\n                }\n              ],\n              \"infBanc\": {\n                \"CNPJIPEF\": \"11444777000161\"\n              }\n            }\n          ]\n        },\n        \"veicTracao\": {\n          \"cInt\": \"001\",\n          \"placa\": \"ABC1234\",\n          \"RENAVAM\": \"123456789\",\n          \"tara\": 5000,\n          \"capKG\": 4500,\n          \"capM3\": 400,\n          \"condutor\": [\n            {\n              \"xNome\": \"JOAO\",\n              \"CPF\": \"11144477735\"\n            }\n          ],\n          \"tpRod\": \"01\",\n          \"tpCar\": \"02\",\n          \"UF\": \"SP\"\n        },\n        \"veicReboque\": [\n          {\n            \"cInt\": \"002\",\n            \"placa\": \"XYZ4567\",\n            \"RENAVAM\": \"123456789\",\n            \"tara\": 4000,\n            \"capKG\": 3000,\n            \"capM3\": 300,\n            \"tpCar\": \"02\",\n            \"UF\": \"SP\"\n          }\n        ]\n      }\n    },\n    \"infDoc\": {\n      \"infMunDescarga\": [\n        {\n          \"cMunDescarga\": \"2927408\",\n          \"xMunDescarga\": \"SALVADOR\",\n          \"infCTe\": [\n            {\n              \"chCTe\": \"35261211222333000181570010000001011000001017\",\n              \"infUnidTransp\": [\n                {\n                  \"tpUnidTransp\": \"1\",\n                  \"idUnidTransp\": \"ABC1234\",\n                  \"lacUnidTransp\": [\n                    \"123\"\n                  ],\n                  \"qtdRat\": 1,\n                  \"infUnidCarga\": [\n                    {\n                      \"tpUnidCarga\": \"4\",\n                      \"idUnidCarga\": \"AB45\",\n                      \"lacUnidCarga\": [\n                        \"123\"\n                      ],\n                      \"qtdRat\": 1\n                    }\n                  ]\n                },\n                {\n                  \"tpUnidTransp\": \"2\",\n                  \"idUnidTransp\": \"XYZ4567\",\n                  \"lacUnidTransp\": [\n                    \"321\"\n                  ],\n                  \"qtdRat\": 1,\n                  \"infUnidCarga\": [\n                    {\n                      \"tpUnidCarga\": \"4\",\n                      \"idUnidCarga\": \"DD98\",\n                      \"lacUnidCarga\": [\n                        \"321\"\n                      ],\n                      \"qtdRat\": 1\n                    }\n                  ]\n                }\n              ]\n            },\n            {\n              \"chCTe\": \"35261211222333000181570010000001021000001022\"\n            }\n          ]\n        },\n        {\n          \"cMunDescarga\": \"2910800\",\n          \"xMunDescarga\": \"FEIRA DE SANTANA\",\n          \"infCTe\": [\n            {\n              \"chCTe\": \"35261211222333000181570010000001031000001038\",\n              \"SegCodBarra\": \"123456789012345678901234567890123456\",\n              \"indReentrega\": \"1\",\n              \"peri\": [\n                {\n                  \"nONU\": \"1203\",\n                  \"xNomeAE\": \"GASOLINA\",\n                  \"xClaRisco\": \"3\",\n                  \"grEmb\": \"II\",\n                  \"qTotProd\": \"100 L\",\n                  \"qVolTipo\": \"1 TANQUE\"\n                }\n              ],\n              \"indPrestacaoParcial\": \"1\",\n              \"infNFePrestParcial\": [\n                \"35261211444777000161550010000000011876543211\"\n              ]\n            }\n          ]\n        }\n      ]\n    },\n    \"seg\": [\n      {\n        \"infResp\": {\n          \"respSeg\": \"1\"\n        },\n        \"infSeg\": {\n          \"xSeg\": \"Nome da Seguradora\",\n          \"CNPJ\": \"11444777000161\"\n        },\n        \"nApol\": \"1234\",\n        \"nAver\": [\n          \"67890\"\n        ]\n      },\n      {\n        \"infResp\": {\n          \"respSeg\": \"2\",\n          \"CNPJ\": \"11444777000161\"\n        },\n        \"infSeg\": {\n          \"xSeg\": \"Nome da Seguradora\",\n          \"CNPJ\": \"11444777000161\"\n        },\n        \"nApol\": \"5678\",\n        \"nAver\": [\n          \"67891\",\n          \"67892\"\n        ]\n      }\n    ],\n    \"prodPred\": {\n      \"tpCarga\": \"01\",\n      \"xProd\": \"Descricao do Produto\",\n      \"cEAN\": \"78967142344650\",\n      \"NCM\": \"01012100\",\n      \"infLotacao\": {\n        \"infLocalCarrega\": {\n          \"CEP\": \"14800000\"\n        },\n        \"infLocalDescarrega\": {\n          \"latitude\": -12.9716,\n          \"longitude\": -38.5013\n        }\n      }\n    },\n    \"tot\": {\n      \"qCTe\": 3,\n      \"vCarga\": 3500,\n      \"cUnid\": \"02\",\n      \"qCarga\": 2.8\n    },\n    \"lacres\": [\n      \"123\",\n      \"456\"\n    ],\n    \"autXML\": [\n      {\n        \"CNPJ\": \"11444777000161\"\n      },\n      {\n        \"CPF\": \"11144477735\"\n      }\n    ],\n    \"infAdic\": {\n      \"infAdFisco\": \"Informacao de interesse do fisco.\",\n      \"infCpl\": \"Empresa optante pelo Simples Nacional.; Caminhao VW.\"\n    },\n    \"infRespTec\": {\n      \"CNPJ\": \"11222333000181\",\n      \"xContato\": \"Responsavel Tecnico\",\n      \"email\": \"resp@exemplo.com\",\n      \"fone\": \"1133334444\"\n    }\n  }\n}"
+      }
+    },
+    {
+      "_id": "req_mdfe_consultar",
+      "_type": "request",
+      "parentId": "wrk_cteos",
+      "name": "MDF-e: consultar",
+      "description": "cStat 100 autorizado, 101 cancelado, 132 encerrado. A chave tem de ser de modelo 58 (422 se não for).",
+      "method": "POST",
+      "url": "{{ _.base_url }}/mdfe/consultar",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"certificado\": \"{{ _.certificado }}\",\n  \"senha\": \"{{ _.senha }}\",\n  \"chave\": \"{{ _.chave_mdfe }}\",\n  \"tpAmb\": \"{{ _.tpAmb }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_mdfe_cancelar",
+      "_type": "request",
+      "parentId": "wrk_cteos",
+      "name": "MDF-e: cancelar",
+      "description": "Cancela o MDF-e de chave_mdfe e nProt_mdfe. xJust de 15 a 255 caracteres. Sucesso: sucesso true (cStat 135 ou 136).",
+      "method": "POST",
+      "url": "{{ _.base_url }}/mdfe/cancelar",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"certificado\": \"{{ _.certificado }}\",\n  \"senha\": \"{{ _.senha }}\",\n  \"chave\": \"{{ _.chave_mdfe }}\",\n  \"nProt\": \"{{ _.nProt_mdfe }}\",\n  \"xJust\": \"MDF-e emitido por engano em teste\",\n  \"tpAmb\": \"{{ _.tpAmb }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_mdfe_encerrar",
+      "_type": "request",
+      "parentId": "wrk_cteos",
+      "name": "MDF-e: encerrar",
+      "description": "Encerra o MDF-e de chave_mdfe e nProt_mdfe no município cMun (UF cUF, código IBGE de 2 dígitos). dtEnc é opcional (padrão: hoje na UF da chave). Sucesso: sucesso true (cStat 135 ou 136).",
+      "method": "POST",
+      "url": "{{ _.base_url }}/mdfe/encerrar",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"certificado\": \"{{ _.certificado }}\",\n  \"senha\": \"{{ _.senha }}\",\n  \"chave\": \"{{ _.chave_mdfe }}\",\n  \"nProt\": \"{{ _.nProt_mdfe }}\",\n  \"cUF\": \"31\",\n  \"cMun\": \"{{ _.cMun }}\",\n  \"tpAmb\": \"{{ _.tpAmb }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_mdfe_nao_encerrados",
+      "_type": "request",
+      "parentId": "wrk_cteos",
+      "name": "MDF-e: não encerrados",
+      "description": "Lista os MDF-e autorizados e ainda abertos do CNPJ (ou CPF). cStat 111 há (mdfes com chave e nProt), 112 não há. Informe só um entre CNPJ e CPF.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/mdfe/nao-encerrados",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"certificado\": \"{{ _.certificado }}\",\n  \"senha\": \"{{ _.senha }}\",\n  \"uf\": \"{{ _.uf }}\",\n  \"tpAmb\": \"{{ _.tpAmb }}\",\n  \"CNPJ\": \"{{ _.cnpj }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_mdfe_damdfe",
+      "_type": "request",
+      "parentId": "wrk_cteos",
+      "name": "MDF-e: DAMDFE (PDF)",
+      "description": "Devolve o PDF do DAMDFE a partir do mdfeProc. Sem certificado. O corpo puxa o xmlProc da última resposta de \"MDF-e: autorizar\"; para outro MDF-e, apague a tag e cole o XML do arquivo. Opções na query: cancelado=1, encerrado=1 e sistema=<texto do rodapé>. Também aceita JSON: { xml, logo (PNG/JPEG em base64), cancelado, encerrado, sistema }.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/mdfe/damdfe",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/xml"
+        }
+      ],
+      "body": {
+        "mimeType": "application/xml",
+        "text": "{% response 'body', 'req_mdfe_autorizar', 'b64::JC54bWxQcm9j::46b', 'never', 60 %}"
       }
     }
   ]

@@ -5,7 +5,7 @@
 Todo o código da biblioteca, em duas camadas:
 
 - **`comum/`**: o que vale para qualquer documento fiscal. Não importa nada de uma pasta de documento.
-- **`cte/`**, **`nfe/`**, **`bpe/`** e **`nfse/`**: um documento cada. Importa de `../comum/`, nunca de outro documento.
+- **`cte/`**, **`nfe/`**, **`bpe/`**, **`nfse/`** e **`mdfe/`**: um documento cada. Importa de `../comum/`, nunca de outro documento.
 
 Cada arquivo é uma peça do fluxo **gerar → assinar → enviar → ler o retorno**. Ver [`CLAUDE.md raiz`](../CLAUDE.md) (Como funciona, Regras de ouro) e [`PROGRESSO.md`](../PROGRESSO.md) (o que cada parte entregou e desvios do ACBr).
 
@@ -21,7 +21,7 @@ Cada arquivo é uma peça do fluxo **gerar → assinar → enviar → ler o reto
 | `util.ts` | Tipo `UF`, `ufDoCodigo`/`codigoDaUF`, `gerarChave` (`numero`/`codigo` = nCT/cCT, nNF/cNF), `chaveContingencia` (36 dígitos, do DACTE offline e do DANFE da FS-DA), `gerarCodigo`, `modulo11`, `dataHoraUF`/`fusoUF`, `dec`, `limparTexto` |
 | `erros.ts` | `ErroDFe` com `tipo` (a raiz também exporta como `ErroCTe`) |
 | `servicos.ts` | Lê `data/*.ini` pelo modelo (`ARQUIVO`): `urlServico(modelo, …)` (por versão) e `lerChave`, seguindo `Usar=`. `Autorizador` = UF, `AN`, `SVRS` ou `SVC-AN`/`SVC-RS`/`SVC-SP`; `autorizadorDaChave(chave, svc)` dá a UF da chave ou o SVC do `tpEmis` dela |
-| `soap.ts` | `chamar({ doc, … })` — envelope SOAP 1.2 com `<doc>DadosMsg`, mTLS, devolve o conteúdo de `<…Result>`; o HTTPS em si é `enviarHttps`, também usado pelo `rest.ts`; no máximo 5 chamadas por certificado ao mesmo tempo |
+| `soap.ts` | `chamar({ doc, … })` — envelope SOAP 1.2 com `<doc>DadosMsg` (e, com `cabecalho`, o header `<doc>CabecMsg`, que o MDF-e exige), mTLS, devolve o conteúdo de `<…Result>`; o HTTPS em si é `enviarHttps`, também usado pelo `rest.ts`; no máximo 5 chamadas por certificado ao mesmo tempo |
 | `rest.ts` | `requisitar({ url, metodo, cert, corpo? })` → `{ status, json }`: JSON com mTLS, na fila do `chamar`. 2xx e 4xx voltam; 5xx e corpo sem JSON lançam. Usado pela NFS-e |
 | `xsd.ts` | `validarXSD(xml, '<pasta>/<arquivo>.xsd')`, com teto de 8 validações simultâneas (`comVaga`) |
 | `vagas.ts` | `vagas(limite)`: fila que roda no máximo `limite` tarefas por vez. Usada no XSD, no `chamar` e nas threads de PDF |
@@ -149,12 +149,48 @@ Plano, desvios do ACBr e NFS-e emitidas em [`planos/nfse/PROGRESSO.md`](../plano
 | `danfse.ts` | `gerarDANFSe(xml, { cancelada?, substituida?, municipios? })` → PDF numa worker thread (`desenharDANFSe` na thread atual). Porta do FPDF do ACBr (NT 008), uma página A4 |
 | `index.ts` | Entrada `acbrjs/nfse` |
 
+### `mdfe/` (MDF-e, modelo 58, layout 3.00)
+
+Plano, desvios do ACBr e MDF-e emitidos em [`planos/mdfe/PROGRESSO.md`](../planos/mdfe/PROGRESSO.md). Importa só de `comum/`, nunca de `cte/`, `nfe/` ou outro documento (a regra 17 do `CLAUDE.md` raiz).
+
+| Arquivo | Função |
+|---|---|
+| `model.ts`, `modelModais.ts` | Tipos do MDF-e (`MDFe`, `Ide`, `Emit`, `InfDoc`, `InfMunDescarga`, `InfCTe`, `InfNFe`, `Seg`, `ProdPred`, `Tot`…) e dos 4 modais (`Rodo`, `InfPag`, `Aereo`, `Aquav`, `Ferrov`; `InfModal` é a união) |
+| `grupos.ts` | Helpers de tag copiados do CT-e (`V2`, `OB`, `OB2`, `OB4`, `digitos`, `doc`…), para não importar de lá |
+| `cabecalho.ts`, `documentos.ts`, `corpo.ts` | `ide`/`emit`; `infDoc` (`infCTe` com `tpEmit` 1, `infNFe` com 2 e 3, `infMDFeTransp` no aquaviário); `seg` até `infRespTec` |
+| `modais.ts` | `gerarInfModal(m, uf?)` (`<infModal versaoModal="3.00">`) e `gerarInfPag`, que o `rodo` e os eventos de pagamento compartilham |
+| `gerar.ts` | `gerarMDFe(mdfe): string`: XML sem assinatura; chave, `Id` e `cDV` sempre recalculados; sem `cMDF`, sorteia |
+| `xsd.ts` | `validarMDFe` (MDF-e + XSD do modal) e `validarEventoMDFe` (envelope + `detEvento` pelo `tpEvento`) |
+| `soap.ts` | `cabecalhoSoap(cUF, versao = '3.00')`: o conteúdo de `Chamada.cabecalho`, que todo serviço do MDF-e manda |
+| `qrcode.ts` | `chaveDoXML`, `urlQRCode`, `adicionarQRCode(xml, cert?)`: com `tpEmis` 2, o `sign` exige o `cert` |
+| `status.ts`, `consultar.ts` | `statusServico(uf, tpAmb, cert)` (sem `autorizador`: não há SVC), `consultar(chave, tpAmb, cert)` e `lerConsulta` |
+| `avisos.ts` | `verificar(mdfe)`: as regras de negócio do ACBr (226, 247, 458, 540, 541, 638, 639, 666, 897) como avisos, mais CNPJ, CPF, município e chave |
+| `autorizar.ts` | `autorizar(mdfe \| xmlAssinado, cfg)`, `gerarAssinado`, `lerRetorno` (retMDFe → mdfeProc). Síncrono, gzip + base64 (até 2048 KB); só o cStat 100 autoriza |
+| `evento.ts` | `gerarEvento`, `enviarEvento`, `lerRetornoEvento`, `textoEvento`, `protocolo`: a base dos eventos; sucesso só 135 e 136; `nSeqEvento` de 1 a 99 |
+| `eventos.ts` | `cancelar` (110111), `encerrar` (110112), `incluirCondutor` (110114), `incluirDFe` (110115), `pagamentoOperacao` (110116), `confirmarServico` (110117), `alterarPagamento` (110118), e os `gerarEvento…` de cada um |
+| `naoEncerrados.ts` | `consultarNaoEncerrados({ uf, tpAmb, CNPJ \| CPF }, cert)`, `gerarConsNaoEnc`, `lerNaoEncerrados` (cStat 111 há, 112 não há) |
+| `distribuicao.ts` | `distribuicaoDFe(pedido, cert)` por `ultNSU` ou `nsu` (sem consulta por chave), `gerarDistribuicaoMDFe`, `lerDistribuicaoMDFe`: `procMDFe` e `procEventoMDFe` com resumo |
+| `damdfe.ts`, `damdfeLayout.ts` | `gerarDAMDFE(xml, { logo?, cancelado?, encerrado?, sistema? })` (worker thread; `desenharDAMDFE` na atual): retrato A4 dos 4 modais, documentos em páginas de continuação. `montarDados` lê o XML; o layout traz as bandas do `TfrmDAMDFeRLRetrato` em px do `.dfm` |
+| `pdfEvento.ts` | `gerarPDFEvento(xmlEvento, { sistema?, mdfe? })` (`desenharPDFEvento` na atual): os 7 eventos |
+| `index.ts` | Entrada `acbrjs/mdfe` |
+
+Serviços do MDF-e, versão `'3.00'` em `urlServico` (a distribuição, `'1.00'`), modelo `'MDFe'`. Todos levam o header `mdfeCabecMsg` com `cUF` e `versaoDados`, e todas as UF redirecionam para `MDFe_SVRS_*`:
+
+| Serviço | Chave no `.ini` | `servico` (namespace) | `acao` | Corpo |
+|---|---|---|---|---|
+| Status | `MDFeStatusServico` | `MDFeStatusServico` | `mdfeStatusServicoMDF` | `consStatServMDFe` |
+| Autorização | `MDFeRecepcaoSinc` | `MDFeRecepcaoSinc` | `mdfeRecepcao` | `<MDFe>` em gzip + base64; resposta `retMDFe` |
+| Consulta | `MDFeConsultaProtocolo` | `MDFeConsulta` | `mdfeConsultaMDF` | `consSitMDFe` |
+| Evento | `RecepcaoEvento` | `MDFeRecepcaoEvento` | `mdfeRecepcaoEvento` | `eventoMDFe` assinado, sem compactar |
+| Não encerrados | `MDFeConsNaoEnc` | `MDFeConsNaoEnc` | `mdfeConsNaoEnc` | `consMDFeNaoEnc` |
+| Distribuição | `MDFeDistDFeInt` | `MDFeDistribuicaoDFe` | `mdfeDistDFeInteresse` | `distDFeInt` 1.00 (UF pedida, que cai no SVRS) |
+
 ### Raiz de `src/`
 
 | Arquivo | Função |
 |---|---|
-| `index.ts` | Entrada `acbrjs`: só o comum (`lerCertificado`, `assinar`, `validarXSD`, `ErroDFe`/`ErroCTe`, `lerTag`, `UF`, `dataHoraUF`, `ufDoCodigo`, `codigoDaUF`). Documento **não** entra aqui: só no próprio subcaminho (`acbrjs/cteos`, `acbrjs/nfe`…), porque `autorizar`, `consultar`… se repetem |
-| `servidor.ts` | API HTTP (`npm start`). CT-e OS, de `cte/os/index.ts`: `POST /status`, `/autorizar`, `/consultar`, `/cancelar`, com PFX em base64 e senha no corpo, e `/dacte` (sem certificado); produção só com `CTEOS_PRODUCAO=1`; chave que não seja de modelo 67 volta 422. CT-e 57, de `cte/index.ts`: `/cte/status`, `/cte/autorizar`, `/cte/consultar`, `/cte/cancelar` e `/cte/dacte` (com `leiaute`), trava `CTE_PRODUCAO`, só chave de modelo 57 |
+| `index.ts` | Entrada `acbrjs`: só o comum (`lerCertificado`, `assinar`, `validarXSD`, `ErroDFe`/`ErroCTe`, `lerTag`, `UF`, `dataHoraUF`, `ufDoCodigo`, `codigoDaUF`). Documento **não** entra aqui: só no próprio subcaminho (`acbrjs/cteos`, `acbrjs/nfe`, `acbrjs/mdfe`…), porque `autorizar`, `consultar`… se repetem |
+| `servidor.ts` | API HTTP (`npm start`). CT-e OS, de `cte/os/index.ts`: `POST /status`, `/autorizar`, `/consultar`, `/cancelar`, com PFX em base64 e senha no corpo, e `/dacte` (sem certificado); produção só com `CTEOS_PRODUCAO=1`; chave que não seja de modelo 67 volta 422. CT-e 57, de `cte/index.ts`: `/cte/status`, `/cte/autorizar`, `/cte/consultar`, `/cte/cancelar` e `/cte/dacte` (com `leiaute`), trava `CTE_PRODUCAO`, só chave de modelo 57. MDF-e, de `mdfe/index.ts`: `/mdfe/status`, `/mdfe/autorizar`, `/mdfe/consultar`, `/mdfe/cancelar`, `/mdfe/encerrar`, `/mdfe/nao-encerrados` e `/mdfe/damdfe` (sem certificado), trava `MDFE_PRODUCAO`, só chave de modelo 58. O `tpAmb` da trava vem de `dados.tpAmb`; só `/autorizar` olha o documento (`mdfe` nas `/mdfe/*`, `cte` nas outras) |
 | `pdfmake.d.ts` | Tipos mínimos do pdfmake |
 
 Dependências entre módulos (setas = "importa"):
@@ -174,7 +210,7 @@ comum/certificado ─▶ node-forge                    todos ─▶ comum/erros
 
 1. Pasta `src/<doc>/` com `index.ts`; subcaminho em `package.json` `exports` (`./<doc>`).
 2. XSD em `schemas/<doc>/`; `.ini` em `data/` e os modelos dele em `ARQUIVO` (`comum/servicos.ts`).
-3. `chamar({ doc: '<doc>', … })`; `Doc` em `comum/soap.ts` já aceita `'nfe'` e `'bpe'`.
+3. `chamar({ doc: '<doc>', … })`; `Doc` em `comum/soap.ts` já aceita `'cte'`, `'nfe'`, `'bpe'` e `'mdfe'`; serviço com header SOAP passa `cabecalho` em `chamar` (o MDF-e).
 4. Precisou mudar algo em `comum/`? Mantenha os testes do CT-e verdes; nada de nome de documento lá dentro.
 
 ---

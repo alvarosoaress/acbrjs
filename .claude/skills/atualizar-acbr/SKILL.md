@@ -27,16 +27,17 @@ O mapa do que o acbrjs usa do ACBr são as tabelas de referência (fonte única;
 | CT-e modelo 57 e Simplificado (writer, `ACBrCTeWebServices.pas`, `ACBrCTe.pas`, `EnvEvento.pas`, DACTE retrato, A5 e de evento do Fortes, `DistDFeInt`/`ConsCad` comuns) | `planos/cte/00-visao-geral.md` §Referências no ACBr | `src/cte/` (57 e família), `src/cte/simp/`, `schemas/cte/`, `data/ACBrCTeServicos.ini`, `src/comum/distribuicao.ts` |
 | NF-e | `planos/nfe/00-visao-geral.md` §Onde olhar no ACBr | `src/nfe/`, `schemas/nfe/`, `data/ACBrNFeServicos.ini` |
 | BP-e TM | `planos/bpetm/00-visao-geral.md` §Referências no ACBr | `src/bpe/`, `schemas/bpe/`, `data/ACBrBPeServicos.ini` |
+| MDF-e | `planos/mdfe/00-visao-geral.md` §Referências no ACBr | `src/mdfe/`, `schemas/mdfe/`, `data/ACBrMDFeServicos.ini` |
 | NFS-e (só `PadraoNacional`) | `planos/nfse/00-visao-geral.md` §Referências no ACBr | `src/nfse/`, `schemas/nfse/` (+ `homologacao/`) |
 | Comum | arquivos `ACBrDFe*.pas`, `ACBrXml*.pas`, `ACBrDFe.RTC.*` e `ACBrComum`/`ACBrDiversos` citados nas três tabelas | `src/comum/`, gerador IBS/CBS de cada documento |
 
-1. Liste os arquivos alterados: `svn diff --summarize -r <base>:<nova>` em `Fontes/ACBrDFe`, `Fontes/ACBrComum`, `Fontes/ACBrDiversos`, `Exemplos/ACBrDFe/Schemas/{CTe,NFe,BPe}`, `Exemplos/ACBrDFe/Schemas/NFSe/PadraoNacional`, `Exemplos/ACBrDFe/ACBrCTe/Delphi/Frm_ACBrCTe.pas` (demo do Simplificado) e `Testes/Recursos`.
+1. Liste os arquivos alterados: `svn diff --summarize -r <base>:<nova>` em `Fontes/ACBrDFe`, `Fontes/ACBrComum`, `Fontes/ACBrDiversos`, `Exemplos/ACBrDFe/Schemas/{CTe,NFe,BPe,MDFe}`, `Exemplos/ACBrDFe/Schemas/NFSe/PadraoNacional`, `Exemplos/ACBrDFe/ACBrCTe/Delphi/Frm_ACBrCTe.pas` (demo do Simplificado) e `Testes/Recursos`.
 2. Cruze a lista com as tabelas. Um arquivo fora delas só entra se alterar comportamento que o acbrjs já porta (ex.: nova unit chamada pelo writer).
-3. Dispare um subagent por documento (CT-e OS, CT-e 57, NF-e, BP-e, NFS-e, comum), em paralelo. Cada um lê o `svn diff -r <base>:<nova>` dos seus arquivos e devolve cada mudança de comportamento com `arquivo:linha`, o que mudou e o equivalente no acbrjs (`src/...`).
+3. Dispare um subagent por documento (CT-e OS, CT-e 57, NF-e, BP-e, MDF-e, NFS-e, comum), em paralelo. Cada um lê o `svn diff -r <base>:<nova>` dos seus arquivos e devolve cada mudança de comportamento com `arquivo:linha`, o que mudou e o equivalente no acbrjs (`src/...`).
 
 Pronto quando: todo arquivo alterado da lista do passo 1 tem um destino: **portar**, **copiar**, ou **fora do escopo** com o motivo.
 
-Fora do escopo (listas do `CLAUDE.md` da raiz): NFC-e, contingência além da portada (FS-DA do CT-e), modais além do `rodoOS` no OS, anulação e inutilização do CT-e (fora do 4.00), GTV-e, eventos do fisco do CT-e, BP-e de passagem, grupos da NF-e não portados, units de UI/Delphi, relatórios Fortes de outros documentos, outros DF-e (MDF-e, NFS-e, GNR-e…). Mudança de comportamento comum a esses e ao que portamos **entra**.
+Fora do escopo (listas do `CLAUDE.md` da raiz): NFC-e, contingência além da portada (FS-DA do CT-e), modais além do `rodoOS` no OS, anulação e inutilização do CT-e (fora do 4.00), GTV-e, eventos do fisco do CT-e, BP-e de passagem, grupos da NF-e não portados, units de UI/Delphi, relatórios Fortes de outros documentos, outros DF-e (NFS-e de outros provedores, GNR-e…). Mudança de comportamento comum a esses e ao que portamos **entra**.
 
 ## 3. Aprovar a triagem
 

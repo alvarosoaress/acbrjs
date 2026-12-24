@@ -2,6 +2,26 @@
 
 Mudanças do pacote `acbrjs` por versão. Quebras de compatibilidade vêm primeiro, com o que fazer para migrar. Até a 1.0.0, o histórico está só no `git log`.
 
+## [3.1.0] - 2026-12-24
+
+Entra o MDF-e (modelo 58, layout 3.00), em `acbrjs/mdfe`.
+
+### ⚠️ Quebras
+
+Nenhuma na API: `acbrjs`, `acbrjs/cte`, `acbrjs/cteos`, `acbrjs/nfe`, `acbrjs/bpe` e `acbrjs/nfse` mantêm os mesmos nomes e assinaturas. Há uma mudança de comportamento no servidor HTTP, descrita em Correções.
+
+### 🚀 Novidades
+
+- MDF-e em `acbrjs/mdfe`: `gerarMDFe`, `validarMDFe` (MDF-e e XSD do modal), `verificar` e `autorizar` (`MDFeRecepcaoSinc`, devolve o `mdfeProc`; aceita o XML já assinado). Transportadora, carga própria e CT-e globalizado (`tpEmit` 1, 2 e 3) e os 4 modais: rodoviário, aéreo, aquaviário e ferroviário. Contingência offline (`tpEmis` 2), com `gerarAssinado` e o `sign` no QR Code.
+- `statusServico` e `consultar` do MDF-e, e os 7 eventos do contribuinte: `cancelar`, `encerrar`, `incluirCondutor`, `incluirDFe`, `pagamentoOperacao`, `confirmarServico` e `alterarPagamento` (cada um com o seu `gerarEvento…`).
+- `consultarNaoEncerrados` (os MDF-e abertos do CNPJ ou CPF) e `distribuicaoDFe` do MDF-e, por último NSU e por NSU.
+- `gerarDAMDFE`: DAMDFE retrato A4 dos 4 modais, com a relação de documentos em páginas de continuação. `gerarPDFEvento`: PDF dos 7 eventos.
+- Servidor HTTP: rotas `/mdfe/status`, `/mdfe/autorizar`, `/mdfe/consultar`, `/mdfe/cancelar`, `/mdfe/encerrar`, `/mdfe/nao-encerrados` e `/mdfe/damdfe`, com a trava `MDFE_PRODUCAO`. `/mdfe/consultar`, `/mdfe/cancelar` e `/mdfe/encerrar` recusam com 422 a chave que não seja de modelo 58.
+
+### 🐛 Correções
+
+- Servidor HTTP: nas rotas que não são de autorização, um campo `cte` mandado junto no JSON deixa de decidir a trava de produção; vale só o `tpAmb` do pedido. Antes, `cte` (objeto ou XML) em `/consultar`, `/cancelar`, `/status` e nas rotas `/cte/*` trocava o `tpAmb` avaliado pela trava, e um `cte` de homologação podia liberar um `tpAmb: '1'` do corpo. Quem mandava `cte` fora de `/autorizar` e `/cte/autorizar` e dependia disso: mande o `tpAmb` certo no corpo (as rotas de autorização seguem usando o do documento).
+
 ## [3.0.0] - 2026-12-18
 
 Entra o CT-e de cargas (modelo 57), em `acbrjs/cte`. O CT-e OS ganha subcaminho próprio, `acbrjs/cteos`.

@@ -8,4 +8,6 @@ test('acbrjs/mdfe exporta exatamente os nomes desta parte; acbrjs não ganha nom
   assert.equal(typeof mdfe.validarMDFe, 'function');
   assert.equal(typeof mdfe.gerarMDFe, 'function');
   assert.ok(!('validarMDFe' in raiz));
+  // Nenhum nome do MDF-e vaza para a raiz.
+  for (const nome of Object.keys(mdfe)) assert.ok(!(nome in raiz), `${nome} está em acbrjs`);
 });

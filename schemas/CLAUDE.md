@@ -37,6 +37,18 @@ BP-e (`bpe/`), os usados pelo BP-e TM:
 | `consStatServBPe_v1.00.xsd`, `consSitBPe_v1.00.xsd` | Status e consulta |
 | `eventoBPe_v1.00.xsd`, `evCancBPe_v1.00.xsd`, `procEventoBPe_v1.00.xsd` | Evento de cancelamento. `detEvento` é `any`: o `evCancBPe` é validado à parte |
 
+MDF-e (`mdfe/`), os usados pela biblioteca:
+
+| Arquivo | Valida |
+|---|---|
+| `mdfe_v3.00.xsd` | `<MDFe>` — ponto de entrada; o tipo `TMDFe` fica em `mdfeTiposBasico_v3.00.xsd` |
+| `mdfeModalRodoviario_v3.00.xsd`, `mdfeModalAereo_v3.00.xsd`, `mdfeModalAquaviario_v3.00.xsd`, `mdfeModalFerroviario_v3.00.xsd` | Os 4 modais, validados à parte porque `infModal` é `any` no XSD principal |
+| `procMDFe_v3.00.xsd`, `retMDFe_v3.00.xsd` | `mdfeProc` e o retorno da autorização |
+| `consStatServMDFe*`, `consSitMDFe*`, `consMDFeNaoEnc*` e os `ret*` | Status, consulta e não encerrados |
+| `eventoMDFe*`, `retEventoMDFe*`, `procEventoMDFe*` | Envelope, retorno e `procEventoMDFe` de todos os eventos |
+| `evCancMDFe`, `evEncMDFe`, `evIncCondutorMDFe`, `evInclusaoDFeMDFe`, `evPagtoOperMDFe`, `evConfirmaServMDFe`, `evAlteracaoPagtoServMDFe` (`_v3.00.xsd`) | O `detEvento` dos 7 eventos |
+| `distDFeInt_v1.00.xsd`, `retDistDFeInt_v1.00.xsd`, `tiposDistDFe_v1.00.xsd` | Distribuição DF-e (só `distNSU` e `consNSU`) |
+
 ## Pontos de atenção
 
 - **Nomes em minúsculas como no disco** (`cteOS_v4.00.xsd`). No Linux a diferença de maiúsculas importa para os `include`.

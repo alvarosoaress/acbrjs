@@ -96,11 +96,28 @@ Os testes importam de `../../src/cte/os/` (o OS) ou `../../src/cte/` (a família
 | `emitir.test.ts`, `consultar.test.ts`, `cancelar.test.ts`, `distribuicao.test.ts` | Leitura do JSON (erros, alertas, maiúsculas, base64 dobrado) e envio simulado; os reais |
 | `danfse.test.ts` | `montarDados` da 1.01 e da 1.00, PDF de uma página em `saida/`, XML mínimo e textos longos |
 
+### `mdfe/` (MDF-e, modelo 58)
+
+Os testes importam de `../../src/mdfe/`. O envio simulado usa `simularSefaz` de `../nfe/apoio.ts`.
+
+| Arquivo | O que cobre |
+|---|---|
+| `apoio.ts` | `ref(nome)` e `REF` (a referência rodoviária), `referencia()` (o objeto do `REF`), `comAssinatura`, `infModalDe`, `validar`, `mdfeReal(cert)` (o MDF-e dos testes reais), `cteDoEmitente` (um `cteProc` de `saida/` para citar), `aguardarAutorizado` |
+| `MDFe-referencia.xml`, `MDFe-aereo.xml`, `MDFe-aquav.xml`, `MDFe-ferrov.xml` | Escritos à mão pelo writer e pelo XSD, a partir do demo do ACBr (o ACBr não tem XML de MDF-e). **Contrato** do gerador, um por modal |
+| `entradas.test.ts` | `acbrjs/mdfe` exporta exatamente a lista de nomes de valor do teste e a raiz `acbrjs` não exporta nenhum deles. Nome novo sem estar na lista falha |
+| `servicos.test.ts`, `base.test.ts` | URLs do `.ini` (todas as UF no SVRS); XSD da referência e do modal |
+| `gerarCabecalho.test.ts`, `gerarRodo.test.ts`, `gerarModais.test.ts` | Igualdade com as referências, XSD, `tpEmit`, omissões e limites do XSD |
+| `autorizar.test.ts` | `lerRetorno`, `mdfeProc`, XML assinado reenviado, offline com `sign`, `verificar`, header SOAP; status real |
+| `eventos.test.ts`, `eventosPagamento.test.ts` | Os 7 eventos no XSD de cada `detEvento`, envio simulado, `procEventoMDFe`; reais |
+| `naoEncerrados.test.ts`, `distribuicao.test.ts` | Pedido, leitura do retorno, envio simulado; reais |
+| `damdfe.test.ts`, `pdfEvento.test.ts` | `montarDados`, paginação por modal, FOLHA, tarjas, os 7 eventos; PDF em `saida/` |
+| `servidor.test.ts` | Rotas `/mdfe/*`: trava `MDFE_PRODUCAO`, `tpAmb` só do documento da família na autorização, chave de outro modelo, `/mdfe/damdfe` |
+
 `test/rest.test.ts` cobre o transporte REST (`requisitar`).
 
 ## Testes reais em homologação
 
-Cada documento lê só as próprias variáveis, sem recuo para as de outro; sem a variável, o teste é pulado. `CTEOS_*` é do CT-e OS; `CTE_*`, do CT-e modelo 57.
+Cada documento lê só as próprias variáveis, sem recuo para as de outro; sem a variável, o teste é pulado. `CTEOS_*` é do CT-e OS; `CTE_*`, do CT-e modelo 57; `MDFE_*`, do MDF-e.
 
 CT-e modelo 57 (`test/cte/`), todos com `CTE_PFX` e `CTE_PFX_SENHA`. Rode com `node --env-file=.env --test --test-name-pattern=real …`:
 
@@ -117,6 +134,20 @@ CT-e modelo 57 (`test/cte/`), todos com `CTE_PFX` e `CTE_PFX_SENHA`. Rode com `n
 | Cadastro (`cadastro.test.ts`) | `CTE_CADASTRO=1` | Consulta, sem efeito |
 
 O cancelamento e a CC-e são da família: o teste real deles está no OS (`CTEOS_CANCELAR`).
+
+MDF-e (`test/mdfe/`), com `MDFE_PFX` e `MDFE_PFX_SENHA`, opcional `MDFE_UF` (padrão MG). A emissão pede também `MDFE_IE`, `MDFE_CMUN`, `MDFE_XMUN`, `MDFE_RNTRC` e `MDFE_PLACA` (a placa e o RNTRC dos testes são fictícios). Rode com `node --env-file=.env --test --test-name-pattern=real …`. **Todo teste de emissão termina encerrando ou cancelando** o MDF-e em `finally`; um MDF-e aberto bloqueia o próximo da mesma placa, e o que não fechar vai para `saida/mdfe-abertos.txt`:
+
+| Teste | Liga com | Efeito na SEFAZ |
+|---|---|---|
+| Status (`autorizar.test.ts`) | só o certificado | Consulta, sem efeito |
+| Não encerrados (`naoEncerrados.test.ts`) | só o certificado | Consulta, sem efeito (esperado 112 depois das emissões) |
+| Emite, consulta e encerra; emite e cancela (`eventos.test.ts`) | `MDFE_EMITIR=1` + o cadastro | **Cria 2 MDF-e** e registra o evento de cada um |
+| Offline transmitido depois (`eventos.test.ts`) | `MDFE_CONTINGENCIA=1` + o cadastro | **Cria um MDF-e** `tpEmis` 2 e o encerra |
+| Condutor e DF-e (`eventos.test.ts`) | `MDFE_EVENTOS=1` + o cadastro | **Cria um MDF-e** e registra os eventos (a inclusão de DF-e volta 708) |
+| Pagamento (`eventosPagamento.test.ts`) | `MDFE_EVENTOS=1` + o cadastro | **Cria um MDF-e** e registra os 3 eventos (110116 volta 723 e 110117, 748) |
+| Distribuição (`distribuicao.test.ts`) | `MDFE_DISTRIBUICAO=1` | Uma consulta; repetir sem esperar 1 h leva ao 656 |
+
+O emitente é o titular do certificado. O CT-e citado no MDF-e de transportadora vem de um `cteProc` do mesmo emitente em `saida/` (`tpEmis` 1, `cStat` 100): CT-e de contingência dá 601.
 
 CT-e OS (`test/cteos/`):
 

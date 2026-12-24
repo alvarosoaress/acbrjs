@@ -14,9 +14,9 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 | 06 | Cancelar e encerrar | pronta | 2026-12-24 |
 | 07 | Eventos de pagamento | pronta | 2026-12-24 |
 | 08 | Não encerrados e distribuição | pronta | 2026-12-24 |
-| 09 | DAMDFE rodoviário | pronta (PDF aguarda aprovação no olho) | 2026-12-24 |
-| 10 | DAMDFE dos modais e PDF de evento | pronta (PDF aguarda aprovação no olho) | 2026-12-24 |
-| 11 | Acabamento | pendente | |
+| 09 | DAMDFE rodoviário | pronta (PDF aprovado no olho em 2026-12-24) | 2026-12-24 |
+| 10 | DAMDFE dos modais e PDF de evento | pronta (PDF aprovado no olho em 2026-12-24) | 2026-12-24 |
+| 11 | Acabamento | pronta (3.1.0 preparada, não publicada) | 2026-12-24 |
 
 ## O que cada parte entregou
 
@@ -80,7 +80,7 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 - `src/servidor.ts`: `POST /mdfe/damdfe` no ramo do `/dacte` (sem certificado e sem trava), com `logo`, `cancelado`, `encerrado` e `sistema` (JSON ou query). `/dacte` e `/cte/dacte` não mudaram.
 - `src/mdfe/index.ts` exporta `gerarDAMDFE`, `desenharDAMDFE` e `OpcoesDAMDFE`.
 - Constantes de paginação (em `damdfe.ts`): `LINHA` 13, `CUSTO_MUNICIPIO` 27, bandas 187, 128, 208, 46 e 152. **Diferem do plano:** o plano usa 7 mm de margem (1071 px úteis, do `.dfm`), mas o Fortes aplica `AjustarMargem` com as margens do ACBr (8 mm em cima e embaixo, como o DACTE), 1062 px úteis. A 1ª página sobra 341 px (24 linhas, 48 documentos, como no plano); cada continuação 829 px (**61 linhas, 122 documentos**, não 62 e 124). Os testes valem pelas constantes: 48, 49, 170 e 171 documentos dão 1, 2, 2 e 3 páginas.
-- PDF gravado em `saida/`: `damdfe-rodo`, `-docs-2paginas` (100 chaves), `-docs-3paginas` (173), `-homologacao`, `-cancelado`, `-encerrado`, `-contingencia` e `damdfe-real-*` (um por `mdfeProc` real de `saida/`). Aguardam aprovação no olho.
+- PDF gravado em `saida/`: `damdfe-rodo`, `-docs-2paginas` (100 chaves), `-docs-3paginas` (173), `-homologacao`, `-cancelado`, `-encerrado`, `-contingencia` e `damdfe-real-*` (um por `mdfeProc` real de `saida/`). Aprovados no olho pelo usuário em 2026-12-24.
 - Testes novos: `test/mdfe/damdfe.test.ts` (9) e 1 em `servidor.test.ts`; `entradas.test.ts` com os 2 nomes novos.
 
 ### Parte 10: DAMDFE dos outros modais e PDF de evento (2026-12-24)
@@ -90,7 +90,23 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 - `src/mdfe/pdfEvento.ts` (novo): `OpcoesPDFEvento { sistema?, mdfe? }`, `montarDadosEvento(xml, opcoes, agora?)`, `documentoEvento`, `gerarPDFEvento` (worker thread), `desenharPDFEvento`, `linhasDaDescricao`. Os 7 eventos do contribuinte, `procEventoMDFe` ou `eventoMDFe` sem retorno. `index.ts` exporta `gerarPDFEvento`, `desenharPDFEvento` e `OpcoesPDFEvento`; `entradas.test.ts` com os 2 nomes novos. Sem rota no servidor.
 - `src/comum/pdf.ts` (aditivo): a fonte `Courier` passa a existir de verdade (estava só no tipo `Familia`); o memo de descrição do evento é monoespaçado (Lucida Console no `.dfm`), para os dois-pontos dos rótulos alinharem.
 - Testes novos: 8 em `damdfe.test.ts` (alturas e títulos, aquaviário, corte em 4 linhas, paginação por modal, PDF nos limites, banda repetida, PDF por modal, gravação em `saida/`) e `pdfEvento.test.ts` (11).
-- PDF gravados em `saida/`: `damdfe-aereo`, `-aquav`, `-ferrov`, `-aquav-docs-2paginas` (140 chaves), `-aquav-terminais` (6 terminais); `evento-mdfe-cancelamento`, `-encerramento`, `-condutor`, `-inclusao-dfe`, `-inclusao-dfe-80chaves` (2 páginas), `-pagamento`, `-confirmacao`, `-alteracao-pagamento`, `-cancelamento-xjust-longo`, `-xmotivo-longo` e `evento-mdfe-real-*` (eventos reais de `saida/` com o seu `mdfeProc`). Aguardam aprovação no olho.
+- PDF gravados em `saida/`: `damdfe-aereo`, `-aquav`, `-ferrov`, `-aquav-docs-2paginas` (140 chaves), `-aquav-terminais` (6 terminais); `evento-mdfe-cancelamento`, `-encerramento`, `-condutor`, `-inclusao-dfe`, `-inclusao-dfe-80chaves` (2 páginas), `-pagamento`, `-confirmacao`, `-alteracao-pagamento`, `-cancelamento-xjust-longo`, `-xmotivo-longo` e `evento-mdfe-real-*` (eventos reais de `saida/` com o seu `mdfeProc`). Aprovados no olho pelo usuário em 2026-12-24.
+
+### Parte 11: acabamento (2026-12-24)
+
+- `test/mdfe/entradas.test.ts`: além da lista exata de nomes de `acbrjs/mdfe`, confere que nenhum deles está na raiz `acbrjs`.
+- Não é quebra, conferido contra `v3.0.0`: `git diff v3.0.0 -- src/index.ts` vazio; em `src/comum/`, as linhas removidas são só a assinatura de `envelope` (ganha o 6º parâmetro), `Modelo` e `Doc` (ganham `'MDFe'` e `'mdfe'`), a chamada de `envelope` em `chamar` e o `Courier` do medidor de `pdf.ts` (que passa a medir em Courier; nenhum documento anterior usa Courier). `Chamada.cabecalho` é opcional, e o teste de `test/soap.test.ts` confere o envelope sem `cabecalho` igual ao de antes, byte a byte. **Única mudança de comportamento para quem já usa:** no servidor HTTP, nas rotas que não são de autorização, o campo `cte` do JSON deixou de decidir o `tpAmb` da trava de produção (parte 05); vale só o `tpAmb` do pedido. Está no `CHANGELOG` em Correções, e a versão segue `minor`.
+- Documentação: `CLAUDE.md` da raiz (inclusive a regra de ouro 17, o guia de diagnóstico com 745, 698, 684, 302, 708, 723 e 748, o glossário e as perguntas em aberto), `src/CLAUDE.md` (`### mdfe/` e a tabela de serviços), `test/CLAUDE.md`, `schemas/CLAUDE.md`, `README.md` (seção do MDF-e, API HTTP, contingência, resultados), `.env.example` (as variáveis que o código lê), `insomnia.json` (as 7 rotas `/mdfe/*`), `/atualizar-acbr` e `CHANGELOG.md` (seção 3.1.0, data a ajustar na publicação). O exemplo do README passa no `tsc`.
+- Não publicada: `package.json` segue em 3.0.0, sem tag. A publicação é `/publicar` (`npm version minor`), com a data do `CHANGELOG` ajustada.
+
+## Critério de pronto
+
+| Item do `00-visao-geral.md` | Estado |
+|---|---|
+| Um MDF-e rodoviário emitido, consultado e encerrado, só pelo código Node | Cumprido: `real: emite, consulta e encerra` (100, evento 135, consulta 132), MG homologação, série 888 |
+| Outro emitido e cancelado | Cumprido: `real: emite e cancela` (100, evento 135, consulta 101) |
+| DAMDFE dos 4 modais e PDF de evento aprovados no olho pelo usuário | Cumprido em 2026-12-24 (partes 09 e 10) |
+| Nenhum MDF-e de teste aberto | Cumprido: `real: não encerrados` devolveu 112 depois das emissões |
 
 ## Testes reais em homologação
 
