@@ -4,6 +4,8 @@ export { validar } from '../apoio.ts';
 import { ErroDFe } from '../../src/comum/erros.ts';
 import { codigoDaUF, type UF } from '../../src/comum/util.ts';
 import { lerTag } from '../../src/comum/xml.ts';
+import type { Certificado } from '../../src/comum/certificado.ts';
+import { consultar } from '../../src/mdfe/consultar.ts';
 import type { MDFe } from '../../src/mdfe/model.ts';
 import { titular } from '../apoio.ts';
 
@@ -132,10 +134,10 @@ export function cteDoEmitente(cnpj: string, indice = 0, pasta = new URL('../../s
   let nomes: string[];
   try { nomes = readdirSync(pasta); } catch { return undefined; }
   const lista = nomes
-    .filter((n) => /^\d{44}-procCTe\.xml$/.test(n) && n.slice(20, 22) === '57' && n.slice(6, 20) === cnpj)
+    .filter((n) => /^\d{44}-procCTe\.xml$/.test(n) && n.slice(20, 22) === '57' && n.slice(6, 20) === cnpj && n[34] === '1')
     .sort()
     .map((n) => ({ chave: n.slice(0, 44), xml: readFileSync(new URL(n, pasta), 'utf8') }))
-    .filter((c) => lerTag(c.xml, 'tpAmb') === '2');
+    .filter((c) => lerTag(c.xml, 'tpAmb') === '2' && lerTag(c.xml.match(/<protCTe[\s\S]*<\/protCTe>/)?.[0] ?? '', 'cStat') === '100');
   const c = lista[indice % lista.length];
   if (!c) return undefined;
   const t = (nome: string) => lerTag(c.xml, nome)!;
@@ -160,7 +162,7 @@ export function mdfeReal(cert: { certPEM: string }, deslocamento = 0, pasta?: UR
   const m = referencia();
   const nome = 'MDFE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL';
   m.ide = {
-    ...m.ide, cUF: codigoDaUF(uf), tpAmb: '2', serie: 888, tpEmit: '1', tpEmis: '1', modal: '1', cMDF: undefined,
+    ...m.ide, cUF: codigoDaUF(uf), tpAmb: '2', serie: 888, tpEmit: '1', tpEmis: '1', modal: '1', cMDF: undefined, tpTransp: undefined,
     nMDF: ((Math.floor(Date.now() / 1000) + deslocamento) % 999_999_999) + 1, dhEmi: new Date(), dhIniViagem: undefined,
     UFIni: cte.UFIni, UFFim: cte.UFFim, indCanalVerde: undefined, infPercurso: undefined,
     infMunCarrega: [{ cMunCarrega: cte.cMunIni, xMunCarrega: cte.xMunIni }],
@@ -171,7 +173,7 @@ export function mdfeReal(cert: { certPEM: string }, deslocamento = 0, pasta?: UR
   };
   m.infModal = {
     rodo: {
-      infANTT: { RNTRC: e.MDFE_RNTRC! },
+      infANTT: { ...(m.infModal as { rodo: { infANTT: object } }).rodo.infANTT, valePed: undefined, RNTRC: e.MDFE_RNTRC! },
       veicTracao: {
         placa: e.MDFE_PLACA!, tara: 5000, capKG: 4500, tpRod: '01', tpCar: '02', UF: uf,
         condutor: [{ xNome: 'JOAO', CPF: '11144477735' }],
@@ -179,12 +181,21 @@ export function mdfeReal(cert: { certPEM: string }, deslocamento = 0, pasta?: UR
     },
   };
   m.infDoc = { infMunDescarga: [{ cMunDescarga: cte.cMunFim, xMunDescarga: cte.xMunFim, infCTe: [{ chCTe: cte.chave }] }] };
-  m.seg = undefined;
-  m.prodPred = undefined;
   m.tot = { qCTe: 1, vCarga: 100, cUnid: '01', qCarga: 10 };
   m.lacres = undefined;
   m.autXML = undefined;
   m.infAdic = undefined;
   m.infRespTec = { CNPJ: cnpj, xContato: 'Responsavel Tecnico', email: 'resp@exemplo.com', fone: '1133334444' };
   return m;
+}
+
+/** Consulta até 5 vezes, com 2 s entre elas, até o cStat 100: a base da SEFAZ pode demorar a ver o MDF-e recém-autorizado. */
+export async function aguardarAutorizado(chave: string, cert: Certificado): Promise<number> {
+  let cStat = 0;
+  for (let i = 0; i < 5; i++) {
+    cStat = (await consultar(chave, '2', cert)).cStat;
+    if (cStat === 100) break;
+    await new Promise((ok) => setTimeout(ok, 2000));
+  }
+  return cStat;
 }

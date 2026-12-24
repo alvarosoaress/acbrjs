@@ -10,8 +10,8 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 | 02 | Modelo e cabeçalho | pronta | 2026-12-18 |
 | 03 | Rodoviário | pronta | 2026-12-18 |
 | 04 | Outros modais | pronta | 2026-12-18 |
-| 05 | Autorizar | pendente | |
-| 06 | Cancelar e encerrar | pendente | |
+| 05 | Autorizar | pronta | 2026-12-18 |
+| 06 | Cancelar e encerrar | pronta | 2026-12-24 |
 | 07 | Eventos de pagamento | pendente | |
 | 08 | Não encerrados e distribuição | pendente | |
 | 09 | DAMDFE rodoviário | pendente | |
@@ -53,9 +53,32 @@ Atualize ao fim de cada sessão. O plano está em `planos/mdfe/00-visao-geral.md
 - `test/mdfe/apoio.ts`: `cteDoEmitente` e `mdfeReal`. Testes: `autorizar.test.ts` (17, um real de status), `servidor.test.ts` (4); `entradas.test.ts` com a lista nova.
 - Status real em 2026-12-18: cStat 107 (Servico em Operacao), MG homologação, com o certificado do CT-e 57 pelas variáveis `MDFE_*`.
 
+### Parte 06: eventos de cancelamento, encerramento, condutor e DF-e (2026-12-24)
+
+- `src/mdfe/evento.ts`: `gerarEvento`, `enviarEvento`, `lerRetornoEvento`. `src/mdfe/eventos.ts`: `cancelar`, `encerrar`, `incluirCondutor`, `incluirDFe`.
+- `src/mdfe/xsd.ts`: `validarEventoMDFe` (envelope e `detEvento` dos 7 tipos).
+- `src/servidor.ts`: rotas `/mdfe/cancelar` e `/mdfe/encerrar`; o `tpAmb` da trava vem só do corpo.
+- `test/mdfe/eventos.test.ts`: 8 sem rede e 4 reais. Todo teste real fecha o MDF-e em `finally`; o que não fechar vai para `saida/mdfe-abertos.txt`.
+
 ## Testes reais em homologação
 
-Nenhum rodado ainda. Pronto: `node --env-file=.env --test --test-name-pattern="real: status" test/mdfe/autorizar.test.ts` (`MDFE_PFX`, `MDFE_PFX_SENHA`, opcional `MDFE_UF`).
+MG, série 888, certificado e cadastro do CT-e 57 passados como `MDFE_*`, RNTRC e placa fictícios. Nenhum MDF-e ficou aberto.
+
+| Teste | Liga com | Resultado |
+|---|---|---|
+| `real: status` | só o certificado | 107 |
+| `real: emite, consulta e encerra` | `MDFE_EMITIR=1` | 100, evento 135, consulta 132 |
+| `real: emite e cancela` | `MDFE_EMITIR=1` | 100, evento 135, consulta 101 |
+| `real: offline transmitido depois e encerrado` | `MDFE_CONTINGENCIA=1` | 100 (`tpEmis` 2, `sign` aceito), evento 135 |
+| `real: condutor e DF-e` | `MDFE_EVENTOS=1` | condutor 135; DF-e 708; encerramento 135 |
+
+O que a SEFAZ-MG exigiu dos dados de teste (cada linha foi uma rejeição):
+
+- 745: tpTransp sem veicTracao/prop (o ACBr só tem a 458, para tpEmit 2; não portado). `mdfeReal` não informa `tpTransp`.
+- 698: seguro da carga obrigatório (`seg`) no modal rodoviário de transportadora; `mdfeReal` mantém o `seg` e o `prodPred` de `referencia()` e põe um `infContratante` fictício.
+- 684: CIOT obrigatório para RNTRC informado; `mdfeReal` usa o `infANTT` completo de `referencia()` (infCIOT, valePed, infContratante, infPag, fictícios) com o `RNTRC` de `MDFE_RNTRC`.
+- 733: CNPJ do fornecedor do vale-pedágio inexistente na base da ANTT (a SEFAZ confere a base da ANTT); `mdfeReal` tira o `valePed` do `infANTT`.
+- 601: o MDF-e rejeita CT-e de contingência ("Tipo de emissão inválido"); `cteDoEmitente` só considera `cteProc` com `tpEmis` 1 e `cStat` 100 no `protCTe`.
 
 ## Desvios
 
@@ -86,8 +109,9 @@ Nenhum rodado ainda. Pronto: `node --env-file=.env --test --test-name-pattern="r
 - **Regras de negócio viram avisos.** O `Enviar` do ACBr não chama `ValidarRegrasdeNegocios`: 226, 247, 458, 540, 541, 638, 639, 666 e 897 saem em `avisos`, sem bloquear. A 227 (comentada no ACBr) e a 252 (compara com a configuração do componente; o ambiente aqui vem do documento) não foram portadas. A 666 usa o ano de `dhEmi`, a 897 só confere `cMDF` quando informado (o ACBr confere sempre).
 - **`autorizar(string)` recusa antes de enviar** o que não começa por `<MDFe ` ou cuja chave não é de modelo 58, e corta a declaração XML; o ACBr não confere o modelo.
 - **`statusServico` não aceita `autorizador`**: o MDF-e não tem SVC.
+- **Eventos (parte 06).** `Id` do evento com `nSeqEvento` de 2 dígitos, como o ACBr, e `nSeqEvento` fora de 1 a 99 lança `ErroDFe`. Sucesso só 135 e 136 (o CT-e aceita 134). `xNome` do condutor de 2 a 60 (o XSD; o ACBr diz 1). `infDoc` do DF-e com menos de 1 lança, como o XSD (sem teto; o ACBr só alerta acima de 990). Sem prefixo `soap` do MT no evento (nenhum teste real fora de MG). `validarEventoMDFe` já cobre os 7 tpEvento; `descEvento` sem acento, como o ACBr.
 - Não são desvios: distribuição no SVRS (o `DefinirURL` para o `AN` está comentado no ACBr) e `cUF` no header de todo serviço.
 
 ## Pendências
 
-- Nenhuma desta parte.
+- **Inclusão de DF-e (110115) sem registro real:** voltou 708, porque só vale para MDF-e emitido com `indCarregaPosterior` 1. Fechada com envio simulado.

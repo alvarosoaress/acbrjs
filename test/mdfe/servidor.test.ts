@@ -84,3 +84,22 @@ test('a trava do /mdfe não é contornada por cte, mdfe ou tpAmb de outra rota',
   assert.match(d.json.erro, /CTEOS_PRODUCAO/);
   assert.equal(pedidos.length, 0);
 });
+
+test('/mdfe/cancelar e /mdfe/encerrar: trava por dados.tpAmb e chave de outro modelo', async (t) => {
+  const { post, certificado } = await iniciar(t);
+  const pedidos = simularSefaz('<x/>');
+  const base = { certificado, senha: '1234', nProt: '135240000000001', xJust: 'Cancelamento de teste do MDF-e', cUF: '31', cMun: '3106200' };
+  for (const rota of ['/mdfe/cancelar', '/mdfe/encerrar']) {
+    const prod = await post(rota, { ...base, chave: chave('58'), tpAmb: '1' });
+    assert.equal(prod.status, 422);
+    assert.match(prod.json.erro, /MDFE_PRODUCAO/);
+    // Campos mdfe/cte do corpo não mudam a trava.
+    const cte = await post(rota, { ...base, chave: chave('58'), tpAmb: '1', mdfe: REF, cte: { ide: { tpAmb: '2' } } });
+    assert.equal(cte.status, 422);
+    assert.match(cte.json.erro, /MDFE_PRODUCAO/);
+    const outro = await post(rota, { ...base, chave: chave('57'), tpAmb: '2' });
+    assert.equal(outro.status, 422);
+    assert.match(outro.json.erro, /modelo 58/);
+  }
+  assert.equal(pedidos.length, 0);
+});

@@ -241,7 +241,7 @@ test('mdfeReal gera MDF-e válido no XSD (sem rede)', async (t) => {
   const nome = `${chave}-procCTe.xml`;
   writeFileSync(new URL(nome, `file:///${pasta.replaceAll('\\', '/')}/`),
     '<cteProc><CTe><infCte><ide><cMunIni>3106200</cMunIni><xMunIni>BELO HORIZONTE</xMunIni><UFIni>MG</UFIni><cMunFim>3106200</cMunFim>' +
-    '<xMunFim>BELO HORIZONTE</xMunFim><UFFim>MG</UFFim><tpAmb>2</tpAmb></ide></infCte></CTe></cteProc>');
+    '<xMunFim>BELO HORIZONTE</xMunFim><UFFim>MG</UFFim><tpAmb>2</tpAmb></ide></infCte></CTe><protCTe><infProt><cStat>100</cStat></infProt></protCTe></cteProc>');
   const url = new URL(`file:///${pasta.replaceAll('\\', '/')}/`);
   assert.equal(cteDoEmitente(cnpj, 0, url)?.chave, nome.slice(0, 44));
   assert.equal(cteDoEmitente('11222333000181', 0, url), undefined);

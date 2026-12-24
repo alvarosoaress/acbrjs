@@ -47,6 +47,8 @@ const rotasMDFe: Record<string, (d: Dados, cert: Certificado) => Promise<unknown
   '/mdfe/status': (d, cert) => mdfe.statusServico(d.uf, d.tpAmb, cert),
   '/mdfe/autorizar': (d, cert) => mdfe.autorizar(d.mdfe ?? falta('mdfe'), { cert, validarXSD: d.validarXSD, timeoutMs: d.timeoutMs }),
   '/mdfe/consultar': (d, cert) => mdfe.consultar(chave58(d.chave), d.tpAmb, cert),
+  '/mdfe/cancelar': (d, cert) => mdfe.cancelar({ ...d, chave: chave58(d.chave) } as mdfe.PedidoCancelamento, cert, d.timeoutMs),
+  '/mdfe/encerrar': (d, cert) => mdfe.encerrar({ ...d, chave: chave58(d.chave) } as mdfe.PedidoEncerramento, cert, d.timeoutMs),
 };
 
 const rotas: Record<string, (d: Dados, cert: Certificado) => Promise<unknown>> = {

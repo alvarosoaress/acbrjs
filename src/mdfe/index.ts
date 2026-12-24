@@ -3,7 +3,12 @@ export type * from './model.ts';
 export type * from './modelModais.ts';
 export { gerarInfPag } from './modais.ts';
 export { gerarMDFe } from './gerar.ts';
-export { validarMDFe } from './xsd.ts';
+export { validarEventoMDFe, validarMDFe } from './xsd.ts';
+export { enviarEvento, gerarEvento, lerRetornoEvento, protocolo, textoEvento, type PedidoEvento, type RetornoEvento } from './evento.ts';
+export {
+  cancelar, encerrar, gerarEventoCancelamento, gerarEventoEncerramento, gerarEventoInclusaoCondutor, gerarEventoInclusaoDFe,
+  incluirCondutor, incluirDFe, type PedidoCancelamento, type PedidoEncerramento, type PedidoInclusaoCondutor, type PedidoInclusaoDFe,
+} from './eventos.ts';
 export { autorizar, gerarAssinado, lerRetorno, type Autorizacao, type ConfigEnvio } from './autorizar.ts';
 export { verificar } from './avisos.ts';
 export { consultar, lerConsulta, type Consulta } from './consultar.ts';
