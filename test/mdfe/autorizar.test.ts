@@ -262,3 +262,14 @@ test('real: status', { skip: !process.env.MDFE_PFX }, async () => {
   console.log(s.cStat, s.xMotivo);
   assert.equal(s.cStat, 107);
 });
+
+test('cMun numérico (JSON da rota): nunca envia e depois lança; os avisos saem antes do envio', async () => {
+  const m = referencia();
+  (m.emit.enderEmit as { cMun: unknown }).cMun = 3550308;
+  const pedidos = simularSefaz('<retMDFe versao="3.00"><cStat>215</cStat><xMotivo>x</xMotivo></retMDFe>');
+  let enviou = false;
+  const r = await autorizar(m, { cert: CERT, antesDeEnviar: () => { enviou = true; m.emit.CNPJ = '11222333000182'; } }).catch((e) => e);
+  assert.ok(!(r instanceof Error) || !enviou || pedidos.length === 0, `enviou e depois lançou: ${r}`);
+  assert.ok(!(r instanceof TypeError), String(r));
+  assert.ok(!r.avisos.some((a: string) => a.includes('11222333000182')), r.avisos.join('; '));
+});

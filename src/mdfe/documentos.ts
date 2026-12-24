@@ -15,7 +15,7 @@ function gerarUnidCarga(u: UnidCarga[] | undefined): string[] {
   ]));
 }
 
-export function gerarUnidTransp(u: UnidTransp[] | undefined): string {
+function gerarUnidTransp(u: UnidTransp[] | undefined): string {
   return (u ?? []).map((t) => grupo('infUnidTransp', [
     tag('tpUnidTransp', t.tpUnidTransp, OB),
     tag('idUnidTransp', t.idUnidTransp, OB),
@@ -25,7 +25,7 @@ export function gerarUnidTransp(u: UnidTransp[] | undefined): string {
   ])).join('');
 }
 
-export function gerarPeri(p: Peri[] | undefined): string {
+function gerarPeri(p: Peri[] | undefined): string {
   return (p ?? []).map((x) => grupo('peri', [
     tag('nONU', x.nONU, OB),
     tag('xNomeAE', x.xNomeAE),

@@ -20,7 +20,7 @@ Cada arquivo é uma peça do fluxo **gerar → assinar → enviar → ler o reto
 | `xml.ts` | Montador: `tag`, `grupo`, `esc`, `contingencia` (`dhCont` + `xJust` e a regra deles); e `lerTag` para ler respostas |
 | `util.ts` | Tipo `UF`, `ufDoCodigo`/`codigoDaUF`, `gerarChave` (`numero`/`codigo` = nCT/cCT, nNF/cNF), `chaveContingencia` (36 dígitos, do DACTE offline e do DANFE da FS-DA), `gerarCodigo`, `modulo11`, `dataHoraUF`/`fusoUF`, `dec`, `limparTexto` |
 | `erros.ts` | `ErroDFe` com `tipo` (a raiz também exporta como `ErroCTe`) |
-| `servicos.ts` | Lê `data/*.ini` pelo modelo (`ARQUIVO`): `urlServico(modelo, …)` (por versão) e `lerChave`, seguindo `Usar=`. `Autorizador` = UF, `AN`, `SVRS` ou `SVC-AN`/`SVC-RS`/`SVC-SP`; `autorizadorDaChave(chave, svc)` dá a UF da chave ou o SVC do `tpEmis` dela |
+| `servicos.ts` | Lê `data/*.ini` pelo modelo (`ARQUIVO`, que inclui `'MDFe'`): `urlServico(modelo, …)` (por versão) e `lerChave`, seguindo `Usar=`. `Autorizador` = UF, `AN`, `SVRS` ou `SVC-AN`/`SVC-RS`/`SVC-SP`; `autorizadorDaChave(chave, svc)` dá a UF da chave ou o SVC do `tpEmis` dela |
 | `soap.ts` | `chamar({ doc, … })` — envelope SOAP 1.2 com `<doc>DadosMsg` (e, com `cabecalho`, o header `<doc>CabecMsg`, que o MDF-e exige), mTLS, devolve o conteúdo de `<…Result>`; o HTTPS em si é `enviarHttps`, também usado pelo `rest.ts`; no máximo 5 chamadas por certificado ao mesmo tempo |
 | `rest.ts` | `requisitar({ url, metodo, cert, corpo? })` → `{ status, json }`: JSON com mTLS, na fila do `chamar`. 2xx e 4xx voltam; 5xx e corpo sem JSON lançam. Usado pela NFS-e |
 | `xsd.ts` | `validarXSD(xml, '<pasta>/<arquivo>.xsd')`, com teto de 8 validações simultâneas (`comVaga`) |

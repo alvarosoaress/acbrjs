@@ -231,6 +231,8 @@ export async function emitir(cert: Certificado, m: ReturnType<typeof mdfeReal>, 
     throw e;
   }
   console.log('autorizar', a.cStat, a.xMotivo);
+  // Sem protocolo e com retorno ilegível (cStat NaN) não dá para saber se a SEFAZ autorizou: deixa registrado.
+  if (!a.nProt && Number.isNaN(a.cStat)) registrarAberto(chaveEnviada);
   if (!a.autorizado) console.log(a.xmlRetorno); // rejeição não deixa MDF-e aberto
   assert.equal(a.autorizado, true, `${a.cStat} ${a.xMotivo}`);
   gravar(`${a.chave}-procMDFe.xml`, a.xmlProc!);

@@ -15,6 +15,8 @@ Ver [`CLAUDE.md raiz`](../CLAUDE.md) (Regras de ouro #10 e #12) e [`src/CLAUDE.m
 |---|---|
 | `apoio.ts` | Não é teste. Só o genérico, usado por todos os documentos: `validar` (= `validarXSD`; o nome do XSD leva a pasta, `'cte/cteOS_v4.00.xsd'`), `pfxDeTeste(senha)` (PFX autoassinado 3DES, válido de 2024-01-01 a 2030-01-01), `titular(cert)` e `reservada(chave)`. O de cada documento fica na pasta dele |
 | `util.test.ts` | Chave e cDV da referência, fuso por UF, módulo 11, `gerarCodigo`, `dec`, `limparTexto` |
+| `pdf.test.ts` | `quebrarTexto`: mesmas linhas do corte antigo e tempo com palavra de 5.000 caracteres |
+| `xml.test.ts` | `lerTag` em XML válido; `lerTag` e `validarInfModal` lineares com XML hostil |
 | `soap.test.ts` | `urlServico` com `Usar=` e versões; envelope; `extrairResultado`; erro de conexão; fila por certificado; CAs embutidas |
 | `servidor.test.ts` | API HTTP do OS: rotas, JSON, certificado, trava `CTEOS_PRODUCAO`, recusa de chave que não seja de modelo 67, `/dacte`. As rotas `/cte/*` estão em `cte/servidor.test.ts` |
 | `threads.test.ts` | PDF na worker thread: volta Buffer, leva o logo, devolve `ErroDFe` com `tipo` e não trava o event loop (comparado com `desenharDACTE`) |
@@ -146,6 +148,8 @@ MDF-e (`test/mdfe/`), com `MDFE_PFX` e `MDFE_PFX_SENHA`, opcional `MDFE_UF` (pad
 | Condutor e DF-e (`eventos.test.ts`) | `MDFE_EVENTOS=1` + o cadastro | **Cria um MDF-e** e registra os eventos (a inclusão de DF-e volta 708) |
 | Pagamento (`eventosPagamento.test.ts`) | `MDFE_EVENTOS=1` + o cadastro | **Cria um MDF-e** e registra os 3 eventos (110116 volta 723 e 110117, 748) |
 | Distribuição (`distribuicao.test.ts`) | `MDFE_DISTRIBUICAO=1` | Uma consulta; repetir sem esperar 1 h leva ao 656 |
+
+`MDFE_EVENTOS=1` liga dois arquivos (`eventos.test.ts` e `eventosPagamento.test.ts`) com a mesma placa, e o `node --test` roda arquivos em paralelo: **rode um arquivo por vez**, senão um MDF-e aberto bloqueia o outro.
 
 O emitente é o titular do certificado. O CT-e citado no MDF-e de transportadora vem de um `cteProc` do mesmo emitente em `saida/` (`tpEmis` 1, `cStat` 100): CT-e de contingência dá 601.
 

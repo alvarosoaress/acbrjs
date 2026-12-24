@@ -5,7 +5,7 @@ import { ErroDFe } from '../../src/comum/erros.ts';
 import { gerarPdf } from '../../src/comum/pdf.ts';
 import { formatarChave } from '../../src/comum/pdfDados.ts';
 import {
-  ALTURA_MODAL, ALTURA_UTIL, LINHA, LIVRE_DEMAIS, LIVRE_PRIMEIRA, desenharDAMDFE, gerarDAMDFE, livresDoModal, montarDados, paginarDocumentos,
+  ALTURA_MODAL, ALTURA_UTIL, LINHA, desenharDAMDFE, gerarDAMDFE, livresDoModal, montarDados, paginarDocumentos,
 } from '../../src/mdfe/damdfe.ts';
 import { documentoDAMDFE } from '../../src/mdfe/damdfeLayout.ts';
 import { chaveDoXML } from '../../src/mdfe/qrcode.ts';
@@ -28,6 +28,13 @@ const paginasDoPdf = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type \/Pa
 const lido = (xml: string, tag: string) => xml.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))![1]!;
 const doc = (n: number, municipio = 0) => Array.from({ length: n }, (_, i) => `CT-e          ${i}` + ` m${municipio}`);
 const tamanhos = (paginas: { texto: string }[][]) => paginas.map((p) => p.length);
+
+const { primeira: LIVRE_PRIMEIRA, demais: LIVRE_DEMAIS } = livresDoModal('1');
+
+test('DAMDFE: pagador do vale-pedágio com CPFPg', () => {
+  const x = REF.replace('<CNPJPg>11222333000181</CNPJPg>', '<CPFPg>11144477735</CPFPg>');
+  assert.equal(montarDados(proc(x)).rodo.vale[0]!.responsavel, '111.444.777-35');
+});
 
 test('DAMDFE: modelo formatado a partir do REF', () => {
   const d = montarDados(proc(REF));
@@ -261,7 +268,6 @@ test('DAMDFE modais: paginação com a banda repetida nas continuações', () =>
     assert.equal(Math.floor((lp - 27) / LINHA) * 2, primeira, `1ª página, modal ${modal}`);
     assert.equal(Math.floor((ld - 27) / LINHA) * 2, demais, `continuação, modal ${modal}`);
   }
-  assert.deepEqual(livresDoModal('1'), { primeira: LIVRE_PRIMEIRA, demais: LIVRE_DEMAIS });
   assert.equal(livresDoModal('2').demais, ALTURA_UTIL - (187 + 54 + 46));
   assert.equal(livresDoModal('3').primeira, ALTURA_UTIL - (187 + 128 + 121 + 46 + 152));
 });

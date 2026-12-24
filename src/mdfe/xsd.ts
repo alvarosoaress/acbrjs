@@ -4,9 +4,17 @@ const XSD_DO_MODAL: Record<string, string> = {
   rodo: 'mdfeModalRodoviario', aereo: 'mdfeModalAereo', aquav: 'mdfeModalAquaviario', ferrov: 'mdfeModalFerroviario',
 };
 
+/** Conteúdo entre `<nome …>` e o último `</nome>`, sem regex (a guloso era quadrática em XML hostil). */
+function conteudoDe(xml: string, nome: string): string | undefined {
+  const ini = xml.indexOf(`<${nome}`);
+  const abre = ini < 0 ? -1 : xml.indexOf('>', ini);
+  const fecha = xml.lastIndexOf(`</${nome}>`);
+  return abre < 0 || fecha < abre ? undefined : xml.slice(abre + 1, fecha);
+}
+
 /** Valida o `<infModal>` do XML no XSD do modal, que o XSD principal não verifica (`xs:any`). */
 export async function validarInfModal(xml: string): Promise<string[]> {
-  const interno = xml.match(/<infModal[^>]*>([\s\S]*)<\/infModal>/)?.[1];
+  const interno = conteudoDe(xml, 'infModal');
   const nome = interno?.match(/^<(\w+)/)?.[1];
   if (!interno || !nome) return [];
   const arquivo = XSD_DO_MODAL[nome];
@@ -30,7 +38,7 @@ export async function validarEventoMDFe(xml: string): Promise<string[]> {
   const arquivo = XSD_DO_EVENTO[tpEvento];
   if (!arquivo) return [`Evento desconhecido: ${tpEvento}`];
   const erros = await validarXSD(xml, 'mdfe/eventoMDFe_v3.00.xsd');
-  const interno = xml.match(/<detEvento[^>]*>([\s\S]*)<\/detEvento>/)?.[1];
+  const interno = conteudoDe(xml, 'detEvento');
   if (!interno) return [...erros, 'detEvento vazio'];
   return [...erros, ...(await validarXSD(interno.replace(/^<\w+/, `$& xmlns="http://www.portalfiscal.inf.br/mdfe"`), `mdfe/${arquivo}_v3.00.xsd`))];
 }

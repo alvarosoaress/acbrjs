@@ -174,3 +174,4 @@ O que a SEFAZ-MG exigiu dos dados de teste (cada linha foi uma rejeição):
 - **Pagamento da operação (110116) e confirmação de serviço (110117) sem registro real:** a 110116 voltou 723 ("O tipo do proprietário do MDF-e deve ser do tipo TAC Agregado") e a 110117, 748 ("Contratante não relacionado no MDFe"). As duas pedem outro emitente ou outro perfil de MDF-e. Fechadas com envio simulado.
 - **Inclusão de DF-e (110115) sem registro real:** voltou 708, porque só vale para MDF-e emitido com `indCarregaPosterior` 1. Fechada com envio simulado.
 - **Distribuição sem documento real:** a leitura dos `docZip` só passou por envio simulado (137 na consulta real).
+- **Série 910 a 919 com CNPJ:** o evento sai com o CPF truncado, igual ao ACBr; o XSD reserva ao CPF só as séries 920 a 969.

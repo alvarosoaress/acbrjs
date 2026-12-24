@@ -1,10 +1,10 @@
-// Entrada `acbrjs/mdfe`: MDF-e modelo 58, layout 3.00. As próximas partes acrescentam o resto.
+// Entrada `acbrjs/mdfe`: MDF-e modelo 58, layout 3.00.
 export type * from './model.ts';
 export type * from './modelModais.ts';
 export { gerarInfPag } from './modais.ts';
 export { gerarMDFe } from './gerar.ts';
 export { validarEventoMDFe, validarMDFe } from './xsd.ts';
-export { enviarEvento, gerarEvento, lerRetornoEvento, protocolo, textoEvento, type PedidoEvento, type RetornoEvento } from './evento.ts';
+export { enviarEvento, gerarEvento, lerRetornoEvento, type PedidoEvento, type RetornoEvento } from './evento.ts';
 export {
   alterarPagamento, cancelar, confirmarServico, encerrar, gerarEventoAlteracaoPagamento, gerarEventoCancelamento, gerarEventoConfirmacaoServico, gerarEventoEncerramento, gerarEventoInclusaoCondutor, gerarEventoInclusaoDFe, gerarEventoPagamentoOperacao, incluirCondutor, incluirDFe, pagamentoOperacao,
   type InfPagEvento, type PedidoAlteracaoPagamento, type PedidoCancelamento, type PedidoConfirmacaoServico, type PedidoEncerramento, type PedidoInclusaoCondutor, type PedidoInclusaoDFe, type PedidoPagamentoOperacao,
@@ -13,7 +13,6 @@ export { autorizar, gerarAssinado, lerRetorno, type Autorizacao, type ConfigEnvi
 export { verificar } from './avisos.ts';
 export { consultar, lerConsulta, type Consulta } from './consultar.ts';
 export { adicionarQRCode, chaveDoXML, urlQRCode } from './qrcode.ts';
-export { cabecalhoSoap } from './soap.ts';
 export { statusServico, type Status } from './status.ts';
 export { consultarNaoEncerrados, gerarConsNaoEnc, lerNaoEncerrados, type NaoEncerrados, type PedidoNaoEncerrados } from './naoEncerrados.ts';
 export {

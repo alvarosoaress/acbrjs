@@ -44,9 +44,6 @@ export const ALTURA_OBSERVACAO = 152;
 // AjustarMargem troca. A4 tem 841,89 pt.
 export const MARGEM_PAGINA = 8 * MM;
 export const ALTURA_UTIL = Math.floor((841.89 - 2 * MARGEM_PAGINA) / 0.75);
-/** Altura livre para documentos na 1ª página e nas continuações (cabeçalho e títulos repetem). */
-export const LIVRE_PRIMEIRA = ALTURA_UTIL - (ALTURA_CABECALHO + ALTURA_TOTAIS + ALTURA_RODO + ALTURA_TITULOS + ALTURA_OBSERVACAO);
-export const LIVRE_DEMAIS = ALTURA_UTIL - (ALTURA_CABECALHO + ALTURA_TITULOS);
 
 /**
  * Altura livre para documentos por modal. Só a banda do rodoviário some nas continuações; as de aéreo,
@@ -151,7 +148,7 @@ function rodoviario(inf: No) {
     rntrc: veiculos.map((v) => texto(v.prop?.RNTRC) || texto(antt.RNTRC)),
     cpf: condutores.map((c) => cnpjCpf(c.CPF)),
     condutores: condutores.map((c) => texto(c.xNome)),
-    vale: comoArray(antt.valePed?.disp).map((d) => ({ responsavel: cnpjCpf(d.CNPJPg), fornecedor: cnpjCpf(d.CNPJForn), comprovante: texto(d.nCompra) })),
+    vale: comoArray(antt.valePed?.disp).map((d) => ({ responsavel: cnpjCpf(d.CNPJPg ?? d.CPFPg), fornecedor: cnpjCpf(d.CNPJForn), comprovante: texto(d.nCompra) })),
     respSeguro: segs.length ? RESPONSAVEL_SEGURO[texto(segs[0].infResp?.respSeg)] ?? '' : '',
     seguradoras: segs.map((s) => texto(s.infSeg?.xSeg)),
     apolices: segs.map((s) => texto(s.nApol)),

@@ -59,6 +59,8 @@ export async function autorizar(mdfe: MDFe | string, cfg: ConfigEnvio): Promise<
   const corpo = gzipSync(Buffer.from(xmlAssinado, 'utf8')).toString('base64');
   if (corpo.length > LIMITE_BYTES) throw new ErroDFe('validacao', `Mensagem com ${corpo.length} bytes passa do limite de ${LIMITE_BYTES}`);
 
+  // Antes do envio: um aviso que lance não pode perder uma autorização já enviada.
+  const avisos = typeof mdfe === 'string' ? [] : verificar(mdfe);
   cfg.antesDeEnviar?.(xmlAssinado);
   const xmlRetorno = await chamar({
     doc: 'mdfe',
@@ -71,7 +73,7 @@ export async function autorizar(mdfe: MDFe | string, cfg: ConfigEnvio): Promise<
     cabecalho: cabecalhoSoap(chave.slice(0, 2)),
   });
 
-  return lerRetorno(xmlRetorno, xmlAssinado, typeof mdfe === 'string' ? [] : verificar(mdfe));
+  return lerRetorno(xmlRetorno, xmlAssinado, avisos);
 }
 
 /** Recusa, antes de qualquer envio, o que não é `<MDFe>` de modelo 58; devolve só `<MDFe …>…</MDFe>` (sem declaração XML). */

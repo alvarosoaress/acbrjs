@@ -279,7 +279,7 @@ Eventos da NF-e (cancelamento, CC-e) vão à UF da chave; a manifestação vai a
 | CT-e 57: 422 em `/cte/consultar`, `/cte/cancelar` ou `/cte/dacte` | Chave ou XML de outro modelo (o OS vai nas rotas sem `/cte`), ou `leiaute` desconhecido |
 | `A5 só existe para o CT-e 57` | `leiaute: 'a5'` com o OS ou o Simplificado. Só o 57 normal, complementar e substituto |
 | `gerarPDFEvento` lança `ErroDFe('validacao')` | Evento sem leiaute no ACBr (vinculação de pagamento, crédito presumido) |
-| MDF-e: HTTP 500 / SOAP Fault em qualquer serviço | Faltou o header `mdfeCabecMsg` (`cUF` e `versaoDados`). Todo serviço do MDF-e o exige: `chamar` com `cabecalho: cabecalhoSoap(cUF)` |
+| MDF-e: HTTP 500 / SOAP Fault em qualquer serviço | Faltou o header `mdfeCabecMsg` (`cUF` e `versaoDados`). Todo serviço do MDF-e o exige: `chamar` com `cabecalho: cabecalhoSoap(cUF)` (não confirmado em teste real) |
 | MDF-e: rejeição por MDF-e aberto na mesma placa | Um MDF-e de teste ficou sem encerrar nem cancelar. `consultarNaoEncerrados` lista as chaves; encerre ou cancele cada uma |
 | MDF-e: 656 na distribuição | Distribuição consultada sem esperar depois de `ultNSU = maxNSU` ou 137; mesmo consumo indevido da NF-e |
 | MDF-e: cStat 745 | `tpTransp` sem `veicTracao`/`prop` (o ACBr não confere). Não informe `tpTransp` sem o proprietário do veículo |
