@@ -29,6 +29,8 @@ const proc = (evento: string, cStat = 135, xMotivo = 'Evento registrado e vincul
   `<cOrgao>35</cOrgao><cStat>${cStat}</cStat><xMotivo>${xMotivo}</xMotivo><chCTe>${CHAVE}</chCTe><tpEvento>110111</tpEvento>` +
   `<nSeqEvento>1</nSeqEvento><dhRegEvento>2024-01-15T10:00:05-03:00</dhRegEvento><nProt>135240000000099</nProt></infEvento></retEventoCTe></procEventoCTe>`;
 
+// O CT-e do EPEC tem tpEmis 4 também na chave; é ele o `cte` certo do evento.
+const REF_EPEC = REF.replace('<tpEmis>1</tpEmis>', '<tpEmis>4</tpEmis>').replace(CHAVE, CHAVE.slice(0, 34) + '4' + CHAVE.slice(35));
 const HASH = 'AAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 const EVENTOS = {
   cce: () => gerarEventoCCe({
@@ -36,7 +38,7 @@ const EVENTOS = {
     correcoes: [{ grupoAlterado: 'ide', campoAlterado: 'natOp', valorAlterado: 'PRESTACAO DE SERVICO' }, { grupoAlterado: 'compl', campoAlterado: 'xObs', valorAlterado: 'Nova obs', nroItemAlterado: 2 }],
   }),
   cancelamento: () => gerarEventoCancelamento({ ...base, nProt: PROT, xJust: 'Cancelamento por erro de digitacao' }),
-  epec: () => gerarEPEC(REF.replace('<tpEmis>1</tpEmis>', '<tpEmis>4</tpEmis>').replace(CHAVE, CHAVE.slice(0, 34) + '4' + CHAVE.slice(35)),
+  epec: () => gerarEPEC(REF_EPEC,
     { xJust: 'Problemas tecnicos na SEFAZ autorizadora', dhEvento }),
   multimodal: () => gerarEventoRegistroMultimodal({ ...base, xRegistro: 'Registro do multimodal de teste', nDoc: '123' }),
   desacordo: () => gerarEventoDesacordo({ ...base, autor: '11222333000181', xObs: 'Servico prestado em desacordo' }),
@@ -161,7 +163,7 @@ test('PDF de evento: aceita o eventoCTe sem retorno', () => {
 
 test('PDF de evento: um PDF por tipo, na worker thread', async () => {
   for (const nome of Object.keys(EVENTOS) as (keyof typeof EVENTOS)[]) {
-    const pdf = await desenharPDFEvento(proc(EVENTOS[nome]()), { cte: REF, sistema: 'Sistema de teste' });
+    const pdf = await desenharPDFEvento(proc(EVENTOS[nome]()), { cte: nome === 'epec' ? REF_EPEC : REF, sistema: 'Sistema de teste' });
     assert.equal(pdf.subarray(0, 5).toString(), '%PDF-', nome);
   }
   assert.equal((await gerarPDFEvento(proc(EVENTOS.cce()))).subarray(0, 5).toString(), '%PDF-');
@@ -174,4 +176,20 @@ test('PDF de evento do CT-e OS sai de acbrjs/cteos, com o tomador do toma', asyn
   assert.equal(d.tomador?.nome, 'ACOUGUE E SUPERMERCADO SOUZA LTDA');
   assert.equal(d.tomador?.fone, '5555-7777');
   assert.equal((await cteos.gerarPDFEvento(evento, { cte: REF_OS })).subarray(0, 5).toString(), '%PDF-');
+});
+
+test('PDF de evento: CT-e de outra chave é recusado, no 57 e no OS', () => {
+  const recusa = (evento: string, cte: string) => assert.throws(() => montarDadosEvento(evento, { cte }),
+    (e) => e instanceof ErroDFe && e.tipo === 'validacao' && /chaves diferentes/.test(e.message));
+  const cancOS = gerarEventoCancelamento({ chave: CHAVE_OS, tpAmb: '2', nProt: PROT, xJust: 'Cancelamento por erro de digitacao', dhEvento });
+  recusa(proc(EVENTOS.cancelamento()), REF.replace(CHAVE, CHAVE.slice(0, 43) + '9'));
+  recusa(proc(cancOS), REF_OS.replace(CHAVE_OS, CHAVE_OS.slice(0, 43) + '9'));
+  // 57 com o XML do OS e vice-versa.
+  recusa(proc(EVENTOS.cancelamento()), REF_OS);
+  recusa(proc(cancOS), REF);
+});
+
+test('PDF de evento: sem chCTe no evento não há o que comparar', () => {
+  const semChave = EVENTOS.cancelamento().replace(`<chCTe>${CHAVE}</chCTe>`, '');
+  assert.equal(montarDadosEvento(semChave, { cte: REF_OS }).documento?.modelo, '67');
 });

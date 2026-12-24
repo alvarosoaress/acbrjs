@@ -36,6 +36,8 @@ export async function autorizarSimp(cte: CTeSimp | string, cfg: ConfigEnvio): Pr
   const corpo = gzipSync(Buffer.from(xmlAssinado, 'utf8')).toString('base64');
   if (corpo.length > LIMITE_BYTES) throw new ErroDFe('validacao', `Mensagem com ${corpo.length} bytes passa do limite de ${LIMITE_BYTES}`);
 
+  // Antes do envio: um aviso que lance não pode perder uma autorização já enviada.
+  const avisos = typeof cte === 'string' ? [] : verificarSimp(cte);
   cfg.antesDeEnviar?.(xmlAssinado);
   const xmlRetorno = await chamar({
     doc: 'cte',
@@ -47,7 +49,7 @@ export async function autorizarSimp(cte: CTeSimp | string, cfg: ConfigEnvio): Pr
     timeoutMs: cfg.timeoutMs,
   });
 
-  return lerRetornoSimp(xmlRetorno, xmlAssinado, typeof cte === 'string' ? [] : verificarSimp(cte));
+  return lerRetornoSimp(xmlRetorno, xmlAssinado, avisos);
 }
 
 /** Recusa, antes de qualquer envio, o que não é `<CTeSimp>` de modelo 57. */

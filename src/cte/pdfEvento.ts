@@ -144,6 +144,7 @@ export function montarDadosEvento(xmlEvento: string, opcoes: OpcoesPDFEvento = {
   const cStat = inteiro(ret.cStat);
   const cte = opcoes.cte ? lerCTe(opcoes.cte) : null;
   const chaveCTe = cte ? soNumeros(cte.$?.Id) : '';
+  if (cte && chave && chaveCTe !== chave) throw new ErroDFe('validacao', 'O CT-e em `cte` não é o do evento (chaves diferentes)');
   const correcoes = tp === '110110' ? comoArray(det.infCorrecao) : null;
 
   return {

@@ -8,7 +8,7 @@ Entra o MDF-e (modelo 58, layout 3.00), em `acbrjs/mdfe`.
 
 ### ⚠️ Quebras
 
-Nenhuma na API: `acbrjs`, `acbrjs/cte`, `acbrjs/cteos`, `acbrjs/nfe`, `acbrjs/bpe` e `acbrjs/nfse` mantêm os mesmos nomes e assinaturas. Há uma mudança de comportamento no servidor HTTP, descrita em Correções.
+Nenhuma na API: `acbrjs`, `acbrjs/cte`, `acbrjs/cteos`, `acbrjs/nfe`, `acbrjs/bpe` e `acbrjs/nfse` mantêm os mesmos nomes e assinaturas. Há duas mudanças de comportamento, descritas em Correções: a trava de produção do servidor HTTP e o `gerarPDFEvento` da NF-e, do CT-e e do CT-e OS, que passa a recusar o documento de outra chave.
 
 ### 🚀 Novidades
 
@@ -21,6 +21,11 @@ Nenhuma na API: `acbrjs`, `acbrjs/cte`, `acbrjs/cteos`, `acbrjs/nfe`, `acbrjs/bp
 ### 🐛 Correções
 
 - Servidor HTTP: nas rotas que não são de autorização, um campo `cte` mandado junto no JSON deixa de decidir a trava de produção; vale só o `tpAmb` do pedido. Antes, `cte` (objeto ou XML) em `/consultar`, `/cancelar`, `/status` e nas rotas `/cte/*` trocava o `tpAmb` avaliado pela trava, e um `cte` de homologação podia liberar um `tpAmb: '1'` do corpo. Quem mandava `cte` fora de `/autorizar` e `/cte/autorizar` e dependia disso: mande o `tpAmb` certo no corpo (as rotas de autorização seguem usando o do documento).
+- CT-e (57), CT-e Simplificado e CT-e OS: `autorizar` e `autorizarSimp` com um `cMun` numérico (como chega num JSON) enviavam o documento e depois lançavam `TypeError`, perdendo o resultado de um CT-e possivelmente autorizado. Agora os avisos são calculados antes do envio e o número é aceito. Os avisos dos casos normais não mudam. A NF-e também passa a aceitar o `cMun` numérico: antes, `autorizar` lançava `TypeError` antes do envio, sem perda de autorização.
+- `gerarPDFEvento` da NF-e, do CT-e e do CT-e OS: passar em `nfe` ou `cte` um documento que não é o do evento (chave diferente do `chNFe`/`chCTe`) gerava um PDF misturando dois documentos; agora lança `ErroDFe` de validação. Se o seu código passa o documento errado, ele passa a receber esse erro. `imprimir` continua como antes.
+- DANFE, PDF de evento da NF-e e DANFSe: texto de uma palavra só e muito longa (5.000 caracteres sem espaço no complemento, por exemplo) levava quase 20 s para quebrar em linhas; agora sai em milissegundos, com as mesmas linhas de antes.
+- Servidor HTTP: uma requisição com URL malformada (como `GET //` crua) derrubava o processo; agora volta 400 com `{ tipo: 'validacao', erro }` e o servidor continua respondendo.
+- `lerTag`: ler uma tag num XML hostil de 200 KB levava segundos, travando o processo; agora leva milissegundos, com o mesmo resultado em XML válido.
 
 ## [3.0.0] - 2026-12-18
 

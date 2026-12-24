@@ -108,6 +108,8 @@ export function montarDadosEvento(xmlEvento: string, opcoes: OpcoesEvento = {}) 
   const chave = soNumeros(inf.chNFe);
   const cStat = inteiro(ret.cStat);
   const nfe = opcoes.nfe ? lerXml(opcoes.nfe).inf : null;
+  const chaveNFe = nfe ? soNumeros(nfe.$?.Id) : '';
+  if (chave && chaveNFe && chaveNFe !== chave) throw new ErroDFe('validacao', 'A NF-e em `nfe` não é a do evento (chaves diferentes)');
   const condUso = condicoes(tp, det);
 
   return {

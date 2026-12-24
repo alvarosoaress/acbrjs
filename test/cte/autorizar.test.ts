@@ -169,3 +169,15 @@ test('emite CT-e modelo 57 em homologação', { skip: process.env.CTE_EMITIR !==
   mkdirSync(new URL('../../saida/', import.meta.url), { recursive: true });
   writeFileSync(new URL(`../../saida/${r.chave}-procCTe.xml`, import.meta.url), r.xmlProc!);
 });
+
+test('cMun numérico (JSON): autoriza sem lançar depois do envio, e os avisos saem antes dele', async (t) => {
+  const cte = referencia();
+  (cte.emit.enderEmit as { cMun: unknown }).cMun = Number(cte.emit.enderEmit.cMun);
+  const pedidos = simularSefaz('<retCTe versao="4.00"><cStat>215</cStat><xMotivo>x</xMotivo></retCTe>');
+  t.after(() => restaurarSefaz());
+  // Mexer no objeto depois da hora de calcular os avisos não os altera.
+  const r = await autorizar(cte, { cert: CERT, antesDeEnviar: () => { cte.emit.CNPJ = '11222333000182'; } });
+  assert.equal(r.cStat, 215);
+  assert.equal(pedidos.length, 1);
+  assert.ok(!r.avisos.some((a) => /enderEmit|11222333000182/.test(a)), r.avisos.join('; '));
+});

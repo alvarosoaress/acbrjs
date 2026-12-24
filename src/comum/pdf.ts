@@ -282,8 +282,14 @@ export function quebrarTexto(conteudo: string, larguraPx: number, altura: number
       if (atual) linhas.push(atual);
       // Palavra maior que a linha: corta nos caracteres.
       while (!cabe(palavra) && palavra.length > 1) {
-        let n = palavra.length - 1;
-        while (n > 1 && !cabe(palavra.slice(0, n))) n--;
+        // Maior prefixo que cabe (mínimo 1), achado do começo: dobra o tamanho e depois busca binária.
+        let n = 1, passo = 1, hi = palavra.length - 1;
+        while (n + passo <= hi && cabe(palavra.slice(0, n + passo))) { n += passo; passo *= 2; }
+        hi = Math.min(hi, n + passo - 1);
+        while (n < hi) {
+          const meio = Math.ceil((n + hi) / 2);
+          if (cabe(palavra.slice(0, meio))) n = meio; else hi = meio - 1;
+        }
         linhas.push(palavra.slice(0, n));
         palavra = palavra.slice(n);
       }

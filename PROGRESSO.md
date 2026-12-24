@@ -287,6 +287,7 @@ Histórico das rodadas em `.claude/skills/atualizar-acbr/HISTORICO.md`.
 - **DACTE, rodapé:** o ACBr imprime o nome do sistema; aqui sai só se `sistema` for informado.
 - **CSRT:** `idCSRT` e `hashCSRT` em `infRespTec` não são gerados.
 - **Envios simultâneos:** o ACBr não limita. Aqui `chamar` deixa no máximo 5 chamadas por certificado à SEFAZ (`ENVIOS_POR_CERTIFICADO`), e as outras esperam na memória. Teste de carga em MG homologação (2026-12-01, série 887): sem limite, a 20/s a SEFAZ atendeu ~5,5 CT-e/s e 105 de 383 esgotaram os 30 s sem resposta; com o limite, 245 de 245 autorizados. O tempo limite só conta depois de sair da fila. Vale para CT-e, NF-e e BP-e e para todos os serviços.
+- **PDF de evento:** `opcoes.cte` de outra chave que não a do `chCTe` do evento lança `ErroDFe('validacao')`. O ACBr casa a chave e, sem par, imprime sem os quadros do CT-e.
 
 ## Certificado de testes
 

@@ -253,6 +253,7 @@ MG, série 888, titular do certificado de testes como emitente. Chave e protocol
 | Descrição do evento | `descEvento` do XML; o ACBr usa a própria tabela, com o mesmo texto | 15 |
 | Cancelamento do insucesso | Imprime o `nProtIE`; o ACBr imprime o `nProt` do CT-e com o rótulo "Protocolo do Evento de Cancelamento" | 15 |
 | Eventos sem leiaute | 110300 (vinculação), 211110 (crédito presumido) e outros lançam `ErroDFe('validacao')`; o ACBr imprime a página sem título | 15 |
+| CT-e de outra chave no PDF de evento | `opcoes.cte` com chave diferente do `chCTe` do evento lança `ErroDFe('validacao')` (57 e OS). O ACBr (`ImprimirEVENTO`) casa a chave e, sem par, imprime sem os quadros do CT-e | 3.1.0 |
 
 ## Pendências
 

@@ -67,6 +67,8 @@ export async function autorizar(cte: CTeOS | string, cfg: ConfigEnvio): Promise<
   const corpo = gzipSync(Buffer.from(xmlAssinado, 'utf8')).toString('base64');
   if (corpo.length > LIMITE_BYTES) throw new ErroDFe('validacao', `Mensagem com ${corpo.length} bytes passa do limite de ${LIMITE_BYTES}`);
 
+  // Antes do envio: um aviso que lance não pode perder uma autorização já enviada.
+  const avisos = typeof cte === 'string' ? [] : verificar(cte);
   cfg.antesDeEnviar?.(xmlAssinado);
   const xmlRetorno = await chamar({
     doc: 'cte',
@@ -78,7 +80,7 @@ export async function autorizar(cte: CTeOS | string, cfg: ConfigEnvio): Promise<
     timeoutMs: cfg.timeoutMs,
   });
 
-  return lerRetorno(xmlRetorno, xmlAssinado, typeof cte === 'string' ? [] : verificar(cte));
+  return lerRetorno(xmlRetorno, xmlAssinado, avisos);
 }
 
 /** CT-e OS assinado e com QR Code, pronto para imprimir e transmitir. */

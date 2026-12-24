@@ -24,6 +24,8 @@ export function cpfValido(cpf: string): boolean {
 
 /** Código IBGE de município, como ACBrDFeUtil.ValidarMunicipio. */
 export function municipioValido(cMun: string): boolean {
+  // O JSON das rotas pode trazer o código como number.
+  cMun = String(cMun);
   if (cMun === '9999999') return true;
   // Municípios com código fora da regra do dígito, listados no ACBr.
   const excecoes = ['2201919', '2202251', '2201988', '2611533', '3117836', '3152131', '4305871', '5203939', '5203962'];

@@ -91,3 +91,15 @@ test('recusa XML que não é CT-e OS (raiz ou modelo da chave)', async () => {
   await autorizar(`<?xml version="1.0" encoding="UTF-8"?>${x}`, { cert: CERT }).catch(() => {});
   assert.equal(pedidos.length, 1, 'a declaração XML não faz o OS ser recusado');
 });
+
+test('cMun numérico (JSON): autoriza sem lançar depois do envio, e os avisos saem antes dele', async (t) => {
+  const cte = referencia();
+  (cte.emit.enderEmit as { cMun: unknown }).cMun = Number(cte.emit.enderEmit.cMun);
+  const pedidos = simularSefaz('<retCTeOS versao="4.00"><cStat>215</cStat><xMotivo>x</xMotivo></retCTeOS>');
+  t.after(() => restaurarSefaz());
+  // Mexer no objeto depois da hora de calcular os avisos não os altera.
+  const r = await autorizar(cte, { cert: CERT, antesDeEnviar: () => { cte.emit.CNPJ = '11222333000182'; } });
+  assert.equal(r.cStat, 215);
+  assert.equal(pedidos.length, 1);
+  assert.ok(!r.avisos.some((a) => /enderEmit|11222333000182/.test(a)), r.avisos.join('; '));
+});

@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { desenharPDFEvento, imprimir, montarDadosEvento, eventoDaNota } from '../../src/nfe/danfeEvento.ts';
 import { ErroDFe } from '../../src/comum/erros.ts';
+import { gerarEPEC } from '../../src/nfe/epec.ts';
+import { gerarManifestacao } from '../../src/nfe/manifestar.ts';
 import { CHAVE, ref } from './apoio.ts';
 
 const NFE = ref('NFe-Simples-CST00');
@@ -85,4 +87,26 @@ test('Evento: gera PDF de uma página; imprimir devolve o DANFE sem evento e o e
   assert.doesNotMatch(danfe.toString('latin1'), /\/Subject/);
   assert.match(evento.toString('latin1'), /\/Subject/);
   assert.equal(paginas(evento), 1);
+});
+
+// A nota do EPEC: tpEmis 4 no `ide` e na chave (é a nota certa do evento 110140).
+const CHAVE_EPEC = CHAVE.slice(0, 34) + '4' + CHAVE.slice(35);
+const NFE_EPEC = NFE.replace('<tpEmis>1</tpEmis>', '<tpEmis>4</tpEmis>').replace(CHAVE, CHAVE_EPEC);
+
+test('Evento: nota de outra chave em `nfe` é recusada', () => {
+  for (const xml of [cancelamento(), cce()]) {
+    assert.throws(() => montarDadosEvento(xml, { nfe: NFE_EPEC }),
+      (e) => e instanceof ErroDFe && e.tipo === 'validacao' && /chaves diferentes/.test(e.message));
+  }
+});
+
+test('Evento: a nota certa é aceita na CC-e, no cancelamento, no EPEC, na manifestação e por imprimir', async () => {
+  for (const xml of [cancelamento(), cce()]) assert.equal(montarDadosEvento(xml, { nfe: NFE }).emitente?.nome, 'RAZAO SOCIAL');
+  const epec = gerarEPEC(NFE_EPEC);
+  assert.equal(montarDadosEvento(epec, { nfe: NFE_EPEC }).emitente?.nome, 'RAZAO SOCIAL');
+  const ciencia = gerarManifestacao({ chave: CHAVE, tpAmb: '2', cnpj: '11222333000181', tipo: '210210' });
+  assert.equal(montarDadosEvento(ciencia, { nfe: NFE }).emitente?.nome, 'RAZAO SOCIAL');
+  for (const [nfe, evento] of [[NFE, cancelamento()], [NFE, cce()], [NFE_EPEC, epec]] as const) {
+    assert.equal((await imprimir(nfe, [evento])).subarray(0, 5).toString(), '%PDF-');
+  }
 });

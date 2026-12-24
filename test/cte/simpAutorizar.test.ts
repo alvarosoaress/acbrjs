@@ -125,3 +125,15 @@ test('real: emite CT-e Simplificado em homologação', { skip: process.env.CTE_S
   mkdirSync(new URL('../../saida/', import.meta.url), { recursive: true });
   writeFileSync(new URL(`../../saida/${r.chave}-cteSimpProc.xml`, import.meta.url), r.xmlProc!);
 });
+
+test('cMun numérico (JSON): autoriza sem lançar depois do envio, e os avisos saem antes dele', async (t) => {
+  const cte = referenciaSimp();
+  (cte.emit.enderEmit as { cMun: unknown }).cMun = Number(cte.emit.enderEmit.cMun);
+  const pedidos = simularSefaz('<retCTeSimp versao="4.00"><cStat>215</cStat><xMotivo>x</xMotivo></retCTeSimp>');
+  t.after(() => restaurarSefaz());
+  // Mexer no objeto depois da hora de calcular os avisos não os altera.
+  const r = await autorizarSimp(cte, { cert: CERT, antesDeEnviar: () => { cte.emit.CNPJ = '11222333000182'; } });
+  assert.equal(r.cStat, 215);
+  assert.equal(pedidos.length, 1);
+  assert.ok(!r.avisos.some((a) => /enderEmit|11222333000182/.test(a)), r.avisos.join('; '));
+});

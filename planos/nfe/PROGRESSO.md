@@ -241,6 +241,7 @@ Histórico das rodadas em `.claude/skills/atualizar-acbr/HISTORICO.md`.
 | PDF de evento: cabeçalho (`rlbCabecalho`, `btHeader`) | Repete em toda página | Só na 1ª | Só uma correção de mais de ~40 linhas passaria de uma página |
 | `imprimir`: sem evento (`RLClass.pas:495-541`) | `ImprimirEVENTOPDF` não imprime nada | Imprime o DANFE | Pedido do usuário |
 | DANFE: opções do componente | `ImprimeCodigoEan`, `ImprimeNomeFantasia`, `Usuario`, marca d'água, fonte, casas decimais | Valores padrão, sem opção | Fora do plano |
+| `gerarPDFEvento` com `nfe` de outra chave (`ImprimirEVENTO`, `ImprimirEVENTOPDF`) | `ImprimirEVENTO(ANFe)` usa a nota passada sem conferir; o caminho do PDF casa a chave e, sem par, imprime sem a nota | Lança `ErroDFe('validacao')`; `imprimir` segue como o `ImprimirEVENTOPDF` | O PDF misturava dois documentos |
 
 ## NF-e emitidas em homologação
 

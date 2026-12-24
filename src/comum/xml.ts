@@ -48,5 +48,5 @@ export function grupo(nome: string, filhos: (string | false | undefined)[], attr
 
 /** Texto da primeira tag com esse nome, com ou sem prefixo. Serve para respostas simples da SEFAZ. */
 export function lerTag(xml: string, nome: string): string | undefined {
-  return xml.match(new RegExp(`<(?:\\w+:)?${nome}(?:\\s[^>]*)?>([^<]*)</(?:\\w+:)?${nome}>`))?.[1];
+  return xml.match(new RegExp(`<(?:\\w+:)?${nome}(?:\\s[^<>]*)?>([^<]*)</(?:\\w+:)?${nome}>`))?.[1];
 }

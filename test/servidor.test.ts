@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import { servidor } from '../src/servidor.ts';
 import { pfxDeTeste } from './apoio.ts';
 import { REF } from './cteos/apoio.ts';
@@ -72,4 +72,19 @@ test('servidor HTTP: /dacte devolve o PDF sem certificado', async (t) => {
   }
   assert.equal((await fetch(url, { method: 'POST', body: '{}' })).status, 422);
   assert.equal((await fetch(url, { method: 'POST', body: '<nada/>' })).status, 422);
+});
+
+test('servidor HTTP: URL malformada (GET //) volta 400 e o servidor segue respondendo', { timeout: 5000 }, async (t) => {
+  await new Promise<void>((ok) => servidor.listen(0, ok));
+  t.after(() => servidor.close());
+  const porta = (servidor.address() as AddressInfo).port;
+  const cru = await new Promise<string>((ok, falha) => {
+    const s = connect(porta, 'localhost', () => s.write('GET // HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n'));
+    let r = '';
+    s.on('data', (d) => (r += d)).on('end', () => ok(r)).on('error', falha);
+  });
+  assert.match(cru, /^HTTP\/1\.1 400 /);
+  assert.match(cru, /"tipo":"validacao"/);
+  const normal = await fetch(`http://localhost:${porta}/nada`, { method: 'POST', body: '{}' });
+  assert.equal(normal.status, 404);
 });

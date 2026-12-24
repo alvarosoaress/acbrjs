@@ -83,7 +83,12 @@ export const servidor = createServer(async (req, res) => {
   const responder = (status: number, corpo: unknown) =>
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(corpo));
 
-  const url = new URL(req.url ?? '/', 'http://local');
+  let url: URL;
+  try {
+    url = new URL(req.url ?? '/', 'http://local');
+  } catch {
+    return responder(400, { tipo: 'validacao', erro: `URL inválida: ${req.url}` });
+  }
   const dacte = req.method === 'POST' && (url.pathname === '/dacte' || url.pathname === '/cte/dacte' || url.pathname === '/mdfe/damdfe');
   const damdfe = url.pathname === '/mdfe/damdfe';
   const rota = req.method === 'POST' ? rotas[url.pathname] ?? rotas57[url.pathname] ?? rotasMDFe[url.pathname] : undefined;
